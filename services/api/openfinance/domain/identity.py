@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
 from openfinance.domain.shared.ids import UserId
 
-# Sin cuantificadores solapados alrededor del punto: la regex es lineal y el punto del dominio
-# se comprueba aparte (evita backtracking polinómico con entradas como "a@" + "." * n).
-_EMAIL = re.compile(r"[^@\s]+@([^@\s]+)")
 MIN_PASSWORD_LENGTH = 10
 
 
@@ -19,8 +15,16 @@ class InvalidUserError(ValueError):
 
 def normalize_email(email: str) -> str:
     value = email.strip().lower()
-    match = _EMAIL.fullmatch(value)
-    if match is None or "." not in match.group(1)[1:-1]:
+    # Sin regex para evitar backtracking polinómico con entradas controladas por el usuario.
+    # Equivale a ^[^@\s]+@[^@\s]+\.[^@\s]+$: una sola @, sin espacios, parte local no vacía
+    # y un punto en el dominio que no esté ni al principio ni al final.
+    local, _, domain = value.partition("@")
+    if (
+        not local
+        or "@" in domain
+        or any(char.isspace() for char in value)
+        or "." not in domain[1:-1]
+    ):
         raise InvalidUserError(f"Email no válido: {email!r}")
     return value
 

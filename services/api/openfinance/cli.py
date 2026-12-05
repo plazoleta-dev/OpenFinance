@@ -206,8 +206,11 @@ def _users(args: argparse.Namespace) -> int:
         except ApplicationError as exc:
             print(f"No se ha cambiado la contraseña: {exc}", file=sys.stderr)
             return 1
-    closed = "1 sesión cerrada" if revoked == 1 else f"{revoked} sesiones cerradas"
-    print(f"Contraseña cambiada para {args.email} ({closed}).")
+    # Solo un mensaje fijo: nada de lo que devuelve el cambio de contraseña llega a la salida
+    # (CodeQL py/clear-text-logging-sensitive-data).
+    print(f"Contraseña cambiada para {args.email}.")
+    if revoked:
+        print("Se han cerrado sus sesiones abiertas.")
     return 0
 
 

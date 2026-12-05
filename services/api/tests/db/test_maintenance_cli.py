@@ -84,7 +84,7 @@ class TestCli:
         monkeypatch.setattr(cli.getpass, "getpass", lambda _prompt: next(answers))
         assert cli.main(["users", "set-password", "raul@example.org"]) == 0
         out = capsys.readouterr().out
-        assert "1 sesión cerrada" in out
+        assert "Se han cerrado sus sesiones abiertas" in out
         assert NEW_PASSWORD not in out
         assert as_raul.get("/api/v1/me").status_code == 401
 

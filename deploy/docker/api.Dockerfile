@@ -9,9 +9,12 @@ RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
+# PYTHONUTF8: sin él, el contenedor lee el teclado como ASCII y un nombre con tilde («Raúl»)
+# escrito en `openfinance bootstrap` llega roto a la base de datos.
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PYTHONUNBUFFERED=1 \
+    PYTHONUTF8=1 \
     PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app

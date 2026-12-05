@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0f766e"/>
-  <g fill="#fff">
-    <rect x="120" y="268" width="68" height="124" rx="14"/>
-    <rect x="222" y="196" width="68" height="196" rx="14"/>
-    <rect x="324" y="120" width="68" height="272" rx="14"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="224" fill="#0f766e"/><rect x="230" y="612" width="110" height="172" rx="26" fill="#fff"/><rect x="402" y="520" width="110" height="264" rx="26" fill="#fff"/><rect x="574" y="428" width="110" height="356" rx="26" fill="#fff"/><path d="M250 520 770 250" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="44"/><path d="M690 262 770 250 758 330" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="44"/></svg>

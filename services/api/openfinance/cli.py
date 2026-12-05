@@ -142,7 +142,10 @@ def _demo(args: argparse.Namespace) -> int:
     print(
         f"Hogar «{r.household}» con {r.transactions} movimientos ({r.months[0]} a {r.months[1]})."
     )
-    print(f"Entra con {r.emails[0]} o {r.emails[1]} y la contraseña «{r.password}».")
+    # La contraseña de demostración no se imprime: los logs (p. ej. de CI) no deben llevar
+    # credenciales. Está documentada en docs/development/getting-started.md.
+    print(f"Entra con {r.emails[0]} o {r.emails[1]} y la contraseña de demostración.")
+    print("La contraseña está en docs/development/getting-started.md.")
     print("Son datos ficticios: no uses estas cuentas para tus datos reales.")
     return 0
 
@@ -275,8 +278,11 @@ def _users(args: argparse.Namespace) -> int:
         except ApplicationError as exc:
             print(f"No se ha cambiado la contraseña: {exc}", file=sys.stderr)
             return 1
-    closed = "1 sesión cerrada" if revoked == 1 else f"{revoked} sesiones cerradas"
-    print(f"Contraseña cambiada para {args.email} ({closed}).")
+    # Solo un mensaje fijo: nada de lo que devuelve el cambio de contraseña llega a la salida
+    # (CodeQL py/clear-text-logging-sensitive-data).
+    print(f"Contraseña cambiada para {args.email}.")
+    if revoked:
+        print("Se han cerrado sus sesiones abiertas.")
     return 0
 
 

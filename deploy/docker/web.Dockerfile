@@ -6,7 +6,7 @@ RUN npm ci
 COPY apps/web/ ./
 RUN npm run build
 
-FROM nginx:1.30-alpine@sha256:0e52bd054126cdc040b1276c0af347aeb02a41b9cfe305d6094767ac30e97949
+FROM nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 
 # Parches de seguridad de Alpine publicados después de la imagen base fijada por digest (OF-902).
 RUN apk upgrade --no-cache

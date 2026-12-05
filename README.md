@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/cover.png" alt="OpenFinance: mira en qué gastas y a dónde va. Self-hosted, en tu casa." width="860">
+</p>
+
 # OpenFinance
 
 Open source household finance manager: a couple, a shared account and clear charts to see **how much we spend, on what, and how to save better**. It runs at home or on your own server, and your data never leaves it.

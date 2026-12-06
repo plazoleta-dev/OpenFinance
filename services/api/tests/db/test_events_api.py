@@ -26,12 +26,12 @@ def cat(client, slug="super") -> str:
 
 def test_create_list_update_and_the_defaults(as_raul, as_elena, seed):
     trip = make_event(as_raul, starts_on="2026-12-01", ends_on="2026-12-07")
-    assert trip["icon"] == "🧳" and trip["closed"] is False
+    assert trip["icon"] == "luggage" and trip["closed"] is False
     assert [e["name"] for e in as_elena.get("/api/v1/sharing/events").json()] == [
         "Roma"
     ]  # del hogar
     updated = as_raul.put(
-        f"/api/v1/sharing/events/{trip['id']}", json={"name": "Roma y Florencia", "icon": "🇮🇹"}
+        f"/api/v1/sharing/events/{trip['id']}", json={"name": "Roma y Florencia", "icon": "flight"}
     )
     assert updated.status_code == 200 and updated.json()["name"] == "Roma y Florencia"
     assert updated.json()["starts_on"] is None
@@ -43,6 +43,7 @@ def test_invalid_events_are_rejected(as_raul, seed):
         {"name": "x" * 81},
         {"name": "Roma", "starts_on": "2026-12-07", "ends_on": "2026-12-01"},
         {"name": "Roma", "icon": ""},
+        {"name": "Roma", "icon": "🧳"},  # OF-1803: solo iconos del catálogo
     ]
     for body in bad:
         assert as_raul.post("/api/v1/sharing/events", json=body).status_code == 422, body

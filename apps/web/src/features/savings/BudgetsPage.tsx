@@ -6,6 +6,7 @@ import { invalid } from '../../lib/invalid'
 import { ErrorState, Loading } from '../../components/LoadState'
 import { useLoad } from '../../lib/useLoad'
 import { centsToAmount, formatMoney, formatMoneyRounded, monthLabel, parseAmountInput, toCents } from '../../lib/format'
+import { CategoryIcon } from '../../components/category/CategoryIcon'
 
 function roundUpTo10(cents: bigint): string {
   return centsToAmount(((cents + 999n) / 1000n) * 1000n)
@@ -183,7 +184,7 @@ export function BudgetsPage() {
               return (
                 <tr role="row" key={`${c.id}-${item?.base_amount.amount ?? ''}-${item?.mode ?? ''}-${item?.has_override ?? ''}`}>
                   <td role="cell">
-                    {c.icon} {c.name}
+                    <CategoryIcon icon={c.icon} tone={c.color} /> {c.name}
                   </td>
                   <td role="cell" className="num muted">{avg && avgCents > 0n ? `${formatMoneyRounded(avg)}/mes` : '—'}</td>
                   <td role="cell">

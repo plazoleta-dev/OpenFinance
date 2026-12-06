@@ -7,14 +7,13 @@ from dataclasses import dataclass
 from typing import NewType
 from uuid import UUID
 
+from openfinance.domain.shared.appearance import IconName, PaletteKey, is_icon, is_palette
 from openfinance.domain.shared.ids import WorkspaceId
 from openfinance.domain.shared.text import normalize_text
 
 CategoryId = NewType("CategoryId", UUID)
 
-_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 MAX_NAME = 50
-MAX_ICON = 8
 MAX_MERCHANT = 100
 
 
@@ -27,8 +26,8 @@ class Category:
     id: CategoryId
     household_id: WorkspaceId
     name: str
-    icon: str
-    color: str
+    icon: IconName
+    color: PaletteKey
     hidden: bool = False
     slug: str | None = None
     """Identificador estable de las categorías de serie (p. ej. ``super``); None si es propia."""
@@ -39,10 +38,10 @@ class Category:
             raise CategoryError(f"El nombre debe tener entre 1 y {MAX_NAME} caracteres")
         if self.name != self.name.strip():
             raise CategoryError("El nombre no puede empezar ni acabar con espacios")
-        if not self.icon.strip() or len(self.icon) > MAX_ICON:
+        if not is_icon(self.icon):
             raise CategoryError("Icono no válido")
-        if not _COLOR.match(self.color):
-            raise CategoryError("El color debe tener el formato #rrggbb")
+        if not is_palette(self.color):
+            raise CategoryError("Color no válido")
 
     @property
     def key(self) -> str:
@@ -54,24 +53,24 @@ class Category:
 class DefaultCategory:
     slug: str
     name: str
-    icon: str
-    color: str
+    icon: IconName
+    color: PaletteKey
 
 
 DEFAULT_CATEGORIES: tuple[DefaultCategory, ...] = (
-    DefaultCategory("vivienda", "Vivienda", "🏠", "#0f766e"),
-    DefaultCategory("super", "Supermercado", "🛒", "#16a34a"),
-    DefaultCategory("suministros", "Luz, agua, gas e internet", "💡", "#ca8a04"),
-    DefaultCategory("restaurantes", "Restaurantes", "🍽️", "#ea580c"),
-    DefaultCategory("transporte", "Transporte", "🚗", "#2563eb"),
-    DefaultCategory("suscripciones", "Suscripciones", "📺", "#7c3aed"),
-    DefaultCategory("salud", "Salud y deporte", "💪", "#db2777"),
-    DefaultCategory("ocio", "Ocio", "🎟️", "#0891b2"),
-    DefaultCategory("ropa", "Ropa", "👕", "#9333ea"),
-    DefaultCategory("hogar", "Hogar", "🛋️", "#65a30d"),
-    DefaultCategory("viajes", "Viajes", "✈️", "#0284c7"),
-    DefaultCategory("regalos", "Regalos", "🎁", "#e11d48"),
-    DefaultCategory("otros", "Otros", "📦", "#64748b"),
+    DefaultCategory("vivienda", "Vivienda", "home", "teal"),
+    DefaultCategory("super", "Supermercado", "shopping_cart", "mint"),
+    DefaultCategory("suministros", "Luz, agua, gas e internet", "bolt", "yellow"),
+    DefaultCategory("restaurantes", "Restaurantes", "restaurant", "amber"),
+    DefaultCategory("transporte", "Transporte", "directions_car", "blue"),
+    DefaultCategory("suscripciones", "Suscripciones", "subscriptions", "slate"),
+    DefaultCategory("salud", "Salud y deporte", "fitness_center", "violet"),
+    DefaultCategory("ocio", "Ocio", "local_activity", "pink"),
+    DefaultCategory("ropa", "Ropa", "checkroom", "purple"),
+    DefaultCategory("hogar", "Hogar", "chair", "orange"),
+    DefaultCategory("viajes", "Viajes", "flight", "sky"),
+    DefaultCategory("regalos", "Regalos", "redeem", "red"),
+    DefaultCategory("otros", "Otros", "category", "gray"),
 )
 
 

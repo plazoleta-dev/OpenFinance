@@ -296,8 +296,8 @@ describe('Dividir un gasto (OF-1003)', () => {
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
     const list = await screen.findByRole('list', { name: 'Partes del gasto' })
-    expect(list).toHaveTextContent('🍽️ Restaurantes · -20,00')
-    expect(list).toHaveTextContent('🛒 Supermercado · -5,40')
+    expect(list).toHaveTextContent('Restaurantes · -20,00')
+    expect(list).toHaveTextContent('Supermercado · -5,40')
     await userEvent.click(screen.getByRole('button', { name: 'Deshacer la división' }))
     expect(calls.some((c) => c.method === 'DELETE' && c.url.pathname === '/api/v1/transactions/t4/split')).toBe(true)
     expect(await screen.findByText('División deshecha')).toBeInTheDocument()
@@ -346,7 +346,7 @@ describe('Traspasos enlazados (OF-1004)', () => {
     expect(await screen.findByText(/No hay un movimiento de otra cuenta tuya/)).toBeInTheDocument()
   })
 
-  it('un traspaso enlazado lleva 🔗 y se puede desenlazar', async () => {
+  it('un traspaso enlazado lleva su icono y se puede desenlazar', async () => {
     window.location.hash = '#movimientos'
     const LINKED = TRANSACTIONS.map((t) => (t.id === 't4' ? { ...t, transfer_peer_id: 't9' } : t))
     const calls = loggedIn({
@@ -655,7 +655,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Probar la regla Suscripciones' }))
     const region = await screen.findByRole('region', { name: 'Vista previa de la regla' })
     expect(within(region).getByRole('status')).toHaveTextContent('Cambiaría 3 movimientos (se enseñan 1)')
-    expect(region).toHaveTextContent('Categoría: — → 🍽️ Restaurantes')
+    expect(region).toHaveTextContent('Categoría: — → Restaurantes')
     expect(calls.some((c) => c.method === 'POST' && c.url.pathname.endsWith('/apply'))).toBe(false)  // probar no escribe
     await userEvent.click(within(region).getByRole('button', { name: 'Aplicar a lo existente' }))
     expect(await screen.findByText('«Suscripciones»: 3 movimientos cambiados')).toBeInTheDocument()
@@ -972,7 +972,8 @@ describe('Reglas (OF-702)', () => {
     })
     render(<App />)
     const row = (await screen.findByText('Mercadona')).closest('tr')!
-    expect(row).toHaveTextContent('🛒 Supermercado')
+    expect(row).toHaveTextContent('Supermercado')
+    expect(row.querySelector('[data-icon="shopping_cart"]')).not.toBeNull()
     expect(row).toHaveTextContent('12')
     expect(screen.getByText('Personal · solo la ves tú')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Borrar la regla de Mercadona' }))
@@ -1210,7 +1211,7 @@ describe('Importar', () => {
 
     expect(await screen.findByText(/coincidirá con el del banco/)).toBeInTheDocument()
     expect(screen.getByText('Aportación de Elena')).toBeInTheDocument()
-    expect(screen.getByText('🛒 Supermercado')).toBeInTheDocument()
+    expect(screen.getByText('Supermercado')).toBeInTheDocument()
     expect(screen.getByText(/· regla/)).toBeInTheDocument()
     expect(screen.getByText('Ya importado')).toBeInTheDocument()
     expect(screen.getByText(/Filas que no se importan \(1\)/)).toBeInTheDocument()
@@ -1361,7 +1362,7 @@ describe('Categorías', () => {
   it('crea, renombra y oculta categorías', async () => {
     window.location.hash = '#categorias'
     const calls = loggedIn({
-      'POST /api/v1/categories': { status: 201, body: { id: 'c-new', name: 'Mascotas', icon: '🐶', color: '#64748b', hidden: false, slug: null } },
+      'POST /api/v1/categories': { status: 201, body: { id: 'c-new', name: 'Mascotas', icon: 'pets', color: 'slate', hidden: false, slug: null } },
       'PATCH /api/v1/categories/c-super': { body: { ...CATEGORIES[0], name: 'Súper' } },
       'PATCH /api/v1/categories/c-rest': { body: { ...CATEGORIES[1], hidden: true } },
     })
@@ -1370,8 +1371,7 @@ describe('Categorías', () => {
     await userEvent.clear(name)
     await userEvent.type(name, 'Súper{Enter}')
     await userEvent.click(screen.getAllByLabelText('Oculta')[1])
-    await userEvent.clear(screen.getByLabelText('Icono de la nueva categoría'))
-    await userEvent.type(screen.getByLabelText('Icono de la nueva categoría'), '🐶')
+    await userEvent.selectOptions(screen.getByLabelText('Icono de la nueva categoría'), 'Huella')
     await userEvent.type(screen.getByLabelText('Nombre de la nueva categoría'), 'Mascotas')
     await userEvent.click(screen.getByRole('button', { name: 'Añadir' }))
 
@@ -1380,7 +1380,7 @@ describe('Categorías', () => {
     expect(bodies).toEqual([
       ['PATCH', '/api/v1/categories/c-super', { name: 'Súper' }],
       ['PATCH', '/api/v1/categories/c-rest', { hidden: true }],
-      ['POST', '/api/v1/categories', { name: 'Mascotas', icon: '🐶', color: '#64748b' }],
+      ['POST', '/api/v1/categories', { name: 'Mascotas', icon: 'pets', color: 'slate' }],
     ])
   })
 })
@@ -1620,7 +1620,7 @@ const BUDGETS = {
 const GOAL = {
   id: 'g1',
   name: 'Fondo de emergencia',
-  icon: '🛟',
+  icon: 'shield',
   target: eur('9000.00'),
   monthly: eur('200.00'),
   saved: eur('6120.00'),
@@ -1658,7 +1658,7 @@ const SAVINGS = {
   ideas: [
     {
       id: 'cut-restaurantes',
-      icon: '🍽️',
+      icon: 'restaurant',
       title: 'Restaurantes y comida a domicilio: 216,00 € al mes',
       detail: 'Cambiar una cena fuera a la semana por cocinar en casa supone:',
       yearly_saving: eur('648.00'),
@@ -1673,7 +1673,7 @@ const SAVINGS = {
       ...GOAL,
       id: 'g2',
       name: 'Vacaciones',
-      icon: '🏖️',
+      icon: 'beach_access',
       target: eur('2500.00'),
       saved: eur('880.00'),
       monthly: eur('100.00'),
@@ -1689,7 +1689,7 @@ const SAVINGS = {
 
 const CATS_WITH_SLUGS = [
   ...CATEGORIES,
-  { id: 'c-ocio', name: 'Ocio', icon: '🎟️', color: '#0891b2', hidden: false, slug: 'ocio' },
+  { id: 'c-ocio', name: 'Ocio', icon: 'local_activity', color: 'pink', hidden: false, slug: 'ocio' },
 ]
 
 describe('Ahorro (fase 4)', () => {
@@ -1963,7 +1963,7 @@ describe('Ahorro (fase 4)', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
     const writes = calls.filter((c) => c.method !== 'GET').map((c) => [c.method, JSON.parse(String(c.body))])
     expect(writes).toEqual([
-      ['POST', { name: 'Coche', icon: '🎯', target: '12000', monthly: '250.50', saved: '0', deadline: null, priority: 50 }],
+      ['POST', { name: 'Coche', icon: 'savings', target: '12000', monthly: '250.50', saved: '0', deadline: null, priority: 50 }],
       ['PATCH', { clear_account: false, monthly: '300', saved: '6120.00', priority: 50 }],
     ])
   })
@@ -2277,8 +2277,8 @@ describe('Simulador e ideas (OF-806)', () => {
   const MANY = Array.from({ length: 9 }, (_, i) => ({
     id: `c-${i}`,
     name: `Categoría ${i}`,
-    icon: '🏷️',
-    color: '#000000',
+    icon: 'sell',
+    color: 'slate',
     hidden: false,
     slug: `cat-${i}`,
   }))
@@ -3502,7 +3502,7 @@ describe('Reparto de gastos (OF-1602)', () => {
     expect(await screen.findByRole('button', { name: /Reintentar/ })).toBeInTheDocument()
   })
 
-  const TRIP = { id: 'ev-1', name: 'Roma', icon: '🧳', starts_on: null, ends_on: null, closed: false }
+  const TRIP = { id: 'ev-1', name: 'Roma', icon: 'luggage', starts_on: null, ends_on: null, closed: false }
   const SUMMARY = {
     event: TRIP,
     total: eurs('120.00'),
@@ -3550,7 +3550,7 @@ describe('Reparto de gastos (OF-1602)', () => {
     render(<App />)
     const form = await screen.findByRole('region', { name: 'Nuevo gasto compartido' })
     const select = within(form).getByLabelText('Viaje o evento')
-    expect(within(select).getByRole('option', { name: '🧳 Roma' })).toBeInTheDocument()
+    expect(within(select).getByRole('option', { name: 'Roma' })).toBeInTheDocument()
     expect(within(select).queryByRole('option', { name: /Cerrado/ })).toBeNull()
   })
 
@@ -3668,5 +3668,30 @@ describe('Asistente (OF-1704)', () => {
     expect(within(list).queryByRole('button', { name: 'Aprobar' })).toBeNull()
     expect(within(list).getByRole('button', { name: 'Retirar' })).toBeInTheDocument()
     expect(within(list).getByText(/otra persona del hogar/)).toBeInTheDocument()
+  })
+})
+
+describe('Sin emoji en pantalla (OF-1803)', () => {
+  const EMOJI = /\p{Extended_Pictographic}|️/u
+  const SCREENS: Array<[string, string | RegExp, Parameters<typeof mockApi>[0]]> = [
+    ['#mes', 'Este mes', { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/budgets': { body: BUDGETS } }],
+    ['#gastos', '¿En qué gastamos?', { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/insights/category': { body: DETAIL } }],
+    ['#evolucion', 'Evolución', { 'GET /api/v1/insights/trends': { body: TRENDS } }],
+    ['#ahorrar', 'Ahorrar', { 'GET /api/v1/categories': { body: CATS_WITH_SLUGS }, 'GET /api/v1/savings/overview': { body: SAVINGS } }],
+    ['#movimientos', 'Movimientos', {}],
+    ['#categorias', 'Categorías', {}],
+  ]
+
+  it.each(SCREENS)('%s no pinta emoji: los iconos son SVG', async (hash, heading, routes) => {
+    window.location.hash = hash
+    loggedIn(routes)
+    const { container } = render(<App />)
+    await screen.findByRole('heading', { name: heading, level: 1 })
+    await waitFor(() => expect(container.querySelector('[data-icon]')).not.toBeNull())
+    expect(container.textContent).not.toMatch(EMOJI)
+    const labels = [...container.querySelectorAll('[aria-label],[title]')].map(
+      (el) => `${el.getAttribute('aria-label') ?? ''}${el.getAttribute('title') ?? ''}`,
+    )
+    expect(labels.filter((l) => EMOJI.test(l))).toEqual([])
   })
 })

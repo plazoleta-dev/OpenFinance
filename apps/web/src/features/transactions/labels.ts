@@ -22,7 +22,7 @@ export function kindLabel(
     case 'expense': {
       const category = t.category_id ? categoryById.get(t.category_id) : undefined
       const refund = toCents(t.amount.amount) > 0n
-      if (category) return { text: `${category.icon} ${category.name}${refund ? ' · devolución' : ''}`, tone: 'neutral' }
+      if (category) return { text: `${category.name}${refund ? ' · devolución' : ''}`, tone: 'neutral' }
       if (refund) return { text: 'Devolución', tone: 'in' }
       return { text: 'Sin categoría', tone: 'warn' }
     }

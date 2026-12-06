@@ -47,6 +47,7 @@ from openfinance.domain.savings import (
     project_goal,
 )
 from openfinance.domain.shared import Currency, Money
+from openfinance.domain.shared.appearance import DEFAULT_GOAL_ICON, IconName
 from openfinance.domain.shared.ids import AccountId
 from openfinance.domain.workspaces import Actor
 
@@ -289,7 +290,7 @@ def list_goals(uow: UnitOfWork, actor: Actor, today: date) -> list[GoalView]:
 @dataclass(frozen=True, slots=True)
 class GoalInput:
     name: str | None = None
-    icon: str | None = None
+    icon: IconName | None = None
     target: str | None = None
     monthly: str | None = None
     saved: str | None = None
@@ -311,7 +312,7 @@ def _apply(goal: Goal, data: GoalInput, currency: Currency) -> Goal:
         return replace(
             goal,
             name=data.name.strip() if data.name is not None else goal.name,
-            icon=data.icon.strip() if data.icon is not None else goal.icon,
+            icon=data.icon if data.icon is not None else goal.icon,
             target=_money(data.target, currency, "Meta")
             if data.target is not None
             else goal.target,
@@ -339,7 +340,7 @@ def create_goal(uow: UnitOfWork, actor: Actor, data: GoalInput, today: date) -> 
             id=GoalId(uuid4()),
             household_id=actor.household_id,
             name=data.name.strip() or "Objetivo",
-            icon="🎯",
+            icon=DEFAULT_GOAL_ICON,
             target=_money(data.target, currency, "Meta"),
             monthly=Money.zero(currency),
             saved=Money.zero(currency),

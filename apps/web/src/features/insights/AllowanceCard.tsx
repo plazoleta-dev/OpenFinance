@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, type Allowance } from '../../api/client'
 import { formatDate, formatMoney } from '../../lib/format'
 import { useCategoryMeta } from './meta'
+import { CategoryIcon } from '../../components/category/CategoryIcon'
 
 /** «Hoy podéis gastar» (ADR-0021, OF-1205): un reparto honesto, con su cuenta a la vista. */
 export function AllowanceCard() {
@@ -60,7 +61,7 @@ export function AllowanceCard() {
         <ul className="plain small" aria-label="Sobres">
           {data.envelopes.map((e) => (
             <li key={e.category_id} className={e.status === 'over' ? 'error' : undefined}>
-              {meta(e.category_id).icon} {meta(e.category_id).name}: quedan {formatMoney(e.available)} en el sobre
+              <CategoryIcon icon={meta(e.category_id).icon} tone={meta(e.category_id).tone} /> {meta(e.category_id).name}: quedan {formatMoney(e.available)} en el sobre
             </li>
           ))}
         </ul>

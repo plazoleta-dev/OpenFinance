@@ -76,7 +76,7 @@ export function SplitEditor({ t, onChanged }: { t: Transaction; onChanged: (mess
               const c = categoryById.get(p.category_id)
               return (
                 <li key={i}>
-                  {c ? `${c.icon} ${c.name}` : 'Categoría'} · {formatMoney(p.amount)}
+                  {c ? c.name : 'Categoría'} · {formatMoney(p.amount)}
                 </li>
               )
             })}
@@ -118,7 +118,7 @@ export function SplitEditor({ t, onChanged }: { t: Transaction; onChanged: (mess
                     .filter((c) => !c.hidden || c.id === r.category)
                     .map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.icon} {c.name}
+                        {c.name}
                       </option>
                     ))}
                 </select>

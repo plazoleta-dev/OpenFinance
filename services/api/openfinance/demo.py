@@ -24,6 +24,7 @@ from openfinance.domain.insights import Month
 from openfinance.domain.ledger import AccountKind, Institution, Transaction, TransactionKind
 from openfinance.domain.savings import Budget, Goal, GoalId
 from openfinance.domain.shared import Money
+from openfinance.domain.shared.appearance import as_icon
 from openfinance.domain.shared.ids import TransactionId, UserId
 
 DEMO_PASSWORD = "demo-openfinance"  # noqa: S105 - pública a propósito: solo para datos ficticios
@@ -223,15 +224,15 @@ def create_demo(uow: UnitOfWork, hasher: PasswordHasher, today: date) -> DemoRes
         uow.budgets.upsert(Budget(household.id, cats[slug], _cents(cents)))
     holidays = Month(last.year + 1, 7) if last.month >= 7 else Month(last.year, 7)
     for name, icon, target, saved, monthly, deadline in (
-        ("Fondo de emergencia", "🛟", 900000, 612000, 20000, None),
-        ("Vacaciones de verano", "🏖️", 250000, 88000, 10000, holidays),
+        ("Fondo de emergencia", "shield", 900000, 612000, 20000, None),
+        ("Vacaciones de verano", "beach_access", 250000, 88000, 10000, holidays),
     ):
         uow.goals.add(
             Goal(
                 GoalId(uuid4()),
                 household.id,
                 name,
-                icon,
+                as_icon(icon),
                 _cents(target),
                 _cents(monthly),
                 _cents(saved),

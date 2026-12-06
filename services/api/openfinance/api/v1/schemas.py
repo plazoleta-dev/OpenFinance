@@ -33,6 +33,14 @@ from openfinance.domain.reconciliation import Reconciliation
 from openfinance.domain.savings import BudgetMode, GoalContribution
 from openfinance.domain.schedule import Frequency, Occurrence, OccurrenceStatus, ScheduledPayment
 from openfinance.domain.shared import Money
+from openfinance.domain.shared.appearance import (
+    DEFAULT_CATEGORY_COLOR,
+    DEFAULT_CATEGORY_ICON,
+    DEFAULT_EVENT_ICON,
+    DEFAULT_GOAL_ICON,
+    IconName,
+    PaletteKey,
+)
 from openfinance.domain.templates import TransactionTemplate
 from openfinance.domain.workspaces import Household
 
@@ -340,14 +348,11 @@ class ImportResultOut(BaseModel):
         )
 
 
-COLOR_PATTERN = r"^#[0-9a-fA-F]{6}$"
-
-
 class CategoryOut(BaseModel):
     id: UUID
     name: str
-    icon: str
-    color: str
+    icon: IconName = Field(description="Material Symbols Rounded, del catálogo cerrado (OF-1803)")
+    color: PaletteKey = Field(description="Clave de la paleta: la web pone los tonos de cada tema")
     hidden: bool
     slug: str | None
 
@@ -358,14 +363,14 @@ class CategoryOut(BaseModel):
 
 class CategoryIn(BaseModel):
     name: str = Field(min_length=1, max_length=50)
-    icon: str = Field(default="🏷️", min_length=1, max_length=8)
-    color: str = Field(default="#64748b", pattern=COLOR_PATTERN)
+    icon: IconName = DEFAULT_CATEGORY_ICON
+    color: PaletteKey = DEFAULT_CATEGORY_COLOR
 
 
 class CategoryPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=50)
-    icon: str | None = Field(default=None, min_length=1, max_length=8)
-    color: str | None = Field(default=None, pattern=COLOR_PATTERN)
+    icon: IconName | None = None
+    color: PaletteKey | None = None
     hidden: bool | None = None
 
 
@@ -679,7 +684,7 @@ MONTH_PATTERN = r"^(19|2\d)\d{2}-(0[1-9]|1[0-2])$"
 
 class GoalIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
-    icon: str = Field(default="🎯", min_length=1, max_length=8)
+    icon: IconName = DEFAULT_GOAL_ICON
     target: str = Field(pattern=AMOUNT_PATTERN)
     monthly: str = Field(default="0", pattern=AMOUNT_PATTERN)
     saved: str = Field(default="0", pattern=AMOUNT_PATTERN)
@@ -690,7 +695,7 @@ class GoalIn(BaseModel):
 
 class GoalPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=60)
-    icon: str | None = Field(default=None, min_length=1, max_length=8)
+    icon: IconName | None = None
     target: str | None = Field(default=None, pattern=AMOUNT_PATTERN)
     monthly: str | None = Field(default=None, pattern=AMOUNT_PATTERN)
     saved: str | None = Field(default=None, pattern=AMOUNT_PATTERN)
@@ -705,7 +710,7 @@ class GoalPatch(BaseModel):
 class GoalOut(BaseModel):
     id: UUID
     name: str
-    icon: str
+    icon: IconName
     target: MoneyOut
     monthly: MoneyOut
     saved: MoneyOut = Field(description="Lo ahorrado (saldo de la hucha si está vinculada)")
@@ -793,7 +798,7 @@ class RecurringOut(BaseModel):
 
 class IdeaOut(BaseModel):
     id: str
-    icon: str
+    icon: IconName
     title: str
     detail: str
     yearly_saving: MoneyOut
@@ -1787,7 +1792,7 @@ class SettlementOut(BaseModel):
 
 class EventIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    icon: str = Field(default="🧳", min_length=1, max_length=8)
+    icon: IconName = DEFAULT_EVENT_ICON
     starts_on: date | None = None
     ends_on: date | None = None
 
@@ -1795,7 +1800,7 @@ class EventIn(BaseModel):
 class EventOut(BaseModel):
     id: UUID
     name: str
-    icon: str
+    icon: IconName
     starts_on: date | None
     ends_on: date | None
     closed: bool

@@ -18,6 +18,7 @@ from openfinance.domain.savings import (
     GoalId,
 )
 from openfinance.domain.shared import Money
+from openfinance.domain.shared.appearance import as_icon
 from openfinance.domain.shared.ids import (
     AccountId,
     UserId,
@@ -154,7 +155,7 @@ def _goal(row: GoalRow) -> Goal:
         id=GoalId(row.id),
         household_id=WorkspaceId(row.household_id),
         name=row.name,
-        icon=row.icon,
+        icon=as_icon(row.icon),
         target=Money.of(row.target, row.currency),
         monthly=Money.of(row.monthly, row.currency),
         saved=Money.of(row.saved, row.currency),

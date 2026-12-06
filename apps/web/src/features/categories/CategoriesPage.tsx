@@ -1,13 +1,13 @@
 import { type FormEvent, useState } from 'react'
 import { ApiError, api, type Category } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
+import { CategoryIcon } from '../../components/category/CategoryIcon'
+import type { CatalogIcon } from '../../components/category/catalog'
+import { IconSelect, PaletteSelect } from '../../components/category/pickers'
 
 function CategoryRow({ c }: { c: Category }) {
   const { reloadCategories, notify } = useHousehold()
   const [name, setName] = useState(c.name)
-  const [icon, setIcon] = useState(c.icon)
-  const [color, setColor] = useState(c.color)
-
   async function save(patch: Parameters<typeof api.updateCategory>[1]) {
     try {
       await api.updateCategory(c.id, patch)
@@ -15,22 +15,16 @@ function CategoryRow({ c }: { c: Category }) {
     } catch (err) {
       notify(err instanceof ApiError ? err.message : 'No se ha podido guardar')
       setName(c.name)
-      setIcon(c.icon)
-      setColor(c.color)
     }
   }
 
   return (
     <tr role="row" className={c.hidden ? 'dim' : ''}>
       <td role="cell">
-        <input
-          className="field icon-field"
-          aria-label={`Icono de ${c.name}`}
-          value={icon}
-          maxLength={8}
-          onChange={(e) => setIcon(e.target.value)}
-          onBlur={() => icon.trim() && icon !== c.icon && void save({ icon })}
-        />
+        <span className="cat-pick">
+          <CategoryIcon icon={c.icon} tone={c.color} tile />
+          <IconSelect label={`Icono de ${c.name}`} value={c.icon} onChange={(icon) => void save({ icon })} />
+        </span>
       </td>
       <td role="cell">
         <input
@@ -45,13 +39,7 @@ function CategoryRow({ c }: { c: Category }) {
         {c.slug && <span className="small muted"> · de serie</span>}
       </td>
       <td role="cell">
-        <input
-          type="color"
-          aria-label={`Color de ${c.name}`}
-          value={color}
-          onChange={(e) => setColor(e.target.value)}
-          onBlur={() => color !== c.color && void save({ color })}
-        />
+        <PaletteSelect label={`Color de ${c.name}`} value={c.color} onChange={(color) => void save({ color })} />
       </td>
       <td role="cell">
         <label className="small">
@@ -65,14 +53,14 @@ function CategoryRow({ c }: { c: Category }) {
 export function CategoriesPage() {
   const { categories, reloadCategories, notify } = useHousehold()
   const [name, setName] = useState('')
-  const [icon, setIcon] = useState('🏷️')
+  const [icon, setIcon] = useState<CatalogIcon>('sell')
 
   async function create(e: FormEvent) {
     e.preventDefault()
     try {
-      await api.createCategory({ name: name.trim(), icon: icon.trim() || '🏷️', color: '#64748b' })
+      await api.createCategory({ name: name.trim(), icon, color: 'slate' })
       setName('')
-      setIcon('🏷️')
+      setIcon('sell')
       reloadCategories()
       notify(`Categoría «${name.trim()}» creada`)
     } catch (err) {
@@ -106,13 +94,7 @@ export function CategoriesPage() {
           </tbody>
         </table>
         <form className="toolbar end" onSubmit={create} aria-label="Nueva categoría">
-          <input
-            className="field icon-field"
-            aria-label="Icono de la nueva categoría"
-            value={icon}
-            maxLength={8}
-            onChange={(e) => setIcon(e.target.value)}
-          />
+          <IconSelect label="Icono de la nueva categoría" value={icon} onChange={setIcon} />
           <input
             className="field"
             aria-label="Nombre de la nueva categoría"

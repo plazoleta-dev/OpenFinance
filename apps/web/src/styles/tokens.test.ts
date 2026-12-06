@@ -16,8 +16,6 @@ const COLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/gi
 /** Ficheros que pueden llevar un color escrito, y por qué. */
 const ALLOWED: Record<string, string> = {
   'api/schema.ts': 'generado desde OpenAPI',
-  // El color de una categoría nueva es un dato que se guarda en la API; OF-1803 lo cambia por una paleta cerrada.
-  'features/categories/CategoriesPage.tsx': 'color por defecto de una categoría nueva',
 }
 
 function sources(dir: string): string[] {

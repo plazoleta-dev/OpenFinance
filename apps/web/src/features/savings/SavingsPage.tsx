@@ -18,6 +18,9 @@ import {
 import { notifyUndoable } from '../../lib/undo'
 import { useLoad } from '../../lib/useLoad'
 import { useCategoryMeta } from '../insights/meta'
+import { CategoryIcon } from '../../components/category/CategoryIcon'
+import type { CatalogIcon } from '../../components/category/catalog'
+import { IconSelect } from '../../components/category/pickers'
 
 /** Recortes con los que arranca el simulador; el resto de categorías empiezan en 0 %. */
 const DEFAULT_CUTS: Record<string, number> = { restaurantes: 25, super: 10 }
@@ -160,7 +163,7 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       <Ring percent={goal.progress} label={goal.name} />
       <div>
         <h2>
-          {goal.icon} {goal.name}
+          <CategoryIcon icon={goal.icon} tone="teal" tile /> {goal.name}
         </h2>
         <div>
           <strong>{formatMoneyRounded(goal.saved)}</strong> <span className="muted">de {formatMoneyRounded(goal.target)}</span>
@@ -277,7 +280,7 @@ function NewGoal({ onCreated }: { onCreated: () => void }) {
   const { notify } = useHousehold()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
-  const [icon, setIcon] = useState('🎯')
+  const [icon, setIcon] = useState<CatalogIcon>('savings')
   const [target, setTarget] = useState('')
   const [monthly, setMonthly] = useState('')
   const [saved, setSaved] = useState('')
@@ -315,7 +318,7 @@ function NewGoal({ onCreated }: { onCreated: () => void }) {
   return (
     <form className="card upload" onSubmit={create} aria-label="Nuevo objetivo">
       <div className="toolbar">
-        <input className="field icon-field" aria-label="Icono" value={icon} maxLength={8} onChange={(e) => setIcon(e.target.value)} />
+        <IconSelect label="Icono" value={icon} onChange={setIcon} />
         <input className="field" aria-label="Nombre del objetivo" placeholder="Nombre (p. ej. Coche nuevo)" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="toolbar">
@@ -380,7 +383,7 @@ function Simulator({ overview }: { overview: SavingsOverview }) {
         const pct = cutOf(id)
         return (
           <div className="sim-row" key={id}>
-            <span aria-hidden="true">{m.icon}</span>
+            <CategoryIcon icon={m.icon} tone={m.tone} tile />
             <span>
               {m.name}
               <span className="block small muted">media {formatMoneyRounded(r.average)}/mes</span>
@@ -420,7 +423,7 @@ function Simulator({ overview }: { overview: SavingsOverview }) {
         </div>
         {goal && after && (
           <div className="small">
-            {goal.icon} {goal.name}: <strong>{monthLabel(after)}</strong>
+            <CategoryIcon icon={goal.icon} tone="teal" /> {goal.name}: <strong>{monthLabel(after)}</strong>
             {before && before !== after && (
               <div className="muted">
                 en vez de {monthLabel(before)}
@@ -459,8 +462,8 @@ function Ideas({ ideas, onChanged }: { ideas: SavingsOverview['ideas']; onChange
 
   const item = (i: SavingsOverview['ideas'][number]) => (
     <li key={i.id} className="insight">
-      <span className="ic" aria-hidden="true">
-        {i.icon}
+      <span className="ic">
+        <CategoryIcon icon={i.icon} tone="teal" />
       </span>
       <div>
         <strong>{i.title}</strong>
@@ -575,7 +578,7 @@ export function SavingsPage() {
               return (
                 <tr role="row" key={`${r.merchant}-${r.last_date}-${r.amount.amount}`}>
                   <td role="cell">
-                    {m.icon} {r.merchant}
+                    <CategoryIcon icon={m.icon} tone={m.tone} /> {r.merchant}
                     <div className="small muted">
                       {m.name} · {r.months} meses ·{' '}
                       <a href={scheduleHref(r)} aria-label={`Programar el pago de ${r.merchant}`}>

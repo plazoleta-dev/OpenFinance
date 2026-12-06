@@ -102,7 +102,14 @@ def test_best_rule_prefers_personal_on_tie() -> None:
 
 @pytest.mark.parametrize(
     ("name", "icon", "color"),
-    [("", "x", "#000000"), (" a", "x", "#000000"), ("a", "", "#000000"), ("a", "x", "red")],
+    [
+        ("", "home", "teal"),
+        (" a", "home", "teal"),
+        ("a", "", "teal"),
+        ("a", "🏠", "teal"),
+        ("a", "home", "#0f766e"),
+        ("a", "home", "rojo"),
+    ],
 )
 def test_invalid_categories(name: str, icon: str, color: str) -> None:
     with pytest.raises(CategoryError):
@@ -110,7 +117,7 @@ def test_invalid_categories(name: str, icon: str, color: str) -> None:
 
 
 def test_category_key_ignores_case_and_accents() -> None:
-    c = Category(CategoryId(uuid4()), HOUSE, "Café y Té", "☕", "#000000")
+    c = Category(CategoryId(uuid4()), HOUSE, "Café y Té", "local_cafe", "amber")
     assert c.key == "CAFE Y TE"
 
 

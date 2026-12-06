@@ -14,6 +14,7 @@ import { useHousehold } from '../../app/household-context'
 import { ErrorState, Loading } from '../../components/LoadState'
 import { formatDate, formatMoney } from '../../lib/format'
 import { useLoad } from '../../lib/useLoad'
+import { CategoryIcon } from '../../components/category/CategoryIcon'
 
 type Method = ExpenseInput['method']
 
@@ -313,7 +314,7 @@ function ExpenseForm({
               <option value="">Ninguno</option>
               {events.map((ev) => (
                 <option key={ev.id} value={ev.id}>
-                  {ev.icon} {ev.name}
+                  {ev.name}
                 </option>
               ))}
             </select>
@@ -405,7 +406,7 @@ function EventsCard({
         <ul className="plain">
           {events.map((ev) => (
             <li key={ev.id}>
-              {ev.icon} <strong>{ev.name}</strong>
+              <CategoryIcon icon={ev.icon} tone="sky" /> <strong>{ev.name}</strong>
               {ev.closed && ' · cerrado'}{' '}
               <button type="button" className="btn small" onClick={() => setOpen(open === ev.id ? null : ev.id)}>
                 {open === ev.id ? `Ocultar resumen de ${ev.name}` : `Ver resumen de ${ev.name}`}

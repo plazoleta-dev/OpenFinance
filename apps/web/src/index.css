@@ -77,9 +77,54 @@
   --chart-neg: #d92d20;
   --chart-partial: #a6e3c8;
   --chart-rest: #cbd5e1;
-  --chart-uncategorized: #dc6803;
   --chart-zero: #cbd5e1;
   --chart-warn: #dc6803;
+  /* Paleta de categorías (OF-1803): fondo de ficha, icono y gráfico */
+  --cat-teal-bg: #e1efee;
+  --cat-teal-fg: #115e59;
+  --cat-teal-chart: #115e59;
+  --cat-mint-bg: #ddf4f0;
+  --cat-mint-fg: #0d7568;
+  --cat-mint-chart: #2db3a0;
+  --cat-amber-bg: #fdf0dc;
+  --cat-amber-fg: #ad4f08;
+  --cat-amber-chart: #f2a541;
+  --cat-blue-bg: #e4eafb;
+  --cat-blue-fg: #3b5bc7;
+  --cat-blue-chart: #5b7be0;
+  --cat-yellow-bg: #fef7d6;
+  --cat-yellow-fg: #a16207;
+  --cat-yellow-chart: #eab308;
+  --cat-orange-bg: #fce9df;
+  --cat-orange-fg: #b83d0b;
+  --cat-orange-chart: #e5793b;
+  --cat-violet-bg: #eee8fd;
+  --cat-violet-fg: #6d28d9;
+  --cat-violet-chart: #a78bfa;
+  --cat-slate-bg: #eef1f5;
+  --cat-slate-fg: #475569;
+  --cat-slate-chart: #64748b;
+  --cat-gray-bg: #eef1f5;
+  --cat-gray-fg: #475569;
+  --cat-gray-chart: #cbd5e1;
+  --cat-sky-bg: #e0f2fe;
+  --cat-sky-fg: #0369a1;
+  --cat-sky-chart: #38bdf8;
+  --cat-pink-bg: #fce7f3;
+  --cat-pink-fg: #be185d;
+  --cat-pink-chart: #ec4899;
+  --cat-purple-bg: #f3e8ff;
+  --cat-purple-fg: #7e22ce;
+  --cat-purple-chart: #c084fc;
+  --cat-red-bg: #fef3f2;
+  --cat-red-fg: #b42318;
+  --cat-red-chart: #f04438;
+  --cat-green-bg: #e7f8ef;
+  --cat-green-fg: #067647;
+  --cat-green-chart: #12b76a;
+  --cat-uncategorized-bg: #fff1e3;
+  --cat-uncategorized-fg: #b54708;
+  --cat-uncategorized-chart: #dc6803;
   /* Otros */
   --focus: #1d4ed8;
   --theme-color: #0f766e;
@@ -156,9 +201,54 @@
     --chart-neg: #f87171;
     --chart-partial: #1f5f4a;
     --chart-rest: #475569;
-    --chart-uncategorized: #f59e0b;
     --chart-zero: #475569;
     --chart-warn: #f59e0b;
+    /* Paleta de categorías (OF-1803): fondo de ficha, icono y gráfico */
+    --cat-teal-bg: #12302e;
+    --cat-teal-fg: #5eead4;
+    --cat-teal-chart: #2dd4bf;
+    --cat-mint-bg: #0f2f2a;
+    --cat-mint-fg: #6ee7d2;
+    --cat-mint-chart: #34d3b7;
+    --cat-amber-bg: #33240f;
+    --cat-amber-fg: #fbbf6b;
+    --cat-amber-chart: #f2a541;
+    --cat-blue-bg: #1a2342;
+    --cat-blue-fg: #a5b8f5;
+    --cat-blue-chart: #7b96ef;
+    --cat-yellow-bg: #2e2a10;
+    --cat-yellow-fg: #fde047;
+    --cat-yellow-chart: #eab308;
+    --cat-orange-bg: #35200f;
+    --cat-orange-fg: #fdba8c;
+    --cat-orange-chart: #f08c4f;
+    --cat-violet-bg: #261d45;
+    --cat-violet-fg: #c4b5fd;
+    --cat-violet-chart: #a78bfa;
+    --cat-slate-bg: #222c3a;
+    --cat-slate-fg: #cbd5e1;
+    --cat-slate-chart: #94a3b8;
+    --cat-gray-bg: #222c3a;
+    --cat-gray-fg: #cbd5e1;
+    --cat-gray-chart: #64748b;
+    --cat-sky-bg: #0f2a3d;
+    --cat-sky-fg: #7dd3fc;
+    --cat-sky-chart: #38bdf8;
+    --cat-pink-bg: #3a1428;
+    --cat-pink-fg: #f9a8d4;
+    --cat-pink-chart: #ec4899;
+    --cat-purple-bg: #2e1745;
+    --cat-purple-fg: #d8b4fe;
+    --cat-purple-chart: #c084fc;
+    --cat-red-bg: #3a1514;
+    --cat-red-fg: #fca5a5;
+    --cat-red-chart: #f87171;
+    --cat-green-bg: #12301f;
+    --cat-green-fg: #86efac;
+    --cat-green-chart: #4ade80;
+    --cat-uncategorized-bg: #33230f;
+    --cat-uncategorized-fg: #fbbf6b;
+    --cat-uncategorized-chart: #f59e0b;
     --focus: #93c5fd;
     --theme-color: #162130;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -212,9 +302,54 @@
   --chart-neg: #f87171;
   --chart-partial: #1f5f4a;
   --chart-rest: #475569;
-  --chart-uncategorized: #f59e0b;
   --chart-zero: #475569;
   --chart-warn: #f59e0b;
+  /* Paleta de categorías (OF-1803): fondo de ficha, icono y gráfico */
+  --cat-teal-bg: #12302e;
+  --cat-teal-fg: #5eead4;
+  --cat-teal-chart: #2dd4bf;
+  --cat-mint-bg: #0f2f2a;
+  --cat-mint-fg: #6ee7d2;
+  --cat-mint-chart: #34d3b7;
+  --cat-amber-bg: #33240f;
+  --cat-amber-fg: #fbbf6b;
+  --cat-amber-chart: #f2a541;
+  --cat-blue-bg: #1a2342;
+  --cat-blue-fg: #a5b8f5;
+  --cat-blue-chart: #7b96ef;
+  --cat-yellow-bg: #2e2a10;
+  --cat-yellow-fg: #fde047;
+  --cat-yellow-chart: #eab308;
+  --cat-orange-bg: #35200f;
+  --cat-orange-fg: #fdba8c;
+  --cat-orange-chart: #f08c4f;
+  --cat-violet-bg: #261d45;
+  --cat-violet-fg: #c4b5fd;
+  --cat-violet-chart: #a78bfa;
+  --cat-slate-bg: #222c3a;
+  --cat-slate-fg: #cbd5e1;
+  --cat-slate-chart: #94a3b8;
+  --cat-gray-bg: #222c3a;
+  --cat-gray-fg: #cbd5e1;
+  --cat-gray-chart: #64748b;
+  --cat-sky-bg: #0f2a3d;
+  --cat-sky-fg: #7dd3fc;
+  --cat-sky-chart: #38bdf8;
+  --cat-pink-bg: #3a1428;
+  --cat-pink-fg: #f9a8d4;
+  --cat-pink-chart: #ec4899;
+  --cat-purple-bg: #2e1745;
+  --cat-purple-fg: #d8b4fe;
+  --cat-purple-chart: #c084fc;
+  --cat-red-bg: #3a1514;
+  --cat-red-fg: #fca5a5;
+  --cat-red-chart: #f87171;
+  --cat-green-bg: #12301f;
+  --cat-green-fg: #86efac;
+  --cat-green-chart: #4ade80;
+  --cat-uncategorized-bg: #33230f;
+  --cat-uncategorized-fg: #fbbf6b;
+  --cat-uncategorized-chart: #f59e0b;
   --focus: #93c5fd;
   --theme-color: #162130;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -913,11 +1048,6 @@ tr.dim {
   color: var(--warn);
 }
 
-.icon-field {
-  width: 56px;
-  text-align: center;
-}
-
 .toast {
   position: fixed;
   bottom: 20px;
@@ -1506,7 +1636,7 @@ ul.plain {
     gap: 8px;
   }
 
-  table.cats .field:not(.icon-field) {
+  table.cats .field {
     width: 100%;
   }
 
@@ -1528,7 +1658,7 @@ ul.plain {
     content: 'media ';
   }
 
-  .toolbar.end .field:not(.icon-field) {
+  .toolbar.end .field {
     flex: 1;
     min-width: 0;
   }
@@ -1759,4 +1889,29 @@ fieldset.appearance {
   flex: none;
   fill: currentColor;
   vertical-align: -0.2em;
+}
+
+/* Icono de categoría, objetivo o evento (OF-1803) */
+.cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.2em;
+}
+
+.cat-icon .icon {
+  vertical-align: 0;
+}
+
+.cat-icon.tile {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-tile);
+  vertical-align: middle;
+}
+
+.cat-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

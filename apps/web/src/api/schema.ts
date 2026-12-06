@@ -3043,25 +3043,35 @@ export interface components {
         CategoryIn: {
             /**
              * Color
-             * @default #64748b
+             * @default slate
+             * @enum {string}
              */
-            color: string;
+            color: "teal" | "mint" | "amber" | "blue" | "yellow" | "orange" | "violet" | "slate" | "gray" | "sky" | "pink" | "purple" | "red" | "green";
             /**
              * Icon
-             * @default 🏷️
+             * @default sell
+             * @enum {string}
              */
-            icon: string;
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /** Name */
             name: string;
         };
         /** CategoryOut */
         CategoryOut: {
-            /** Color */
-            color: string;
+            /**
+             * Color
+             * @description Clave de la paleta: la web pone los tonos de cada tema
+             * @enum {string}
+             */
+            color: "teal" | "mint" | "amber" | "blue" | "yellow" | "orange" | "violet" | "slate" | "gray" | "sky" | "pink" | "purple" | "red" | "green";
             /** Hidden */
             hidden: boolean;
-            /** Icon */
-            icon: string;
+            /**
+             * Icon
+             * @description Material Symbols Rounded, del catálogo cerrado (OF-1803)
+             * @enum {string}
+             */
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /**
              * Id
              * Format: uuid
@@ -3075,11 +3085,11 @@ export interface components {
         /** CategoryPatch */
         CategoryPatch: {
             /** Color */
-            color?: string | null;
+            color?: ("teal" | "mint" | "amber" | "blue" | "yellow" | "orange" | "violet" | "slate" | "gray" | "sky" | "pink" | "purple" | "red" | "green") | null;
             /** Hidden */
             hidden?: boolean | null;
             /** Icon */
-            icon?: string | null;
+            icon?: ("home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change") | null;
             /** Name */
             name?: string | null;
         };
@@ -3362,9 +3372,10 @@ export interface components {
             ends_on?: string | null;
             /**
              * Icon
-             * @default 🧳
+             * @default luggage
+             * @enum {string}
              */
-            icon: string;
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /** Name */
             name: string;
             /** Starts On */
@@ -3376,8 +3387,11 @@ export interface components {
             closed: boolean;
             /** Ends On */
             ends_on: string | null;
-            /** Icon */
-            icon: string;
+            /**
+             * Icon
+             * @enum {string}
+             */
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /**
              * Id
              * Format: uuid
@@ -3535,9 +3549,10 @@ export interface components {
             deadline?: string | null;
             /**
              * Icon
-             * @default 🎯
+             * @default savings
+             * @enum {string}
              */
-            icon: string;
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /**
              * Monthly
              * @default 0
@@ -3567,8 +3582,11 @@ export interface components {
             deadline: string | null;
             /** Eta */
             eta: string | null;
-            /** Icon */
-            icon: string;
+            /**
+             * Icon
+             * @enum {string}
+             */
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /**
              * Id
              * Format: uuid
@@ -3606,7 +3624,7 @@ export interface components {
              */
             deadline?: string | null;
             /** Icon */
-            icon?: string | null;
+            icon?: ("home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change") | null;
             /** Monthly */
             monthly?: string | null;
             /** Name */
@@ -3665,8 +3683,11 @@ export interface components {
             dismissed: boolean;
             /** Evidence */
             evidence: string;
-            /** Icon */
-            icon: string;
+            /**
+             * Icon
+             * @enum {string}
+             */
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /** Id */
             id: string;
             /** Title */

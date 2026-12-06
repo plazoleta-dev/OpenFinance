@@ -3,6 +3,7 @@ import { ErrorState, Loading } from '../../components/LoadState'
 import { formatDate, formatMoney } from '../../lib/format'
 import { useLoad } from '../../lib/useLoad'
 import { useCategoryMeta } from './meta'
+import { CategoryIcon } from '../../components/category/CategoryIcon'
 
 /** Resumen de la última semana completa (ADR-0023, OF-1303). */
 export function WeeklyPage() {
@@ -38,7 +39,7 @@ export function WeeklyPage() {
           <ul className="plain">
             {data.top.map((c) => (
               <li key={c.category_id ?? 'none'}>
-                {meta(c.category_id).icon} {meta(c.category_id).name} · <strong className="num">{formatMoney(c.amount)}</strong>
+                <CategoryIcon icon={meta(c.category_id).icon} tone={meta(c.category_id).tone} /> {meta(c.category_id).name} · <strong className="num">{formatMoney(c.amount)}</strong>
               </li>
             ))}
           </ul>

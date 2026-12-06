@@ -18,6 +18,7 @@ from openfinance.domain.categories import CategoryId
 from openfinance.domain.insights import Month
 from openfinance.domain.ledger import Transaction, TransactionKind
 from openfinance.domain.shared import Currency, Money
+from openfinance.domain.shared.appearance import IconName, is_icon
 from openfinance.domain.shared.ids import AccountId, WorkspaceId
 
 GoalId = NewType("GoalId", UUID)
@@ -182,7 +183,7 @@ class Goal:
     id: GoalId
     household_id: WorkspaceId
     name: str
-    icon: str
+    icon: IconName
     target: Money
     monthly: Money
     """Lo que se aparta cada mes para este objetivo."""
@@ -199,7 +200,7 @@ class Goal:
             raise SavingsError("El objetivo necesita un nombre de hasta 60 caracteres")
         if not MIN_PRIORITY <= self.priority <= MAX_PRIORITY:
             raise SavingsError(f"La prioridad va de {MIN_PRIORITY} a {MAX_PRIORITY}")
-        if not self.icon.strip() or len(self.icon) > 8:
+        if not is_icon(self.icon):
             raise SavingsError("Icono no válido")
         if self.target.amount <= 0:
             raise SavingsError("La meta debe ser mayor que cero")
@@ -521,7 +522,7 @@ SUPPLIES_CUT = 10
 @dataclass(frozen=True, slots=True)
 class Idea:
     id: str
-    icon: str
+    icon: IconName
     title: str
     detail: str
     yearly_saving: Money
@@ -574,7 +575,7 @@ def build_ideas(
         ideas.append(
             Idea(
                 "price-increases",
-                "📈",
+                "trending_up",
                 title,
                 f"{names}. Volver al precio anterior (cambiando de plan o de proveedor) supone:",
                 _yearly(extra),
@@ -589,7 +590,7 @@ def build_ideas(
         ideas.append(
             Idea(
                 "subscriptions",
-                "📺",
+                "subscriptions",
                 f"Pagáis {fmt(total)} al mes en {len(subscriptions)} suscripciones",
                 f"{', '.join(s.merchant.title() for s in subscriptions)}. Prescindir de una, "
                 f"por ejemplo {cheapest.merchant.title()}, ahorraría:",
@@ -597,14 +598,15 @@ def build_ideas(
                 f"Cargos recurrentes de la categoría Suscripciones en los {period}",
             )
         )
-    for slug, icon, label, cut, text in (
-        ("restaurantes", "🍽️", "Restaurantes y comida a domicilio", RESTAURANTS_CUT,
+    cuts: tuple[tuple[str, IconName, str, int, str], ...] = (
+        ("restaurantes", "restaurant", "Restaurantes y comida a domicilio", RESTAURANTS_CUT,
          "Cambiar una cena fuera a la semana por cocinar en casa supone:"),
-        ("super", "🛒", "Supermercado", GROCERIES_CUT,
+        ("super", "shopping_cart", "Supermercado", GROCERIES_CUT,
          "Planificar una compra semanal con lista suele recortar el gasto; supone:"),
-        ("suministros", "💡", "Luz, agua, gas e internet", SUPPLIES_CUT,
+        ("suministros", "bolt", "Luz, agua, gas e internet", SUPPLIES_CUT,
          "Revisar la potencia contratada y la tarifa por tramos puede rebajarlo; supone:"),
-    ):  # fmt: skip
+    )  # fmt: skip
+    for slug, icon, label, cut, text in cuts:
         st = stats_by_slug.get(slug)
         if st is None or st.average.amount <= 0:
             continue

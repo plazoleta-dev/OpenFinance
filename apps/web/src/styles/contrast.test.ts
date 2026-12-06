@@ -5,6 +5,11 @@ import { describe, expect, it } from 'vitest'
 
 // Vitest no procesa el CSS (`?raw` llegaría vacío): se lee el fichero tal cual.
 const css = readFileSync(join(import.meta.dirname, '../index.css'), 'utf8')
+const openapi = JSON.parse(readFileSync(join(import.meta.dirname, '../../openapi.json'), 'utf8')) as {
+  components: { schemas: { CategoryOut: { properties: { color: { enum: string[] } } } } }
+}
+/** Claves de la paleta del contrato (OF-1803) y el tono de «Sin categoría». */
+const TONES = [...openapi.components.schemas.CategoryOut.properties.color.enum, 'uncategorized']
 
 /**
  * OF-804/OF-805/OF-1801: el texto de cada par de colores del tema claro y del oscuro llega a 4,5:1
@@ -76,6 +81,8 @@ const PAIRS: Array<[string, string]> = [
   ['on-person', 'person-1'],
   ['on-person', 'person-2'],
   ['on-person', 'person-3'],
+  // Fichas de categoría: icono sobre su fondo (OF-1803)
+  ...TONES.map((t): [string, string] => [`cat-${t}-fg`, `cat-${t}-bg`]),
 ]
 
 describe.each([
@@ -89,6 +96,10 @@ describe.each([
 })
 
 describe('los tokens de cada tema', () => {
+  it('cada clave de la paleta de la API tiene fondo, icono y gráfico', () => {
+    for (const t of TONES) for (const part of ['bg', 'fg', 'chart']) expect(light).toHaveProperty(`cat-${t}-${part}`)
+  })
+
   it('el oscuro redefine todos los colores del claro', () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort())
   })

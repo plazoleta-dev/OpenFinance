@@ -30,7 +30,7 @@ def goal(priority: int = 50, name: str = "Fondo") -> Goal:
         id=GoalId(uuid4()),
         household_id=HOUSE,
         name=name,
-        icon="🎯",
+        icon="savings",
         target=eur("1000"),
         monthly=eur("0"),
         saved=eur("0"),

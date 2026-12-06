@@ -1,15 +1,33 @@
 import type { Category } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
+import { chartColor, type CatalogIcon, type Tone } from '../../components/category/catalog'
 
-export const UNCATEGORIZED = { id: null, name: 'Sin categoría', icon: '❔', color: 'var(--chart-uncategorized)' }
+export type CategoryMeta = Pick<Category, 'name'> & {
+  id: string | null
+  icon: CatalogIcon | 'help'
+  /** Clave de la paleta (o «Sin categoría»), para la ficha del icono. */
+  tone: Tone
+  /** Color de gráfico del tono, como variable CSS. */
+  color: string
+}
 
-export type CategoryMeta = Pick<Category, 'name' | 'icon' | 'color'> & { id: string | null }
+export const UNCATEGORIZED: CategoryMeta = {
+  id: null,
+  name: 'Sin categoría',
+  icon: 'help',
+  tone: 'uncategorized',
+  color: chartColor('uncategorized'),
+}
+
+export function categoryMeta(c: Category): CategoryMeta {
+  return { id: c.id, name: c.name, icon: c.icon, tone: c.color, color: chartColor(c.color) }
+}
 
 export function useCategoryMeta(): (id: string | null | undefined) => CategoryMeta {
   const { categoryById } = useHousehold()
   return (id) => {
     const c = id ? categoryById.get(id) : undefined
-    return c ? { id: c.id, name: c.name, icon: c.icon, color: c.color } : UNCATEGORIZED
+    return c ? categoryMeta(c) : UNCATEGORIZED
   }
 }
 

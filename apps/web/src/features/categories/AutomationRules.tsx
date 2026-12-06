@@ -320,7 +320,7 @@ export function AutomationRules() {
                     <option value="">Elige…</option>
                     {categories.filter((c) => !c.hidden).map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.icon} {c.name}
+                        {c.name}
                       </option>
                     ))}
                   </select>
@@ -402,11 +402,11 @@ export function AutomationRules() {
   )
 }
 
-function fmt(field: string, value: string | boolean | null, categoryById: Map<string, { icon: string; name: string }>): string {
+function fmt(field: string, value: string | boolean | null, categoryById: Map<string, { name: string }>): string {
   if (value === null || value === '') return '—'
   if (field === 'category_id') {
     const c = categoryById.get(String(value))
-    return c ? `${c.icon} ${c.name}` : '—'
+    return c ? c.name : '—'
   }
   if (field === 'kind') return KINDS[String(value) as keyof typeof KINDS] ?? String(value)
   if (field === 'tags') return String(value).split('|').map((t) => `#${t}`).join(' ')

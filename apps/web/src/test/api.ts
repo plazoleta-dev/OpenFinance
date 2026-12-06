@@ -37,9 +37,9 @@ export const ACCOUNTS = [
 ]
 
 export const CATEGORIES = [
-  { id: 'c-super', name: 'Supermercado', icon: '🛒', color: '#16a34a', hidden: false, slug: 'super' },
-  { id: 'c-rest', name: 'Restaurantes', icon: '🍽️', color: '#ea580c', hidden: false, slug: 'restaurantes' },
-  { id: 'c-old', name: 'Antigua', icon: '📦', color: '#64748b', hidden: true, slug: null },
+  { id: 'c-super', name: 'Supermercado', icon: 'shopping_cart', color: 'mint', hidden: false, slug: 'super' },
+  { id: 'c-rest', name: 'Restaurantes', icon: 'restaurant', color: 'amber', hidden: false, slug: 'restaurantes' },
+  { id: 'c-old', name: 'Antigua', icon: 'category', color: 'gray', hidden: true, slug: null },
 ]
 
 const tx = (id: string, description: string, amount: string, kind: string, extra: object = {}) => ({

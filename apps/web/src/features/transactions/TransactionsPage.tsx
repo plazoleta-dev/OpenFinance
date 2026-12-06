@@ -34,7 +34,7 @@ function CategorySelect({
       <option value="">Sin categoría</option>
       {options.map((c) => (
         <option key={c.id} value={c.id}>
-          {c.icon} {c.name}
+          {c.name}
         </option>
       ))}
     </select>
@@ -314,7 +314,7 @@ export function TransactionsPage() {
                 .filter((c) => !c.hidden)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.icon} {c.name}
+                    {c.name}
                   </option>
                 ))}
             </select>

@@ -11,6 +11,7 @@ import { AllowanceCard } from './AllowanceCard'
 import { Delta, MonthPicker, NoData, ViewPicker } from './common'
 import { sharePercent, useCategoryMeta } from './meta'
 import { Icon } from '../../components/icons/Icon'
+import { CategoryIcon } from '../../components/category/CategoryIcon'
 
 const abs = (x: bigint) => (x < 0n ? -x : x)
 
@@ -134,7 +135,13 @@ export function MonthPage() {
         )}
         <div className="card kpi">
           <div className="label">Donde más se va</div>
-          <div className="value">{top && topMeta ? `${topMeta.icon} ${formatMoneyRounded(top.amount)}` : '—'}</div>
+          <div className="value">{top && topMeta ? (
+            <>
+              <CategoryIcon icon={topMeta.icon} tone={topMeta.tone} tile /> {formatMoneyRounded(top.amount)}
+            </>
+          ) : (
+            '—'
+          )}</div>
           {top && topMeta && (
             <div className="small muted">
               {topMeta.name} · {share(top.amount.amount)} % del gasto
@@ -195,7 +202,7 @@ export function MonthPage() {
               return (
                 <li key={m.id ?? 'none'}>
                 <a className="cat" href={categoryHref(c.category_id)}>
-                  <span className="ic">{m.icon}</span>
+                  <span className="ic"><CategoryIcon icon={m.icon} tone={m.tone} tile /></span>
                   <span>
                     <span className="name">
                       <span>{m.name}</span>
@@ -279,7 +286,7 @@ export function MonthPage() {
               return (
                 <li key={m.id ?? 'none'}>
                 <a className="cat" href={categoryHref(c.category_id)}>
-                  <span className="ic">{m.icon}</span>
+                  <span className="ic"><CategoryIcon icon={m.icon} tone={m.tone} tile /></span>
                   <span>
                     <span className="name">
                       <span>{m.name}</span>
@@ -320,9 +327,7 @@ export function MonthPage() {
               const m = meta(b.category_id)
               return (
                 <li key={b.category_id} className={`budget budget-${b.status}`}>
-                  <span className="ic" aria-hidden="true">
-                    {m.icon}
-                  </span>
+                  <span className="ic"><CategoryIcon icon={m.icon} tone={m.tone} tile /></span>
                   <span>
                     <span className="name">
                       <span>{m.name}</span>

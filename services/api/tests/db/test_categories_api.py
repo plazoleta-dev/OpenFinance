@@ -61,16 +61,17 @@ class TestCategories:
         assert body[0] == {
             "id": body[0]["id"],
             "name": "Vivienda",
-            "icon": "🏠",
-            "color": "#0f766e",
+            "icon": "home",
+            "color": "teal",
             "hidden": False,
             "slug": "vivienda",
         }
 
     def test_create_and_reject_duplicates_ignoring_case_and_accents(self, as_raul) -> None:
-        r = as_raul.post("/api/v1/categories", json={"name": "Mascotas", "icon": "🐶"})
+        r = as_raul.post("/api/v1/categories", json={"name": "Mascotas", "icon": "pets"})
         assert r.status_code == 201
         assert r.json()["slug"] is None
+        assert (r.json()["icon"], r.json()["color"]) == ("pets", "slate")
         dup = as_raul.post("/api/v1/categories", json={"name": "  SUPERMERCÁDO "})
         assert dup.status_code == 409
         assert (
@@ -82,11 +83,12 @@ class TestCategories:
         ocio = cats(as_raul)["ocio"]
         r = as_raul.patch(
             f"/api/v1/categories/{ocio['id']}",
-            json={"name": "Ocio y cultura", "color": "#123456", "hidden": True},
+            json={"name": "Ocio y cultura", "color": "purple", "hidden": True},
         )
         assert r.status_code == 200
         assert r.json()["name"] == "Ocio y cultura"
         assert r.json()["hidden"] is True
+        assert r.json()["color"] == "purple"
         clash = as_raul.patch(f"/api/v1/categories/{ocio['id']}", json={"name": "Ropa"})
         assert clash.status_code == 409
 
@@ -98,7 +100,33 @@ class TestCategories:
     def test_other_household_cannot_edit_my_categories(self, as_raul, as_ana) -> None:
         mine = cats(as_raul)["super"]["id"]
         assert as_ana.patch(f"/api/v1/categories/{mine}", json={"name": "Hack"}).status_code == 404
+        hack = {"icon": "pets", "color": "red"}
+        assert as_ana.patch(f"/api/v1/categories/{mine}", json=hack).status_code == 404
         assert cats(as_raul)["super"]["name"] == "Supermercado"
+        assert (cats(as_raul)["super"]["icon"], cats(as_raul)["super"]["color"]) == (
+            "shopping_cart",
+            "mint",
+        )
+
+    def test_icons_and_colours_come_from_closed_lists(self, as_raul) -> None:
+        """OF-1803: nombres de Material Symbols del catálogo y claves de la paleta, nada más."""
+        ocio = cats(as_raul)["ocio"]["id"]
+        for body in (
+            {"icon": "🎟️"},
+            {"icon": "no_existe"},
+            {"icon": ""},
+            {"color": "#0891b2"},
+            {"color": "fucsia"},
+        ):
+            assert as_raul.patch(f"/api/v1/categories/{ocio}", json=body).status_code == 422, body
+            assert (
+                as_raul.post("/api/v1/categories", json={"name": "Nueva", **body}).status_code
+                == 422
+            ), body
+        ok = as_raul.patch(
+            f"/api/v1/categories/{ocio}", json={"icon": "music_note", "color": "sky"}
+        )
+        assert (ok.json()["icon"], ok.json()["color"]) == ("music_note", "sky")
 
 
 class TestCategorize:

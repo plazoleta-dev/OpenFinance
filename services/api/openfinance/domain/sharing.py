@@ -16,6 +16,7 @@ from fractions import Fraction
 from uuid import UUID
 
 from openfinance.domain.shared import Currency, Money
+from openfinance.domain.shared.appearance import DEFAULT_EVENT_ICON, IconName, is_icon
 from openfinance.domain.shared.ids import UserId, WorkspaceId
 
 MAX_PARTICIPANTS = 30
@@ -24,7 +25,6 @@ MAX_NAME = 60
 MAX_GUESTS = 30
 MAX_REFERENCE = 64
 MAX_EVENT_NAME = 80
-MAX_ICON = 8
 MAX_EVENTS = 200
 HUNDRED = Decimal(100)
 
@@ -296,7 +296,7 @@ class Event:
     household_id: WorkspaceId
     name: str
     created_at: datetime
-    icon: str = "🧳"
+    icon: IconName = DEFAULT_EVENT_ICON
     starts_on: date | None = None
     ends_on: date | None = None
     closed: bool = False
@@ -306,7 +306,7 @@ class Event:
         text = self.name.strip()
         if not text or len(text) > MAX_EVENT_NAME or not text.isprintable():
             raise SharingError(f"El nombre va de 1 a {MAX_EVENT_NAME} caracteres")
-        if not self.icon.strip() or len(self.icon) > MAX_ICON or not self.icon.isprintable():
+        if not is_icon(self.icon):
             raise SharingError("El icono no es válido")
         if self.starts_on and self.ends_on and self.ends_on < self.starts_on:
             raise SharingError("El evento termina antes de empezar")

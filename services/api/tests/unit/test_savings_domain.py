@@ -57,7 +57,7 @@ def goal(target="9000.00", monthly="200.00", saved="6120.00", deadline=None) -> 
         GoalId(uuid4()),
         HOUSE,
         "Fondo de emergencia",
-        "🛟",
+        "shield",
         m(target),
         m(monthly),
         m(saved),

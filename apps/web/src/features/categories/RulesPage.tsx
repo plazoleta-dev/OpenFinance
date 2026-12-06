@@ -4,6 +4,7 @@ import { ErrorState, Loading } from '../../components/LoadState'
 import { AutomationRules } from './AutomationRules'
 import { notifyUndoable } from '../../lib/undo'
 import { useLoad } from '../../lib/useLoad'
+import { CategoryIcon } from '../../components/category/CategoryIcon'
 
 /** Reglas «comercio → categoría» aprendidas al corregir (OF-702). */
 export function RulesPage() {
@@ -62,7 +63,13 @@ export function RulesPage() {
                       {r.merchant}
                       {r.scope === 'personal' && <div className="small muted">Personal · solo la ves tú</div>}
                     </td>
-                    <td role="cell">{c ? `${c.icon} ${c.name}` : '—'}</td>
+                    <td role="cell">{c ? (
+                        <>
+                          <CategoryIcon icon={c.icon} tone={c.color} /> {c.name}
+                        </>
+                      ) : (
+                        '—'
+                      )}</td>
                     <td role="cell" className="num">
                       {r.matches}
                     </td>

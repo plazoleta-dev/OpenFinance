@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from openfinance.application.ports import StoredSession
@@ -24,6 +24,9 @@ from openfinance.infrastructure.db.models import (
 from openfinance.infrastructure.db.repositories._common import (
     _as_utc,
 )
+
+# Solo cuentan las pertenencias vigentes; las de quien se quitó del hogar se conservan.
+_active = MembershipRow.removed_at.is_(None)
 
 
 def _user(row: UserRow) -> User:
@@ -82,7 +85,7 @@ class SqlHouseholdRepository:
     def roles(self, household_id: WorkspaceId) -> dict[UserId, Role]:
         rows = self._s.execute(
             select(MembershipRow.user_id, MembershipRow.role).where(
-                MembershipRow.household_id == household_id
+                MembershipRow.household_id == household_id, _active
             )
         )
         return {UserId(u): Role(r) for u, r in rows}
@@ -90,7 +93,9 @@ class SqlHouseholdRepository:
     def role_of(self, household_id: WorkspaceId, user_id: UserId) -> Role | None:
         role = self._s.scalar(
             select(MembershipRow.role).where(
-                MembershipRow.household_id == household_id, MembershipRow.user_id == user_id
+                MembershipRow.household_id == household_id,
+                MembershipRow.user_id == user_id,
+                _active,
             )
         )
         return Role(role) if role else None
@@ -98,23 +103,32 @@ class SqlHouseholdRepository:
     def set_role(self, household_id: WorkspaceId, user_id: UserId, role: Role) -> None:
         self._s.execute(
             update(MembershipRow)
-            .where(MembershipRow.household_id == household_id, MembershipRow.user_id == user_id)
+            .where(
+                MembershipRow.household_id == household_id,
+                MembershipRow.user_id == user_id,
+                _active,
+            )
             .values(role=role.value)
         )
         self._s.flush()
 
     def remove_member(self, household_id: WorkspaceId, user_id: UserId) -> None:
+        # No se borra: el registro de cambios y lo que anotó siguen apuntando a esta fila.
         self._s.execute(
-            delete(MembershipRow).where(
-                MembershipRow.household_id == household_id, MembershipRow.user_id == user_id
+            update(MembershipRow)
+            .where(
+                MembershipRow.household_id == household_id,
+                MembershipRow.user_id == user_id,
+                _active,
             )
+            .values(removed_at=func.now())
         )
         self._s.flush()
 
     def households_of(self, user_id: UserId) -> list[WorkspaceId]:
         rows = self._s.scalars(
             select(MembershipRow.household_id)
-            .where(MembershipRow.user_id == user_id)
+            .where(MembershipRow.user_id == user_id, _active)
             .order_by(MembershipRow.created_at)
         )
         return [WorkspaceId(h) for h in rows]
@@ -126,7 +140,7 @@ class SqlHouseholdRepository:
         rows = self._s.scalars(
             select(UserRow)
             .join(MembershipRow, MembershipRow.user_id == UserRow.id)
-            .where(MembershipRow.household_id == household_id)
+            .where(MembershipRow.household_id == household_id, _active)
             .order_by(UserRow.display_name)
         )
         return [_user(r) for r in rows]

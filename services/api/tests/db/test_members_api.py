@@ -302,6 +302,34 @@ def test_removing_someone_closes_their_sessions(app, as_raul, seed):
     assert names == {"Raúl", "Elena"}
 
 
+def test_removing_someone_keeps_what_they_recorded_and_who_did_it(app, as_raul, seed):
+    editor = join(app, as_raul, "editor", "editor@example.org")
+    uid = editor.get("/api/v1/me").json()["user"]["id"]
+    body = {
+        "account_id": str(seed.joint.id), "booked_on": "2026-11-01",
+        "description": "Cena de despedida", "amount": "10.00", "kind": "expense",
+    }  # fmt: skip
+    r = editor.post("/api/v1/transactions", json=body)
+    assert r.status_code == 201, r.text
+    tx = r.json()["transaction"]["id"]
+
+    assert as_raul.delete(f"/api/v1/household/members/{uid}").status_code == 204
+
+    assert editor.get("/api/v1/me").status_code == 401
+    assert login(editor, "editor@example.org", NEW_PASSWORD).status_code == 401
+    assert "Cena de despedida" in as_raul.get("/api/v1/transactions").text
+    history = as_raul.get(f"/api/v1/transactions/{tx}/history").json()
+    assert [o["actor_id"] for o in history] == [uid]
+    names = {m["display_name"] for m in as_raul.get("/api/v1/household/members").json()}
+    assert names == {"Raúl", "Elena"}
+    # Ya no está: no se le puede cambiar el rol ni quitar otra vez.
+    assert (
+        as_raul.put(f"/api/v1/household/members/{uid}/role", json={"role": "owner"}).status_code
+        == 404
+    )
+    assert as_raul.delete(f"/api/v1/household/members/{uid}").status_code == 404
+
+
 def test_someone_with_personal_accounts_cannot_be_removed(as_raul, as_elena):
     elena = as_elena.get("/api/v1/me").json()["user"]["id"]
     r = as_raul.delete(f"/api/v1/household/members/{elena}")

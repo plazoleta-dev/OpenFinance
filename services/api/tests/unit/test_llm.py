@@ -40,7 +40,7 @@ class Fake:
 def fake(monkeypatch):
     def install(reply: Any = None, error: Exception | None = None) -> Fake:
         f = Fake(reply, error)
-        monkeypatch.setattr(llm.urllib.request, "urlopen", f)
+        monkeypatch.setattr(llm, "_urlopen", f)
         return f
 
     return install
@@ -154,8 +154,11 @@ def test_openai_compatible_request(fake):
         ("http://localhost:8080/v1", False),
         ("http://192.168.1.20:8000/v1", False),
         ("http://172.20.0.5/v1", False),
+        ("http://[::1]:8080/v1", False),
+        ("http://[fd00::20]/v1", False),
         ("https://api.example.com/v1", True),
-        ("http://172.217.0.1/v1", True),
+        ("https://172.217.0.1/v1", True),
+        ("https://[2a00:1450::1]/v1", True),
     ],
 )
 def test_a_local_model_keeps_data_at_home(url, out):
@@ -170,3 +173,15 @@ def test_configuration():
         Settings(llm_provider="anthropic")
     with pytest.raises(ValueError, match="BASE_URL"):
         Settings(llm_provider="openai_compatible", llm_model="m")
+
+
+def test_a_remote_model_only_over_https():
+    with pytest.raises(ValueError, match="https"):
+        llm.OpenAICompatibleModel("http://api.example.com/v1", "m", "clave")
+
+
+def test_redirects_are_not_followed():
+    """La clave no viaja a otra dirección por una redirección (revisión OF-1705)."""
+    handler = llm._NoRedirects()
+    assert handler.redirect_request() is None
+    assert any(isinstance(h, llm._NoRedirects) for h in llm._OPENER.handlers)

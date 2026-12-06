@@ -161,6 +161,7 @@ def test_notifications_are_accepted_without_a_reply(mcp_app, as_raul):
     ("body", "code"),
     [
         (b"{no es json", -32700),
+        (b"[" * 100_000, -32700),  # anidado sin fin: RecursionError, no un 500 (OF-1705)
         (b'[{"jsonrpc": "2.0", "id": 1, "method": "ping"}]', -32600),
         (b'{"jsonrpc": "1.0", "id": 1, "method": "ping"}', -32600),
     ],

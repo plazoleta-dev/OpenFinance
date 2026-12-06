@@ -214,6 +214,15 @@ function Proposals({
             {p.status === 'pending_approval' && (
               <span className="small muted"> · caduca el {formatDate(p.expires_at)}</span>
             )}
+            {p.details.length > 0 && (
+              <ul className="small" aria-label={`Qué hará: ${p.summary}`}>
+                {p.details.map((line, i) => (
+                  <li key={i} style={{ whiteSpace: 'pre-wrap' }}>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            )}
             {p.reason && <p className="small">{p.reason}</p>}
             <div>
               {p.can_decide && (

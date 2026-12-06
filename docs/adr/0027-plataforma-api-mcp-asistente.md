@@ -78,4 +78,12 @@ What does **not** change: personal accounts are visible only to their owner ([AD
 - New optional dependency: the MCP SDK (OF-1703), subject to `make licenses`. The LLM adapters add none.
 - Decided in OF-1703: the server implements the JSON-RPC subset itself (`initialize`, `ping`, `tools/list`, `tools/call`) over stateless Streamable HTTP, with no MCP sessions and no server stream, so it adds no runtime dependency. The official `mcp` SDK is a development dependency only: CI uses its client to test the server.
 - Decided in OF-1704: approving a proposal executes it in the same request and in one transaction (`approved → executing → succeeded | failed` without stopping in between); repeating the request returns the same result. The person sends the fingerprint they reviewed, and a different one is rejected. Budgets enter the change log (entity `budget`) so that a budget proposal can be undone. The assistant routes are session-only, like the person's other interface state; a `viewer` can ask and withdraw their proposals, but not approve or reject. With `anthropic` and a model that supports it, requests ask for Anthropic's server-side fallback when the model declines a request, and the reasoning blocks are sent back unchanged within a conversation.
+- Decided in OF-1705, from the [internal review](../security/2026-12-internal-review.md):
+  - The fingerprint is required to approve or reject.
+  - Each pending proposal shows its full detail (`details`), not just the summary.
+  - Deleting a run keeps an empty row until the purge, so it still counts towards the daily limit.
+  - There is one question in progress per person and at most 3 per installation.
+  - An invitation is only valid while its creator is still an owner.
+  - A remote LLM is used only over https, without following redirects.
+  - The external review is still required before `v1.0.0`.
 - Out of scope: MCP tools that write, payments or transfers initiated from OpenFinance, third-party modules ([ADR-0006](0006-modulos-oficiales-primero.md)), OAuth for MCP clients (a `read` token is enough for a self-hosted household) and an assistant that acts on its own without a person's approval.

@@ -54,7 +54,14 @@ class SqlInvitationRepository:
         return _domain(row) if row else None
 
     def by_token_hash(self, token_hash: str) -> Invitation | None:
-        row = self._s.scalar(select(InvitationRow).where(InvitationRow.token_hash == token_hash))
+        # bloqueada hasta confirmar: dos aceptaciones a la vez del mismo enlace no crean dos
+        # cuentas (revisión OF-1705)
+        row = self._s.scalar(
+            select(InvitationRow)
+            .where(InvitationRow.token_hash == token_hash)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         return _domain(row) if row else None
 
     def for_household(self, household_id: WorkspaceId) -> list[Invitation]:

@@ -214,7 +214,8 @@ async def mcp(
         return _http_error(status.HTTP_400_BAD_REQUEST, "Versión del protocolo MCP no admitida")
     try:
         message = json.loads(await request.body())
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        # RecursionError: un JSON anidado miles de niveles (revisión OF-1705)
         return JSONResponse(_rpc_error(None, PARSE_ERROR, "JSON no válido"), status_code=400)
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
         return JSONResponse(

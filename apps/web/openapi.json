@@ -2501,18 +2501,16 @@
       "DecisionIn": {
         "properties": {
           "fingerprint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
             "description": "La huella de la propuesta que has revisado: si no coincide, no se decide",
-            "title": "Fingerprint"
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Fingerprint",
+            "type": "string"
           }
         },
+        "required": [
+          "fingerprint"
+        ],
         "title": "DecisionIn",
         "type": "object"
       },
@@ -5157,6 +5155,14 @@
             "title": "Decided By Me",
             "type": "boolean"
           },
+          "details": {
+            "description": "Todo lo que hará, línea a línea, mientras está pendiente de decidir",
+            "items": {
+              "type": "string"
+            },
+            "title": "Details",
+            "type": "array"
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",
@@ -5236,6 +5242,7 @@
           "id",
           "kind",
           "summary",
+          "details",
           "status",
           "fingerprint",
           "created_at",

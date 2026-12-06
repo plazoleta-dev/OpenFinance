@@ -342,3 +342,21 @@ def test_sync_refuses_an_account_that_became_invisible(as_raul, seed, aggregator
     assert body["created"] == 0
     assert "ya no está disponible" in body["links"][0]["error"]
     assert aggregator.requested == []
+
+
+def test_a_background_sync_uses_the_consenting_persons_current_role(
+    as_raul, as_elena, seed, aggregator, session_factory
+):
+    """Revisión OF-1705: quien pasa a solo leer deja de importar con su consentimiento."""
+    connection = connect(as_raul, aggregator)
+    link(as_raul, connection, seed.joint)
+    aggregator.transactions_by_uid["uid-1"] = [remote("A1", "-12.50")]
+    raul = as_raul.get("/api/v1/me").json()["user"]["id"]
+    r = as_elena.put(f"/api/v1/household/members/{raul}/role", json={"role": "viewer"})
+    assert r.status_code == 204
+    later = datetime.now(UTC) + MIN_AUTO_INTERVAL * 2
+    report = run(session_factory, aggregator, seed.joint.household_id, connection["id"], later)
+    assert "ya no puede cambiar datos" in report.skipped_reason
+    assert not [
+        t for t in account_txns(session_factory, seed.joint) if t.source.startswith("banco:")
+    ]

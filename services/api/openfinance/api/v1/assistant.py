@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
 from openfinance.api.deps import ActorDep, LanguageModelDep, SettingsDep, UowDep
@@ -19,14 +22,43 @@ from openfinance.infrastructure.time import local_today, utc_now
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
+MAX_RUNNING = 3
+"""Preguntas al modelo a la vez en toda la instalación. Cada una tiene una conexión a la base de
+datos mientras el modelo piensa (minutos): sin tope, unas cuantas agotarían el pool (OF-1705)."""
+
+_lock = threading.Lock()
+_running: set[UUID] = set()
+
+
+@contextmanager
+def _one_at_a_time(actor: Actor) -> Iterator[None]:
+    """Una pregunta en curso por persona y como mucho ``MAX_RUNNING`` en total."""
+    with _lock:
+        if actor.user_id in _running:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "Espera a que termine tu pregunta anterior"
+            )
+        if len(_running) >= MAX_RUNNING:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                "El asistente está ocupado con otras preguntas: prueba en un momento",
+            )
+        _running.add(actor.user_id)
+    try:
+        yield
+    finally:
+        with _lock:
+            _running.discard(actor.user_id)
+
 
 class QuestionIn(BaseModel):
     question: str = Field(min_length=1, max_length=MAX_QUESTION)
 
 
 class DecisionIn(BaseModel):
-    fingerprint: str | None = Field(
-        default=None,
+    fingerprint: str = Field(
+        min_length=64,
+        max_length=64,
         description="La huella de la propuesta que has revisado: si no coincide, no se decide",
     )
 
@@ -35,6 +67,9 @@ class ProposalOut(BaseModel):
     id: UUID
     kind: Literal["categorize", "rule", "tag", "budget", "schedule"]
     summary: str
+    details: list[str] = Field(
+        description="Todo lo que hará, línea a línea, mientras está pendiente de decidir"
+    )
     status: Literal[
         "draft",
         "pending_approval",
@@ -65,6 +100,7 @@ class ProposalOut(BaseModel):
             id=p.id,
             kind=p.kind.value,
             summary=p.summary,
+            details=proposals.describe(uow, actor, p) if pending else [],
             status=p.status.value,
             fingerprint=p.fingerprint,
             created_at=p.created_at,
@@ -163,15 +199,16 @@ def list_runs(actor: ActorDep, uow: UowDep) -> list[RunSummaryOut]:
 def start_run(
     body: QuestionIn, actor: ActorDep, uow: UowDep, model: LanguageModelDep, settings: SettingsDep
 ) -> RunOut:
-    run = assistant.ask(
-        uow,
-        actor,
-        model,
-        body.question,
-        now=utc_now(),
-        today=local_today(),
-        token_budget=settings.llm_max_tokens_per_run,
-    )
+    with _one_at_a_time(actor):
+        run = assistant.ask(
+            uow,
+            actor,
+            model,
+            body.question,
+            now=utc_now(),
+            today=local_today(),
+            token_budget=settings.llm_max_tokens_per_run,
+        )
     return _run(run, actor, uow)
 
 
@@ -189,16 +226,17 @@ def continue_run(
     model: LanguageModelDep,
     settings: SettingsDep,
 ) -> RunOut:
-    run = assistant.ask(
-        uow,
-        actor,
-        model,
-        body.question,
-        now=utc_now(),
-        today=local_today(),
-        token_budget=settings.llm_max_tokens_per_run,
-        run_id=run_id,
-    )
+    with _one_at_a_time(actor):
+        run = assistant.ask(
+            uow,
+            actor,
+            model,
+            body.question,
+            now=utc_now(),
+            today=local_today(),
+            token_budget=settings.llm_max_tokens_per_run,
+            run_id=run_id,
+        )
     return _run(run, actor, uow)
 
 

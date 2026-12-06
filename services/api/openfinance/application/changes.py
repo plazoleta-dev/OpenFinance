@@ -150,6 +150,12 @@ def recent_operations(uow: UnitOfWork, actor: Actor) -> list[Operation]:
     return uow.changes.for_actor(actor.household_id, actor.user_id, RECENT_OPERATIONS)
 
 
+_LINK_SUMMARIES = {
+    "transfer.link": "Traspaso enlazado con otra cuenta",
+    "transfer.unlink": "Traspaso desenlazado de otra cuenta",
+}
+
+
 def display_summary(operation: Operation, visible: set[str] | None = None) -> str:
     """El resumen con el número de movimientos que puede ver quien lo lee.
 
@@ -162,6 +168,18 @@ def display_summary(operation: Operation, visible: set[str] | None = None) -> st
     )
     n = len(ids) if visible is None else sum(1 for i in ids if i in visible)
     base = operation.summary
+    if operation.action in _LINK_SUMMARIES and visible is not None:
+        # el resumen cita el concepto de los dos lados: si uno es de una cuenta personal de
+        # otra persona, quien lee no debe verlo (ADR-0013, revisión OF-1705)
+        sides = {
+            side
+            for c in operation.changes
+            if c.entity is Entity.LINK
+            for side in (c.entity_id, c.before, c.after)
+            if side
+        }
+        if not {str(side) for side in sides} <= visible:
+            return _LINK_SUMMARIES[operation.action]
     if operation.action == "transaction.edit" and n > 1:
         return f"{base} y {n - 1} más"
     if operation.action == "transactions.categorize":
@@ -194,6 +212,13 @@ def transaction_history(
         for o in operations
         for c in o.changes
         if c.entity is Entity.TRANSACTION
+    } | {
+        TransactionId(UUID(str(side)))
+        for o in operations
+        for c in o.changes
+        if c.entity is Entity.LINK
+        for side in (c.entity_id, c.before, c.after)
+        if side
     }
     accounts = {a.id for a in visible_accounts(uow, actor)}
     visible = {

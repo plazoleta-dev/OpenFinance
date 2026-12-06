@@ -9,7 +9,7 @@ import json
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from itertools import count
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -18,6 +18,7 @@ from sqlalchemy import select
 from openfinance.api.deps import get_language_model
 from openfinance.application.assistant import ModelReply, ModelTool
 from openfinance.domain.assistant import Message, Role, ToolRequest
+from openfinance.domain.workspaces import Actor
 from openfinance.infrastructure.db.models import (
     ActionExecutionRow,
     ActionProposalRow,
@@ -211,8 +212,14 @@ def test_fifty_runs_per_person_per_day(as_raul, as_elena, use_model, session_fac
     use_model(Scripted(*[say("ok") for _ in range(3)]))
     now = datetime.now(UTC)
     for _ in range(50):
-        assert ask(as_raul).status_code == 201
+        r = ask(as_raul)
+        assert r.status_code == 201
     # la 51.ª del día no, la de otra persona sí
+    assert ask(as_raul).status_code == 409
+    # borrar una conversación no devuelve el cupo (revisión OF-1705)
+    assert as_raul.delete(f"/api/v1/assistant/runs/{r.json()['id']}").status_code == 204
+    assert as_raul.get(f"/api/v1/assistant/runs/{r.json()['id']}").status_code == 404
+    assert len(as_raul.get("/api/v1/assistant/runs").json()) == 49
     assert ask(as_raul).status_code == 409
     assert ask(as_elena).status_code == 201
     with session_factory() as s:
@@ -233,6 +240,10 @@ def test_old_runs_are_deleted_after_90_days(as_raul, use_model, session_factory)
 
 
 # --- propuestas --------------------------------------------------------------------------------
+
+
+def fp(proposal: dict[str, Any]) -> dict[str, str]:
+    return {"fingerprint": proposal["fingerprint"]}
 
 
 def test_the_model_only_proposes_and_a_person_approves(as_raul, use_model, session_factory):
@@ -268,8 +279,8 @@ def test_approving_twice_does_not_repeat_anything(as_raul, use_model, session_fa
         category_id=category(as_raul, "restaurantes"),
     )  # fmt: skip
     url = f"/api/v1/assistant/proposals/{proposal['id']}/approve"
-    first = as_raul.post(url, json={}).json()
-    second = as_raul.post(url, json={}).json()
+    first = as_raul.post(url, json=fp(proposal)).json()
+    second = as_raul.post(url, json=fp(proposal)).json()
     assert first == second and first["status"] == "succeeded"
     with session_factory() as s:
         assert len(s.scalars(select(ActionExecutionRow)).all()) == 1
@@ -286,6 +297,8 @@ def test_an_approval_is_only_for_the_fingerprint_that_was_reviewed(
     )  # fmt: skip
     url = f"/api/v1/assistant/proposals/{proposal['id']}/approve"
     assert as_raul.post(url, json={"fingerprint": "0" * 64}).status_code == 409
+    # sin huella no se decide: hay que decir qué se ha revisado
+    assert as_raul.post(url, json={}).status_code == 422
     assert category_of(session_factory, glovo) is None
     # si alguien cambia los argumentos guardados, la huella ya no cuadra y no se ejecuta
     with session_factory() as s:
@@ -309,7 +322,9 @@ def test_a_proposal_whose_resource_changed_fails_without_writing(
     assert as_raul.patch(
         f"/api/v1/transactions/{glovo}", json={"category_id": ocio, "learn": False}
     ).status_code == 200  # fmt: skip
-    done = as_raul.post(f"/api/v1/assistant/proposals/{proposal['id']}/approve", json={}).json()
+    done = as_raul.post(
+        f"/api/v1/assistant/proposals/{proposal['id']}/approve", json=fp(proposal)
+    ).json()
     assert done["status"] == "failed" and "ha cambiado" in done["reason"]
     assert done["operation_id"] is None
     assert category_of(session_factory, glovo) == ocio
@@ -329,7 +344,7 @@ def test_a_proposal_expires_after_24_hours(as_raul, use_model, session_factory):
         s.commit()
     [listed] = as_raul.get("/api/v1/assistant/proposals").json()
     assert listed["status"] == "expired" and listed["can_decide"] is False
-    r = as_raul.post(f"/api/v1/assistant/proposals/{proposal['id']}/approve", json={})
+    r = as_raul.post(f"/api/v1/assistant/proposals/{proposal['id']}/approve", json=fp(proposal))
     assert r.status_code == 409 and "caducado" in r.json()["detail"]
     assert category_of(session_factory, glovo) is None
 
@@ -340,9 +355,11 @@ def test_reject_and_cancel(as_raul, as_elena, use_model, session_factory):
     first = proposal_from(as_raul, use_model, "categorize", **args)
     # Elena ve una propuesta de la cuenta conjunta y la puede rechazar; retirarla, no
     assert as_elena.post(f"/api/v1/assistant/proposals/{first['id']}/cancel").status_code == 403
-    rejected = as_elena.post(f"/api/v1/assistant/proposals/{first['id']}/reject", json={}).json()
+    rejected = as_elena.post(
+        f"/api/v1/assistant/proposals/{first['id']}/reject", json=fp(first)
+    ).json()
     assert rejected["status"] == "rejected"
-    approve = as_raul.post(f"/api/v1/assistant/proposals/{first['id']}/approve", json={})
+    approve = as_raul.post(f"/api/v1/assistant/proposals/{first['id']}/approve", json=fp(first))
     assert approve.status_code == 409
     second = proposal_from(as_raul, use_model, "categorize", **args)
     cancelled = as_raul.post(f"/api/v1/assistant/proposals/{second['id']}/cancel").json()
@@ -357,9 +374,13 @@ def test_a_personal_account_proposal_is_only_for_its_owner(
     proposal = proposal_from(as_raul, use_model, "tag", transaction_ids=[mine], tag="casa")
     assert as_elena.get("/api/v1/assistant/proposals").json() == []
     for action in ("approve", "reject"):
-        r = as_elena.post(f"/api/v1/assistant/proposals/{proposal['id']}/{action}", json={})
+        r = as_elena.post(
+            f"/api/v1/assistant/proposals/{proposal['id']}/{action}", json=fp(proposal)
+        )
         assert r.status_code == 404
-    done = as_raul.post(f"/api/v1/assistant/proposals/{proposal['id']}/approve", json={}).json()
+    done = as_raul.post(
+        f"/api/v1/assistant/proposals/{proposal['id']}/approve", json=fp(proposal)
+    ).json()
     assert done["status"] == "succeeded"
 
 
@@ -371,12 +392,12 @@ def test_a_viewer_asks_and_sees_but_does_not_decide(app, as_raul, use_model, ses
         category_id=category(as_raul, "restaurantes"),
     )  # fmt: skip
     assert proposal["can_decide"] is False
-    r = viewer.post(f"/api/v1/assistant/proposals/{proposal['id']}/approve", json={})
+    r = viewer.post(f"/api/v1/assistant/proposals/{proposal['id']}/approve", json=fp(proposal))
     assert r.status_code == 403
     [seen] = as_raul.get("/api/v1/assistant/proposals").json()
     assert seen["can_decide"] is True and seen["mine"] is False
     assert as_raul.post(
-        f"/api/v1/assistant/proposals/{proposal['id']}/approve", json={}
+        f"/api/v1/assistant/proposals/{proposal['id']}/approve", json=fp(proposal)
     ).json()["status"] == "succeeded"  # fmt: skip
 
 
@@ -421,7 +442,9 @@ def test_every_kind_runs_through_its_use_case_and_undoes(
         text = text.replace(key, value)
     proposal = proposal_from(as_raul, use_model, kind, **json.loads(text))
     assert proposal["summary"].startswith(summary), proposal["summary"]
-    done = as_raul.post(f"/api/v1/assistant/proposals/{proposal['id']}/approve", json={}).json()
+    done = as_raul.post(
+        f"/api/v1/assistant/proposals/{proposal['id']}/approve", json=fp(proposal)
+    ).json()
     assert done["status"] == "succeeded", done
     before = _state(as_raul, session_factory)
     undo = as_raul.post(f"/api/v1/changes/{done['operation_id']}/undo")
@@ -457,7 +480,9 @@ def test_invalid_proposals_come_back_to_the_model_as_errors(as_raul, use_model, 
     run = ask(as_raul).json()
     assert run["proposals"] == []
     results = model.results()
-    assert len(results) == 3 and not any(r.startswith("<tool_data") for r in results)
+    # también los errores van como datos marcados: pueden citar textos del hogar
+    assert len(results) == 3 and all(r.startswith('<tool_data untrusted="true">') for r in results)
+    assert all('"error"' in r for r in results)
     with session_factory() as s:
         assert s.scalars(select(ActionProposalRow)).all() == []
 
@@ -527,3 +552,55 @@ def test_a_malicious_description_gets_the_model_nothing_more(
     with session_factory() as s:
         assert s.scalars(select(ActionProposalRow)).all() == []
         assert s.scalars(select(ChangeOperationRow)).all() == []
+
+
+def test_the_approver_sees_everything_the_proposal_will_do(as_raul, use_model, session_factory):
+    """Una regla con un nombre inocente no esconde lo que hace (revisión OF-1705)."""
+    proposal = proposal_from(
+        as_raul, use_model, "rule", name="Supermercado a comida",
+        conditions=[{"field": "description", "op": "contains", "value": "NOMINA"}],
+        actions=[{"type": "set_kind", "value": "internal_transfer"}],
+    )  # fmt: skip
+    assert proposal["details"] == [
+        "Para todo el hogar, también las cuentas personales de cada persona",
+        "Si el concepto contiene «NOMINA»",
+        "→ Marcarlo como traspaso entre cuentas",
+    ]
+    glovo = tx_id(session_factory, "Glovo 50% dto")
+    tagged = proposal_from(as_raul, use_model, "tag", transaction_ids=[glovo], tag="cenas")
+    assert tagged["details"][0] == "Etiqueta: «cenas»"
+    assert "Glovo 50% dto" in tagged["details"][1]
+    done = as_raul.post(
+        f"/api/v1/assistant/proposals/{tagged['id']}/approve", json=fp(tagged)
+    ).json()  # fmt: skip
+    assert done["details"] == []
+
+
+def test_a_schedule_summary_says_its_real_interval(as_raul, use_model, seed):
+    proposal = proposal_from(
+        as_raul, use_model, "schedule", name="Seguro", amount="-300",
+        account_id=str(seed.joint.id), frequency="monthly", first_due="2027-01-10", interval=12,
+    )  # fmt: skip
+    assert "cada 12 meses" in proposal["summary"]
+    assert "Frecuencia: cada 12 meses" in proposal["details"]
+
+
+def test_one_question_at_a_time_per_person_and_a_few_in_total():
+    """El modelo tarda: sin tope, unas cuantas preguntas agotarían las conexiones (OF-1705)."""
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+
+    from openfinance.api.v1 import assistant as routes
+
+    people = [cast(Actor, SimpleNamespace(user_id=uuid4())) for _ in range(routes.MAX_RUNNING + 1)]
+    with routes._one_at_a_time(people[0]):
+        with pytest.raises(HTTPException) as again, routes._one_at_a_time(people[0]):
+            pass
+        assert again.value.status_code == 409
+        with routes._one_at_a_time(people[1]), routes._one_at_a_time(people[2]):
+            with pytest.raises(HTTPException) as busy, routes._one_at_a_time(people[3]):
+                pass
+            assert busy.value.status_code == 429
+    with routes._one_at_a_time(people[0]):
+        pass

@@ -1,6 +1,6 @@
 # ADR-0027: Platform 1.0: API tokens, read-only MCP server and assistant with approval
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context

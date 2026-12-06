@@ -1469,11 +1469,24 @@ ul.plain {
 /* En un móvil estrecho las iniciales del hogar no caben junto a Exportar, Ajustes y Salir:
    son decorativas (el nombre del hogar sigue a la vista). */
 @media (max-width: 480px) {
+  .top {
+    gap: 8px;
+    padding: 0 8px;
+  }
   .top .people {
     display: none;
   }
   .top-tools {
-    gap: 6px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  /* Con el asistente (✨) los botones ya no caben junto al nombre completo: el nombre se
+     recorta antes de que la página se desplace en horizontal. */
+  .brand,
+  .brand small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

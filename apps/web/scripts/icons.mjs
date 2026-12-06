@@ -1,0 +1,78 @@
+// Genera src/components/icons/paths.generated.ts con los iconos de Material Symbols Rounded
+// (peso 400, Apache-2.0) que usa la web, y solo esos (OF-1802). Sin CDN ni fuente de iconos:
+// cada icono es un `<path>` en línea.
+//
+//   npm run gen:icons
+//
+// Para usar un icono nuevo, añade su nombre a ICONS y vuelve a generar. Un test comprueba que el
+// fichero generado está al día.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const WEB = join(dirname(fileURLToPath(import.meta.url)), '..')
+const SOURCE = join(WEB, 'node_modules/@material-symbols/svg-400/rounded')
+export const OUTPUT = join(WEB, 'src/components/icons/paths.generated.ts')
+
+/**
+ * Nombre en la web → fichero del paquete. El paquete usa los nombres canónicos y no trae los
+ * alias de Google Fonts que aparecen en el prototipo; para esos se elige el glifo equivalente.
+ */
+export const ICONS = {
+  // Navegación
+  space_dashboard: 'space_dashboard',
+  donut_large: 'donut_large',
+  show_chart: 'show_chart',
+  savings: 'savings',
+  receipt_long: 'receipt_long',
+  upload_file: 'upload_file',
+  settings: 'settings',
+  auto_awesome: 'star_shine', // «auto_awesome» en Google Fonts
+  // Estados y marcas
+  check: 'check',
+  check_circle: 'check_circle',
+  trending_up: 'trending_up',
+  trending_down: 'trending_down',
+  sell: 'sell',
+  link: 'link',
+  notes: 'notes',
+  attach_file: 'attach_file',
+  description: 'description',
+}
+
+const PATH = /<path d="([^"]+)"\/>/
+
+function read(file) {
+  const svg = readFileSync(join(SOURCE, `${file}.svg`), 'utf8')
+  if (!svg.includes('viewBox="0 -960 960 960"')) throw new Error(`${file}: viewBox inesperado`)
+  const paths = svg.match(new RegExp(PATH.source, 'g')) ?? []
+  if (paths.length !== 1) throw new Error(`${file}: se esperaba un único <path>`)
+  return PATH.exec(paths[0])[1]
+}
+
+/** El contenido del fichero generado. */
+export function render() {
+  const lines = Object.entries(ICONS)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, file]) => {
+      const outline = read(file)
+      const fill = existsSync(join(SOURCE, `${file}-fill.svg`)) ? read(`${file}-fill`) : outline
+      return `  ${name}: [${JSON.stringify(outline)}, ${JSON.stringify(fill)}],`
+    })
+  return [
+    '// Generado por scripts/icons.mjs (npm run gen:icons). No editar a mano.',
+    '// Material Symbols Rounded, peso 400 · Copyright Google LLC · Apache License 2.0.',
+    '// [contorno, relleno], en el viewBox 0 -960 960 960.',
+    'export const PATHS = {',
+    ...lines,
+    '} as const',
+    '',
+    'export type IconName = keyof typeof PATHS',
+    '',
+  ].join('\n')
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(OUTPUT, render())
+  console.log(`${Object.keys(ICONS).length} iconos → ${OUTPUT}`)
+}

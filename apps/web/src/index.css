@@ -373,7 +373,7 @@ h2 {
 }
 
 .nav-icon {
-  font-size: 18px;
+  display: inline-flex;
   line-height: 1;
 }
 
@@ -1751,4 +1751,12 @@ fieldset.appearance {
 .table-wrap {
   overflow-x: auto;
   max-width: 100%;
+}
+
+/* Iconos en línea (OF-1802): heredan el color del texto. */
+.icon {
+  display: inline-block;
+  flex: none;
+  fill: currentColor;
+  vertical-align: -0.2em;
 }

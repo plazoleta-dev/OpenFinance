@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ApiError, api, type Attachment } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 import { useLoad } from '../../lib/useLoad'
+import { Icon } from '../../components/icons/Icon'
 
 const MAX_MB = 5
 const ACCEPT = 'application/pdf,image/png,image/jpeg,image/webp'
@@ -62,7 +63,7 @@ export function Attachments({
           {list.data.map((a) => (
             <li key={a.id} className="toolbar">
               <a href={`/api/v1/attachments/${a.id}`} download={a.filename}>
-                📎 {a.filename}
+                <Icon name="attach_file" size={16} /> {a.filename}
               </a>
               <span className="small muted">{size(a.size)}</span>
               <button className="btn small" type="button" aria-label={`Borrar el adjunto ${a.filename}`} onClick={() => void remove(a)}>

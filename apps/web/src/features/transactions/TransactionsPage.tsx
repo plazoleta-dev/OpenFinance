@@ -10,6 +10,7 @@ import { kindLabel } from './labels'
 import { ManualForm } from './ManualForm'
 import { Reconcile } from './Reconcile'
 import { TransactionDetail } from './TransactionDetail'
+import { Icon } from '../../components/icons/Icon'
 
 function CategorySelect({
   t,
@@ -30,7 +31,7 @@ function CategorySelect({
       disabled={disabled || !categoriesReady}
       onChange={(e) => onChange(e.target.value || null)}
     >
-      <option value="">🏷️ Sin categoría</option>
+      <option value="">Sin categoría</option>
       {options.map((c) => (
         <option key={c.id} value={c.id}>
           {c.icon} {c.name}
@@ -244,7 +245,7 @@ export function TransactionsPage() {
       {uncategorized > 0 && !onlyUncategorized && (
         <div className="notice warn row">
           <span>
-            🏷️ <strong>{uncategorized === 1 ? '1 gasto' : `${uncategorized} gastos`} sin categoría.</strong>{' '}
+            <Icon name="sell" size={18} /> <strong>{uncategorized === 1 ? '1 gasto' : `${uncategorized} gastos`} sin categoría.</strong>{' '}
             Clasificarlos hará que los gráficos sean fiables.
           </span>
           <button className="btn" type="button" onClick={() => setOnlyUncategorized(true)}>
@@ -328,7 +329,9 @@ export function TransactionsPage() {
         {rows && rows.length === 0 && (
           <div className="empty">
             {onlyUncategorized ? (
-              <p>✓ Todos los gastos tienen categoría.</p>
+              <p>
+                <Icon name="check_circle" size={18} /> Todos los gastos tienen categoría.
+              </p>
             ) : (
               <>
                 <p>No hay movimientos con estos filtros.</p>
@@ -390,11 +393,28 @@ export function TransactionsPage() {
                         {t.merchant || t.description}
                       </button>
                       <div className="small muted">
-                        {t.attachment_count > 0 && <span title="Con adjuntos" aria-label={`${t.attachment_count} adjuntos`}>📎 </span>}
-                        {t.reviewed && <span title="Revisado con el banco" aria-label="Revisado con el banco">✓ </span>}
-                        {t.transfer_peer_id && <span title="Traspaso enlazado" aria-label="Traspaso enlazado">🔗 </span>}
+                        {t.attachment_count > 0 && (
+                          <span title="Con adjuntos">
+                            <Icon name="attach_file" size={14} label={`${t.attachment_count} adjuntos`} />{' '}
+                          </span>
+                        )}
+                        {t.reviewed && (
+                          <span title="Revisado con el banco">
+                            <Icon name="check" size={14} label="Revisado con el banco" />{' '}
+                          </span>
+                        )}
+                        {t.transfer_peer_id && (
+                          <span title="Traspaso enlazado">
+                            <Icon name="link" size={14} label="Traspaso enlazado" />{' '}
+                          </span>
+                        )}
                         {t.description} · {accountName(t.account_id)}
-                        {t.note && <> · 📝 {t.note.split('\n')[0]}</>}
+                        {t.note && (
+                          <>
+                            {' · '}
+                            <Icon name="notes" size={14} /> {t.note.split('\n')[0]}
+                          </>
+                        )}
                         {t.tags.map((x) => (
                           <span key={x} className="tag-chip">
                             #{x}

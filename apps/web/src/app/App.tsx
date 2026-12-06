@@ -29,6 +29,7 @@ import { TransactionsPage } from '../features/transactions/TransactionsPage'
 import { HouseholdProvider } from './household'
 import { useHousehold } from './household-context'
 import { ROUTES, type RouteId, TITLES, routeHref, useRoute, useSharedParamsKey } from './router'
+import { Icon } from '../components/icons/Icon'
 
 type Session = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'error' } | { kind: 'ready'; me: Me }
 
@@ -179,10 +180,10 @@ function Shell({ route, onLogout }: { route: RouteId; onLogout: () => void }) {
             aria-label="Asistente"
             title="Asistente"
           >
-            ✨
+            <Icon name="auto_awesome" size={18} />
           </a>
           <a className={`btn small ${route === 'ajustes' ? 'active' : ''}`} href="#ajustes" aria-label="Ajustes" title="Ajustes">
-            ⚙️
+            <Icon name="settings" size={18} />
           </a>
           <button className="btn small" type="button" onClick={() => void logout()}>
             Salir
@@ -204,7 +205,7 @@ function Shell({ route, onLogout }: { route: RouteId; onLogout: () => void }) {
             aria-current={route === r.id ? 'page' : undefined}
           >
             <span className="nav-icon" aria-hidden="true">
-              {r.icon}
+              <Icon name={r.icon} filled={route === r.id} />
             </span>
             <span className="nav-label nav-full">{r.label}</span>
             <span className="nav-label nav-short" aria-hidden="true">

@@ -214,7 +214,7 @@ describe('Etiquetas y notas largas (OF-1002)', () => {
       'GET /api/v1/transactions/t4/history': { body: [] },
     })
     render(<App />)
-    expect(await screen.findByText(/📝 Primera línea/)).toBeInTheDocument()
+    expect(await screen.findByText(/Primera línea/)).toBeInTheDocument()
     expect(screen.queryByText(/Segunda línea/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Detalle de Glovo' }))
     const note = (await screen.findByLabelText('Nota')) as HTMLTextAreaElement
@@ -1202,7 +1202,7 @@ describe('Importar', () => {
     await waitFor(() => expect(select).toHaveValue('a-joint'))
     expect(within(select).getByRole('option', { name: 'Bankinter Raúl' })).toBeEnabled()
     expect(screen.getByLabelText('Extracto')).toHaveAttribute('accept', '.csv,.xlsx')
-    expect(screen.getByText('📄 Elige el extracto (CSV o Excel)')).toBeInTheDocument()
+    expect(screen.getByText('Elige el extracto (CSV o Excel)')).toBeInTheDocument()
 
     const file = new File(['Type,Product\n'], 'revolut.csv', { type: 'text/csv' })
     await userEvent.upload(screen.getByLabelText('Extracto'), file)
@@ -1222,7 +1222,7 @@ describe('Importar', () => {
     expect((form.get('file') as File).name).toBe('revolut.csv')
 
     await userEvent.click(screen.getByRole('button', { name: 'Importar 2 movimientos' }))
-    expect(await screen.findByText('✓ Importados 2 movimientos')).toBeInTheDocument()
+    expect(await screen.findByText('Importados 2 movimientos')).toBeInTheDocument()
   })
 
   it('en Bankinter solo admite Excel', async () => {
@@ -1233,7 +1233,7 @@ describe('Importar', () => {
     await waitFor(() => expect(select).toHaveValue('a-joint'))
     await userEvent.selectOptions(select, 'a-raul')
     expect(screen.getByLabelText('Extracto')).toHaveAttribute('accept', '.xlsx')
-    expect(screen.getByText('📄 Elige el extracto (Excel)')).toBeInTheDocument()
+    expect(screen.getByText('Elige el extracto (Excel)')).toBeInTheDocument()
   })
 
   it('avisa si el saldo no cuadrará con el del banco', async () => {
@@ -1478,7 +1478,7 @@ describe('Gráficos (fase 3)', () => {
     const calls = loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'Este mes' })).toBeInTheDocument()
-    expect(screen.getByText(/▲ 25 % que el mes anterior/)).toBeInTheDocument()
+    expect(screen.getByText(/25 % más que el mes anterior/)).toBeInTheDocument()
     expect(screen.getByText('67 % de lo que entra')).toBeInTheDocument()
     expect(screen.getByText(/Raúl 1600 €|Raúl 1\.600 €/)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Gasto de octubre de 2026 por categoría/ })).toBeInTheDocument()
@@ -1513,7 +1513,7 @@ describe('Gráficos (fase 3)', () => {
     render(<App />)
     expect(await screen.findByRole('heading', { name: /Supermercado · últimos 12 meses/ })).toBeInTheDocument()
     expect(screen.getByText('Media 500 €')).toBeInTheDocument()
-    expect(screen.getByText(/▲ 20 % que la media/)).toBeInTheDocument()
+    expect(screen.getByText(/20 % más que la media/)).toBeInTheDocument()
     const merchants = screen.getByRole('heading', { name: 'Dónde (últimos 3 meses)' }).parentElement!
     expect(within(merchants).getByText('Mercadona')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Supermercado/ })).toHaveAttribute('aria-pressed', 'true')
@@ -1552,7 +1552,7 @@ describe('Gráficos (fase 3)', () => {
     })
     render(<App />)
     expect(await screen.findByText(/mes en curso, hasta el día 10/)).toBeInTheDocument()
-    expect(screen.getByText(/▲ 100 % que a estas alturas del mes anterior/)).toBeInTheDocument()
+    expect(screen.getByText(/100 % más que a estas alturas del mes anterior/)).toBeInTheDocument()
     expect(screen.getByText(/\(meses completos\)/)).toBeInTheDocument()
     // Los cambios por categoría se comparan con lo gastado hasta el mismo día (OF-608).
     const changes = screen.getByRole('list', { name: 'Cambios frente a la media' })

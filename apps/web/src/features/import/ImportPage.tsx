@@ -12,6 +12,7 @@ import { centsToAmount, formatDate, formatMoney, toCents } from '../../lib/forma
 import { kindLabel } from '../transactions/labels'
 import { CsvProfileWizard } from './CsvProfileWizard'
 import { ImportHistory } from './ImportHistory'
+import { Icon } from '../../components/icons/Icon'
 
 const FORMATS: Record<string, { accept: string; label: string }> = {
   revolut: { accept: '.csv,.xlsx', label: 'CSV o Excel' },
@@ -32,7 +33,7 @@ function Steps({ current }: { current: number }) {
           className={`step ${i === current ? 'on' : i < current ? 'done' : ''}`}
           aria-current={i === current ? 'step' : undefined}
         >
-          {i < current ? '✓' : i + 1}. {label}
+          {i < current ? <Icon name="check" size={16} label="Hecho" /> : `${i + 1}.`} {label}
         </div>
       ))}
     </div>
@@ -114,7 +115,9 @@ export function ImportPage() {
         <h1>Importar extracto</h1>
         <Steps current={2} />
         <div className="card">
-          <h2>✓ {r.created === 1 ? 'Importado 1 movimiento' : `Importados ${r.created} movimientos`}</h2>
+          <h2>
+            <Icon name="check_circle" filled /> {r.created === 1 ? 'Importado 1 movimiento' : `Importados ${r.created} movimientos`}
+          </h2>
           <p className="muted">
             {r.duplicates} ya estaban en OpenFinance y {r.skipped} filas no se han importado. Volver a subir el mismo
             extracto no crea duplicados.
@@ -166,7 +169,7 @@ export function ImportPage() {
         {p.bank_balance &&
           (diff === 0n ? (
             <div className="notice ok">
-              ✓ Tras importar, el saldo de {account?.name ?? 'la cuenta'} coincidirá con el del banco:{' '}
+              <Icon name="check_circle" size={18} /> Tras importar, el saldo de {account?.name ?? 'la cuenta'} coincidirá con el del banco:{' '}
               <strong>{formatMoney(p.bank_balance)}</strong>
             </div>
           ) : (
@@ -294,7 +297,9 @@ export function ImportPage() {
           </select>
         </label>
         <label className="dropzone">
-          <span>{file ? `📄 ${file.name}` : `📄 Elige el extracto (${format.label})`}</span>
+          <span>
+            <Icon name="description" /> {file ? file.name : `Elige el extracto (${format.label})`}
+          </span>
           <input
             type="file"
             accept={format.accept}

@@ -1,6 +1,7 @@
 import type { Money } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 import { currentMonth, monthLabel, percentChange, shiftMonth } from '../../lib/format'
+import { Icon } from '../../components/icons/Icon'
 
 export function MonthPicker({ disabled = false }: { disabled?: boolean }) {
   const { month, setMonth } = useHousehold()
@@ -56,7 +57,7 @@ export function Delta({
   const good = lowerIsBetter ? p < 0 : p > 0
   return (
     <span className={`pill ${good ? 'down' : 'up'}`}>
-      {p > 0 ? '▲' : '▼'} {Math.abs(p)} % {suffix}
+      <Icon name={p > 0 ? 'trending_up' : 'trending_down'} size={16} /> {Math.abs(p)} % {p > 0 ? 'más' : 'menos'} {suffix}
     </span>
   )
 }

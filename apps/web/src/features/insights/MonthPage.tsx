@@ -10,6 +10,7 @@ import { AlertsCard } from './AlertsCard'
 import { AllowanceCard } from './AllowanceCard'
 import { Delta, MonthPicker, NoData, ViewPicker } from './common'
 import { sharePercent, useCategoryMeta } from './meta'
+import { Icon } from '../../components/icons/Icon'
 
 const abs = (x: bigint) => (x < 0n ? -x : x)
 
@@ -73,7 +74,7 @@ export function MonthPage() {
       {uncategorized > 0 && (
         <div className="notice warn row">
           <span>
-            🏷️ <strong>{uncategorized === 1 ? '1 gasto' : `${uncategorized} gastos`} sin categoría.</strong> Clasificarlos
+            <Icon name="sell" size={18} /> <strong>{uncategorized === 1 ? '1 gasto' : `${uncategorized} gastos`} sin categoría.</strong> Clasificarlos
             hará que estos gráficos sean fiables.
           </span>
           <a className="btn" href="#movimientos">

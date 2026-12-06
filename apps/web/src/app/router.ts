@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import type { IconName } from '../components/icons/Icon'
 
-/** `icon` y `short` son para la barra inferior del móvil y el carril de la tableta (OF-801). */
+/** `icon` (OF-1802) y `short` son para la barra inferior del móvil y el carril de la tableta (OF-801). */
 export const ROUTES = [
-  { id: 'mes', label: 'Este mes', short: 'Mes', icon: '📅' },
-  { id: 'gastos', label: '¿En qué gastamos?', short: 'Gastos', icon: '🍩' },
-  { id: 'evolucion', label: 'Evolución', short: 'Evolución', icon: '📈' },
-  { id: 'ahorrar', label: 'Ahorrar', short: 'Ahorrar', icon: '🐷' },
-  { id: 'movimientos', label: 'Movimientos', short: 'Movim.', icon: '🧾' },
-  { id: 'importar', label: 'Importar', short: 'Importar', icon: '⬆️' },
-] as const
+  { id: 'mes', label: 'Este mes', short: 'Mes', icon: 'space_dashboard' },
+  { id: 'gastos', label: '¿En qué gastamos?', short: 'Gastos', icon: 'donut_large' },
+  { id: 'evolucion', label: 'Evolución', short: 'Evolución', icon: 'show_chart' },
+  { id: 'ahorrar', label: 'Ahorrar', short: 'Ahorrar', icon: 'savings' },
+  { id: 'movimientos', label: 'Movimientos', short: 'Movim.', icon: 'receipt_long' },
+  { id: 'importar', label: 'Importar', short: 'Importar', icon: 'upload_file' },
+] as const satisfies ReadonlyArray<{ id: string; label: string; short: string; icon: IconName }>
 
 const HIDDEN_ROUTES = ['categorias', 'presupuestos', 'reglas', 'ajustes', 'cambios', 'comercios', 'pagos', 'semana', 'patrimonio', 'flujo', 'informes', 'reparto', 'asistente'] as const
 

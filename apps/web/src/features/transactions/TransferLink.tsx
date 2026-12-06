@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ApiError, api, type Transaction } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 import { formatDate, formatMoney } from '../../lib/format'
+import { Icon } from '../../components/icons/Icon'
 
 /** Enlazar los dos lados de un traspaso entre cuentas propias (OF-1004). */
 export function TransferLink({
@@ -56,7 +57,9 @@ export function TransferLink({
   if (t.transfer_peer_id) {
     return (
       <div className="toolbar" aria-label="Traspaso">
-        <span className="small">🔗 Enlazado con el otro lado del traspaso.</span>
+        <span className="small">
+          <Icon name="link" size={16} /> Enlazado con el otro lado del traspaso.
+        </span>
         <button className="btn small" type="button" disabled={busy} onClick={() => void unlink()}>
           Desenlazar
         </button>

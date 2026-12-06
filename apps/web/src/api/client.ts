@@ -41,6 +41,8 @@ export type AccountForecast = Schemas['ForecastOut']
 export type ScheduledPayment = Schemas['ScheduledPaymentOut']
 export type ScheduledPaymentInput = Schemas['ScheduledPaymentIn']
 export type ExchangeRate = Schemas['RateOut']
+export type ApiToken = Schemas['TokenOut']
+export type TokenInput = Schemas['TokenIn']
 export type MissingRate = Schemas['MissingRateOut']
 export type Attachment = Schemas['AttachmentOut']
 export type Reconciliation = Schemas['ReconciliationOut']
@@ -206,6 +208,11 @@ export const api = {
       json: { current_password: currentPassword, new_password: newPassword },
     }),
   revokeOtherSessions: () => request<{ revoked: number }>('POST', '/api/v1/me/sessions/revoke-others'),
+  /** Tokens personales para usar la API desde fuera de la web (ADR-0027, OF-1701). */
+  tokens: (signal?: AbortSignal) => request<ApiToken[]>('GET', '/api/v1/me/tokens', { signal }),
+  createToken: (input: TokenInput) =>
+    request<{ token: ApiToken; value: string }>('POST', '/api/v1/me/tokens', { json: input }),
+  revokeToken: (id: string) => request<void>('DELETE', `/api/v1/me/tokens/${encodeURIComponent(id)}`),
   myPatterns: (signal?: AbortSignal) => request<MemberPattern[]>('GET', '/api/v1/me/patterns', { signal }),
   addPattern: (pattern: string, direction: MemberPattern['direction'] = 'inflow') =>
     request<MemberPattern>('POST', '/api/v1/me/patterns', { json: { pattern, direction } }),

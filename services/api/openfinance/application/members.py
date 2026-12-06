@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from openfinance.application.errors import (
@@ -167,4 +167,5 @@ def remove_member(uow: UnitOfWork, actor: Actor, user_id: UserId) -> None:
         )
     uow.households.remove_member(actor.household_id, user_id)
     uow.sessions.delete_for_user(user_id)
+    uow.tokens.revoke_for_user(user_id, datetime.now(UTC))
     uow.commit()

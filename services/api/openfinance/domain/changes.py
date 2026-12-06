@@ -80,6 +80,8 @@ class Operation:
     changes: tuple[Change, ...]
     undone_at: datetime | None = None
     undone_by: UserId | None = None
+    via: str | None = None
+    """Nombre del token con el que se hizo, o ``None`` si fue desde una sesión (OF-1701)."""
 
     @property
     def is_undone(self) -> bool:

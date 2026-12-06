@@ -3257,6 +3257,88 @@ describe('Personas del hogar (OF-1601)', () => {
   })
 })
 
+describe('Tokens de la API (OF-1701)', () => {
+  const TOKEN = {
+    id: 't-1',
+    name: 'Hoja de cálculo',
+    scope: 'read',
+    created_at: '2026-10-01T10:00:00Z',
+    expires_at: '2026-12-30T10:00:00Z',
+    last_used_at: null,
+    expired: false,
+  }
+  const base = (extra: object = {}) => ({
+    'GET /api/v1/version': { body: { current: '0.2.0', enabled: false, latest: null, url: null, update_available: false } },
+    'GET /api/v1/csv-profiles': { body: [] },
+    'GET /api/v1/rates': { body: [] },
+    'GET /api/v1/household/members': { body: [] },
+    'GET /api/v1/household/invitations': { body: [] },
+    ...extra,
+  })
+
+  it('crea un token, lo enseña una vez y lo revoca', async () => {
+    window.location.hash = '#ajustes'
+    let listed: object[] = []
+    const calls = loggedIn(
+      base({
+        'GET /api/v1/me/tokens': () => ({ body: listed }),
+        'POST /api/v1/me/tokens': () => {
+          listed = [{ ...TOKEN, name: 'Mi script', scope: 'write' }]
+          return { status: 201, body: { token: listed[0], value: 'of_secreto-123' } }
+        },
+        'DELETE /api/v1/me/tokens/t-1': { status: 204 },
+      }),
+    )
+    render(<App />)
+    const card = await screen.findByRole('region', { name: 'Tokens de la API' })
+    await userEvent.type(within(card).getByLabelText('Para qué es'), 'Mi script')
+    await userEvent.selectOptions(within(card).getByLabelText('Qué podrá hacer'), 'write')
+    await userEvent.selectOptions(within(card).getByLabelText('Caduca en'), '30')
+    await userEvent.click(within(card).getByRole('button', { name: 'Crear token' }))
+    const input = (await within(card).findByLabelText('Token nuevo')) as HTMLInputElement
+    expect(input.value).toBe('of_secreto-123')
+    const post = calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/v1/me/tokens')
+    expect(JSON.parse(String(post?.body))).toEqual({ name: 'Mi script', scope: 'write', expires_in_days: 30 })
+    const list = await within(card).findByRole('list', { name: 'Tus tokens' })
+    expect(within(list).getByText(/leer y escribir/)).toBeInTheDocument()
+    expect(list.textContent).not.toContain('of_secreto-123')
+    await userEvent.click(within(list).getByRole('button', { name: 'Revocar «Mi script»' }))
+    expect(await screen.findByText('Token «Mi script» revocado')).toBeInTheDocument()
+    await waitFor(() => expect(within(card).queryByRole('list', { name: 'Tus tokens' })).toBeNull())
+  })
+
+  it('marca los caducados y los que no se han usado', async () => {
+    window.location.hash = '#ajustes'
+    loggedIn(
+      base({
+        'GET /api/v1/me/tokens': {
+          body: [TOKEN, { ...TOKEN, id: 't-2', name: 'Viejo', expired: true, last_used_at: '2026-09-01T10:00:00Z' }],
+        },
+      }),
+    )
+    render(<App />)
+    const list = await screen.findByRole('list', { name: 'Tus tokens' })
+    const [first, second] = within(list).getAllByRole('listitem')
+    expect(first.textContent).toContain('sin usar')
+    expect(second.textContent).toContain('caducado')
+    expect(second.textContent).toContain('usado el 1 de septiembre de 2026')
+  })
+
+  it('Mis cambios dice con qué token se hizo cada cosa', async () => {
+    window.location.hash = '#cambios'
+    loggedIn({
+      'GET /api/v1/changes': {
+        body: [
+          { id: 'op-1', actor_id: 'u-raul', created_at: '2026-10-10T10:00:00Z', action: 'transaction.create', summary: 'Cena', undone: false, changes: [], via: 'Mi script' },
+        ],
+      },
+    })
+    render(<App />)
+    const list = await screen.findByRole('list', { name: 'Mis cambios' })
+    expect(list.textContent).toContain('con el token «Mi script»')
+  })
+})
+
 describe('Reparto de gastos (OF-1602)', () => {
   const eurs = (amount: string) => ({ amount, currency: 'EUR' })
   const PEOPLE = [

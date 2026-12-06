@@ -48,6 +48,7 @@ from openfinance.infrastructure.db.repositories.sharing import SqlSharingReposit
 from openfinance.infrastructure.db.repositories.splits import SqlSplitRepository
 from openfinance.infrastructure.db.repositories.tags import SqlTagRepository
 from openfinance.infrastructure.db.repositories.templates import SqlTemplateRepository
+from openfinance.infrastructure.db.repositories.tokens import SqlApiTokenRepository
 
 
 class SqlUnitOfWork:
@@ -58,6 +59,7 @@ class SqlUnitOfWork:
         self.accounts = SqlAccountRepository(session)
         self.transactions = SqlTransactionRepository(session)
         self.sessions = SqlSessionRepository(session)
+        self.tokens = SqlApiTokenRepository(session)
         self.imports = SqlImportBatchRepository(session)
         self.categories = SqlCategoryRepository(session)
         self.rules = SqlRuleRepository(session)

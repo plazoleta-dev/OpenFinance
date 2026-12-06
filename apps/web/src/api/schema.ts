@@ -1148,10 +1148,55 @@ export interface paths {
         put?: never;
         /**
          * Revoke Other Sessions
-         * @description Cierra tus sesiones en otros navegadores y dispositivos; esta sigue abierta.
+         * @description Cierra tus sesiones en otros navegadores y dispositivos y revoca tus tokens de la API;
+         *     esta sesión sigue abierta.
          */
         post: operations["revoke_other_sessions_api_v1_me_sessions_revoke_others_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own Tokens
+         * @description Tus tokens sin revocar, incluidos los caducados. Solo con sesión.
+         */
+        get: operations["own_tokens_api_v1_me_tokens_get"];
+        put?: never;
+        /**
+         * Create Token
+         * @description Crea un token. Su valor se devuelve **solo ahora**; después solo se guarda su hash.
+         */
+        post: operations["create_token_api_v1_me_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Token
+         * @description Revoca un token tuyo. Deja de valer en la siguiente petición.
+         */
+        delete: operations["revoke_token_api_v1_me_tokens__token_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3911,6 +3956,15 @@ export interface components {
             missing_rates: string[];
             today: components["schemas"]["WorthPointOut"];
         };
+        /** NewTokenOut */
+        NewTokenOut: {
+            token: components["schemas"]["TokenOut"];
+            /**
+             * Value
+             * @description El token completo. Solo se muestra ahora; guárdalo
+             */
+            value: string;
+        };
         /** NotificationPrefsIn */
         NotificationPrefsIn: {
             /** Kinds */
@@ -3982,6 +4036,11 @@ export interface components {
             summary: string;
             /** Undone */
             undone: boolean;
+            /**
+             * Via
+             * @description Nombre del token con el que se hizo; vacío si fue con sesión
+             */
+            via?: string | null;
         };
         /** OperationRefOut */
         OperationRefOut: {
@@ -4386,7 +4445,7 @@ export interface components {
         RevokedOut: {
             /**
              * Revoked
-             * @description Sesiones cerradas en otros navegadores
+             * @description Sesiones cerradas en otros navegadores. Tus tokens de la API se revocan todos
              */
             revoked: number;
         };
@@ -4852,6 +4911,59 @@ export interface components {
              * @description Por defecto, hoy
              */
             booked_on?: string | null;
+        };
+        /** TokenIn */
+        TokenIn: {
+            /**
+             * Expires In Days
+             * @default 90
+             * @enum {integer}
+             */
+            expires_in_days: 30 | 90 | 365;
+            /**
+             * Name
+             * @description Para qué es, p. ej. «Hoja de cálculo»
+             */
+            name: string;
+            /**
+             * Scope
+             * @description «read» solo lee; «write» hace lo que permita tu rol
+             * @default read
+             * @enum {string}
+             */
+            scope: "read" | "write";
+        };
+        /** TokenOut */
+        TokenOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expired */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Used At
+             * @description Se apunta como mucho una vez por hora
+             */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "read" | "write";
         };
         /**
          * TransactionKind
@@ -7407,6 +7519,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevokedOut"];
+                };
+            };
+        };
+    };
+    own_tokens_api_v1_me_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"][];
+                };
+            };
+        };
+    };
+    create_token_api_v1_me_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewTokenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_token_api_v1_me_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

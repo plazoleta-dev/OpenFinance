@@ -100,6 +100,8 @@ def test_every_write_route_refuses_a_viewer(app, as_raul, seed):
         ("POST", "/api/v1/notifications/subscriptions/remove"),
         ("PUT", "/api/v1/notifications/preferences"),
         ("POST", "/api/v1/reports/run"),
+        ("POST", "/api/v1/me/tokens"),
+        ("DELETE", "/api/v1/me/tokens/{token_id}"),
         # no usan sesión de hogar
         ("POST", "/api/v1/auth/login"),
         ("POST", "/api/v1/auth/logout"),

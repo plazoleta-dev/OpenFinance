@@ -4520,6 +4520,24 @@
         "title": "NetWorthOut",
         "type": "object"
       },
+      "NewTokenOut": {
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/TokenOut"
+          },
+          "value": {
+            "description": "El token completo. Solo se muestra ahora; guárdalo",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "value"
+        ],
+        "title": "NewTokenOut",
+        "type": "object"
+      },
       "NotificationPrefsIn": {
         "properties": {
           "kinds": {
@@ -4685,6 +4703,18 @@
           "undone": {
             "title": "Undone",
             "type": "boolean"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nombre del token con el que se hizo; vacío si fue con sesión",
+            "title": "Via"
           }
         },
         "required": [
@@ -5669,7 +5699,7 @@
       "RevokedOut": {
         "properties": {
           "revoked": {
-            "description": "Sesiones cerradas en otros navegadores",
+            "description": "Sesiones cerradas en otros navegadores. Tus tokens de la API se revocan todos",
             "title": "Revoked",
             "type": "integer"
           }
@@ -6731,6 +6761,100 @@
           }
         },
         "title": "TemplateUseIn",
+        "type": "object"
+      },
+      "TokenIn": {
+        "properties": {
+          "expires_in_days": {
+            "default": 90,
+            "enum": [
+              30,
+              90,
+              365
+            ],
+            "title": "Expires In Days",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Para qué es, p. ej. «Hoja de cálculo»",
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "scope": {
+            "default": "read",
+            "description": "«read» solo lee; «write» hace lo que permita tu rol",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "TokenIn",
+        "type": "object"
+      },
+      "TokenOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Se apunta como mucho una vez por hora",
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "read",
+              "write"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scope",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "expired"
+        ],
+        "title": "TokenOut",
         "type": "object"
       },
       "TransactionKind": {
@@ -10557,7 +10681,7 @@
     },
     "/api/v1/me/sessions/revoke-others": {
       "post": {
-        "description": "Cierra tus sesiones en otros navegadores y dispositivos; esta sigue abierta.",
+        "description": "Cierra tus sesiones en otros navegadores y dispositivos y revoca tus tokens de la API;\nesta sesión sigue abierta.",
         "operationId": "revoke_other_sessions_api_v1_me_sessions_revoke_others_post",
         "responses": {
           "200": {
@@ -10572,6 +10696,109 @@
           }
         },
         "summary": "Revoke Other Sessions",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/me/tokens": {
+      "get": {
+        "description": "Tus tokens sin revocar, incluidos los caducados. Solo con sesión.",
+        "operationId": "own_tokens_api_v1_me_tokens_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TokenOut"
+                  },
+                  "title": "Response Own Tokens Api V1 Me Tokens Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Own Tokens",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "description": "Crea un token. Su valor se devuelve **solo ahora**; después solo se guarda su hash.",
+        "operationId": "create_token_api_v1_me_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewTokenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Token",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/me/tokens/{token_id}": {
+      "delete": {
+        "description": "Revoca un token tuyo. Deja de valer en la siguiente petición.",
+        "operationId": "revoke_token_api_v1_me_tokens__token_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Token Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Token",
         "tags": [
           "settings"
         ]

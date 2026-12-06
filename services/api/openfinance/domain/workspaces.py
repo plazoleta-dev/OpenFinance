@@ -53,6 +53,8 @@ class Actor:
     household_id: WorkspaceId
     role: Role = Role.OWNER
     """Por defecto ``owner``: lo que ya existía no cambia; la API aplica el rol real."""
+    via: str | None = None
+    """Nombre del token con el que llega la petición, o ``None`` si es una sesión (OF-1701)."""
 
 
 class InvitationError(ValueError):

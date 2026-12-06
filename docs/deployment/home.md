@@ -177,6 +177,19 @@ If the restore fails midway, the script says so and leaves the API stopped. Do n
 
 From the web app, **"Exportar"** (Export) (top right) downloads a JSON or a ZIP with one CSV per entity. Each person exports what they see: the other's personal account is not included. For a full backup, use `make backup`.
 
+### Using the API from a script
+
+In **Ajustes → Tokens de la API** each person creates a personal token ([ADR-0027](../adr/0027-plataforma-api-mcp-asistente.md)). It is shown once; store it like a password. Send it in the `Authorization` header, without the cookie:
+
+```bash
+curl -H "Authorization: Bearer of_…" https://finanzas.example.org/api/v1/insights/month
+```
+
+- A **read** token only reads (and runs reports); a **write** token does what your role allows. Neither sees another person's personal account.
+- Tokens cannot change passwords or sessions, manage people or invitations, connect the bank, export, or change notifications: those need the web app.
+- They expire after 30, 90 or 365 days. Revoke one from Ajustes when you stop using it. Changing your password, «Cerrar sesión en los demás dispositivos» and `openfinance sessions revoke-all` revoke every token.
+- Five wrong tokens from the same IP within 15 minutes block further attempts from it for a while (HTTP 429).
+
 ## 8. Published and signed images (optional)
 
 By default `make up` builds the images on your machine. Each version (`vX.Y.Z`) is also published prebuilt for x86-64 and ARM at `ghcr.io/plazoleta-dev/openfinance-api` and `ghcr.io/plazoleta-dev/openfinance-web`, **signed with [cosign](https://github.com/sigstore/cosign)** without own keys: the signature comes from the identity of the GitHub workflow that built them and is recorded in Sigstore's public log. They also carry a bill of materials (SBOM) and provenance.

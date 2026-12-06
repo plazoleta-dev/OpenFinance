@@ -22,6 +22,7 @@ def _operation(
         action=o.action,
         summary=summary if summary is not None else changes.display_summary(o),
         undone=o.is_undone,
+        via=o.via,
         changes=[
             ChangeOut(entity=c.entity.value, field=c.field, before=c.before, after=c.after)
             for c in (o.changes if only is None else only)

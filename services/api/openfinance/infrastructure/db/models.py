@@ -781,6 +781,27 @@ class SessionRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ApiTokenRow(Base):
+    """Token personal para la API (ADR-0027). Solo se guarda el hash del valor."""
+
+    __tablename__ = "api_tokens"
+    __table_args__ = (
+        CheckConstraint("scope IN ('read', 'write')", name="scope_valid"),
+        Index("ix_api_tokens_user", "user_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("households.id"))
+    name: Mapped[str] = mapped_column(String(60))
+    scope: Mapped[str] = mapped_column(String(5))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class ChangeOperationRow(Base):
     """Una acción de una persona en el registro de cambios (ADR-0017)."""
 
@@ -802,6 +823,8 @@ class ChangeOperationRow(Base):
     summary: Mapped[str] = mapped_column(String(200))
     undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     undone_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    via: Mapped[str | None] = mapped_column(String(60))
+    """Nombre del token con el que se hizo (OF-1701). Se copia: sigue aunque se revoque."""
 
 
 class ChangeEntryRow(Base):

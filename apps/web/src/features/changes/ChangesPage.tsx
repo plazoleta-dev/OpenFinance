@@ -44,6 +44,7 @@ export function ChangesPage() {
                   {o.summary}
                   <div className="small muted">
                     {formatDate(o.created_at)}
+                    {o.via && ` · con el token «${o.via}»`}
                     {o.undone && ' · deshecho'}
                   </div>
                 </div>

@@ -3620,6 +3620,26 @@
         "title": "Institution",
         "type": "string"
       },
+      "IntegrationsOut": {
+        "properties": {
+          "mcp_enabled": {
+            "description": "Si el servidor MCP de solo lectura está encendido (OPENFINANCE_MCP_ENABLED)",
+            "title": "Mcp Enabled",
+            "type": "boolean"
+          },
+          "mcp_path": {
+            "description": "Ruta del servidor MCP en esta instalación",
+            "title": "Mcp Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mcp_enabled",
+          "mcp_path"
+        ],
+        "title": "IntegrationsOut",
+        "type": "object"
+      },
       "InvitationAcceptIn": {
         "properties": {
           "display_name": {
@@ -10505,6 +10525,28 @@
         "summary": "Trends",
         "tags": [
           "insights"
+        ]
+      }
+    },
+    "/api/v1/integrations": {
+      "get": {
+        "description": "Qué integraciones externas están encendidas, para explicarlas en Ajustes (OF-1703).",
+        "operationId": "get_integrations_api_v1_integrations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Integrations",
+        "tags": [
+          "meta"
         ]
       }
     },

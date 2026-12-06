@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from openfinance import __version__
-from openfinance.api import health, v1
+from openfinance.api import health, mcp, v1
 from openfinance.api.deps import bearer_token, get_attachment_store
 from openfinance.application.attachments import purge_deleted
 from openfinance.application.errors import (
@@ -189,6 +189,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.include_router(health.router)
     app.include_router(v1.router)
+    app.include_router(mcp.router)
     return app
 
 

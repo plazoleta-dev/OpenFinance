@@ -102,3 +102,39 @@ class LoginThrottle:
         with self._lock:
             self._attempts.pop(email_key, None)
             self._refund(ip_key, now)
+
+
+class RateLimiter:
+    """Ventana deslizante en memoria: como mucho ``limit`` eventos por clave en ``window``.
+
+    Para el servidor MCP (OF-1703): 60 peticiones por minuto y token. Acotado como
+    ``LoginThrottle`` para que claves inventadas no hagan crecer la memoria sin límite.
+    """
+
+    def __init__(self, limit: int, window: timedelta, max_keys: int = 10_000) -> None:
+        self._limit = limit
+        self._window = window
+        self._max_keys = max_keys
+        self._events: dict[str, deque[datetime]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str, now: datetime) -> bool:
+        """Cuenta el evento si cabe; si no, devuelve False y no lo cuenta."""
+        with self._lock:
+            events = self._events.get(key)
+            if events is not None:
+                while events and now - events[0] >= self._window:
+                    events.popleft()
+                if len(events) >= self._limit:
+                    return False
+            else:
+                if len(self._events) >= self._max_keys:
+                    for k in [
+                        k for k, e in self._events.items() if not e or now - e[-1] >= self._window
+                    ]:
+                        del self._events[k]
+                    while len(self._events) >= self._max_keys:
+                        del self._events[next(iter(self._events))]
+                events = self._events.setdefault(key, deque())
+            events.append(now)
+            return True

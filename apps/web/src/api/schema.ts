@@ -1062,6 +1062,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Integrations
+         * @description Qué integraciones externas están encendidas, para explicarlas en Ajustes (OF-1703).
+         */
+        get: operations["get_integrations_api_v1_integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -3574,6 +3594,19 @@ export interface components {
          * @enum {string}
          */
         Institution: "revolut" | "bankinter" | "other";
+        /** IntegrationsOut */
+        IntegrationsOut: {
+            /**
+             * Mcp Enabled
+             * @description Si el servidor MCP de solo lectura está encendido (OPENFINANCE_MCP_ENABLED)
+             */
+            mcp_enabled: boolean;
+            /**
+             * Mcp Path
+             * @description Ruta del servidor MCP en esta instalación
+             */
+            mcp_path: string;
+        };
         /** InvitationAcceptIn */
         InvitationAcceptIn: {
             /** Display Name */
@@ -7363,6 +7396,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_integrations_api_v1_integrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationsOut"];
                 };
             };
         };

@@ -43,6 +43,7 @@ export type ScheduledPaymentInput = Schemas['ScheduledPaymentIn']
 export type ExchangeRate = Schemas['RateOut']
 export type ApiToken = Schemas['TokenOut']
 export type TokenInput = Schemas['TokenIn']
+export type Integrations = Schemas['IntegrationsOut']
 export type MissingRate = Schemas['MissingRateOut']
 export type Attachment = Schemas['AttachmentOut']
 export type Reconciliation = Schemas['ReconciliationOut']
@@ -213,6 +214,8 @@ export const api = {
   createToken: (input: TokenInput) =>
     request<{ token: ApiToken; value: string }>('POST', '/api/v1/me/tokens', { json: input }),
   revokeToken: (id: string) => request<void>('DELETE', `/api/v1/me/tokens/${encodeURIComponent(id)}`),
+  /** Integraciones encendidas en la instalación, p. ej. el servidor MCP (OF-1703). */
+  integrations: (signal?: AbortSignal) => request<Integrations>('GET', '/api/v1/integrations', { signal }),
   myPatterns: (signal?: AbortSignal) => request<MemberPattern[]>('GET', '/api/v1/me/patterns', { signal }),
   addPattern: (pattern: string, direction: MemberPattern['direction'] = 'inflow') =>
     request<MemberPattern>('POST', '/api/v1/me/patterns', { json: { pattern, direction } }),

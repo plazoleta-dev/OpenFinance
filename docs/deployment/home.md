@@ -190,6 +190,31 @@ curl -H "Authorization: Bearer of_…" https://finanzas.example.org/api/v1/insig
 - They expire after 30, 90 or 365 days. Revoke one from Ajustes when you stop using it. Changing your password, «Cerrar sesión en los demás dispositivos» and `openfinance sessions revoke-all` revoke every token.
 - Five wrong tokens from the same IP within 15 minutes block further attempts from it for a while (HTTP 429).
 
+### Connecting an AI assistant (MCP)
+
+OpenFinance can act as a read-only [MCP](https://modelcontextprotocol.io) server, so Claude Desktop, Claude Code or another MCP client can answer questions about your finances. It is **off by default**. To turn it on, set this in `.env` and run `make up`:
+
+```bash
+OPENFINANCE_MCP_ENABLED=true
+```
+
+The server is at `https://finanzas.example.org/mcp` (Streamable HTTP). It only accepts **read** tokens: a write token is rejected with 403. The tools are the same as in the Tool Gateway (accounts, transactions, month summary, trends, budgets, goals, schedule, forecast, net worth, cash flow, reports, alerts and balances), and none of them writes.
+
+With Claude Code, using a read token created in **Ajustes → Tokens de la API**:
+
+```bash
+claude mcp add --transport http openfinance https://finanzas.example.org/mcp --header "Authorization: Bearer of_…"
+```
+
+In Claude Desktop, add a remote MCP server with the same URL and header, or use a local bridge such as `mcp-remote` if your version only accepts local servers. Ajustes shows the exact URL of your installation.
+
+**What leaves the installation.** Each answer from a tool (amounts, merchants, bank descriptions, notes) goes to the MCP client and, from there, to the model provider that client uses. Nothing else is sent, and OpenFinance does not contact any provider itself. The token only sees what its person sees: never the other person's personal account.
+
+- Each token can make at most 60 requests per minute (`OPENFINANCE_MCP_CALLS_PER_MINUTE`); beyond that, HTTP 429.
+- Requests from a browser of another origin are rejected (protection against DNS rebinding).
+- Every call is recorded (tool, arguments, number of rows, outcome; never the result) and kept 90 days.
+- Revoking the token in Ajustes cuts off the client at once.
+
 ## 8. Published and signed images (optional)
 
 By default `make up` builds the images on your machine. Each version (`vX.Y.Z`) is also published prebuilt for x86-64 and ARM at `ghcr.io/plazoleta-dev/openfinance-api` and `ghcr.io/plazoleta-dev/openfinance-web`, **signed with [cosign](https://github.com/sigstore/cosign)** without own keys: the signature comes from the identity of the GitHub workflow that built them and is recorded in Sigstore's public log. They also carry a bill of materials (SBOM) and provenance.

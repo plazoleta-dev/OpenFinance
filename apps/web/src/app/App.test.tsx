@@ -3307,6 +3307,23 @@ describe('Tokens de la API (OF-1701)', () => {
     await waitFor(() => expect(within(card).queryByRole('list', { name: 'Tus tokens' })).toBeNull())
   })
 
+  it('explica cómo conectar un cliente MCP si está encendido', async () => {
+    window.location.hash = '#ajustes'
+    loggedIn(base({ 'GET /api/v1/me/tokens': { body: [] }, 'GET /api/v1/integrations': { body: { mcp_enabled: true, mcp_path: '/mcp' } } }))
+    render(<App />)
+    const mcp = await screen.findByLabelText('Servidor MCP')
+    expect(mcp.textContent).toContain(`${window.location.origin}/mcp`)
+    expect(mcp.textContent).toContain('solo leer')
+  })
+
+  it('dice cómo encender el MCP si está apagado', async () => {
+    window.location.hash = '#ajustes'
+    loggedIn(base({ 'GET /api/v1/me/tokens': { body: [] }, 'GET /api/v1/integrations': { body: { mcp_enabled: false, mcp_path: '/mcp' } } }))
+    render(<App />)
+    const mcp = await screen.findByLabelText('Servidor MCP')
+    expect(mcp.textContent).toContain('OPENFINANCE_MCP_ENABLED=true')
+  })
+
   it('marca los caducados y los que no se han usado', async () => {
     window.location.hash = '#ajustes'
     loggedIn(

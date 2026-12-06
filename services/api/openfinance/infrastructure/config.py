@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     """El PEM de la clave privada de la aplicación. Se admite con ``\\n`` en una sola línea."""
     bank_redirect_url: str = ""
     """Adonde vuelve el banco tras autorizar: la raíz de la web, registrada en el agregador."""
+    mcp_enabled: bool = False
+    """Servidor MCP de solo lectura en ``/mcp`` (ADR-0027, OF-1703). Apagado por defecto."""
+    mcp_calls_per_minute: int = Field(default=60, ge=1, le=600)
+    """Peticiones por minuto y token al servidor MCP."""
 
     @model_validator(mode="after")
     def _check(self) -> "Settings":

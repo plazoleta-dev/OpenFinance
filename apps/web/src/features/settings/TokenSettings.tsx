@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ApiError, api, type ApiToken, type TokenInput } from '../../api/client'
+import { ApiError, api, type ApiToken, type Integrations, type TokenInput } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 
 const SCOPES: { id: TokenInput['scope']; label: string }[] = [
@@ -21,11 +21,13 @@ export function TokenSettings() {
   const [days, setDays] = useState<TokenInput['expires_in_days']>(90)
   const [value, setValue] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [integrations, setIntegrations] = useState<Integrations | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
     // Es un complemento de Ajustes: si falla, el resto sigue funcionando.
     api.tokens(controller.signal).then(setTokens, () => undefined)
+    api.integrations(controller.signal).then(setIntegrations, () => undefined)
     return () => controller.abort()
   }, [])
 
@@ -120,6 +122,7 @@ export function TokenSettings() {
           </button>
         </div>
       )}
+      {integrations && <McpHelp integrations={integrations} />}
       {tokens.length > 0 && (
         <ul className="plain" aria-label="Tus tokens">
           {tokens.map((t) => (
@@ -135,5 +138,30 @@ export function TokenSettings() {
         </ul>
       )}
     </section>
+  )
+}
+
+/** Cómo conectar Claude Desktop, Claude Code u otro cliente MCP (ADR-0027, OF-1703). */
+function McpHelp({ integrations }: { integrations: Integrations }) {
+  const url = `${window.location.origin}${integrations.mcp_path}`
+  return (
+    <div className="stack" aria-label="Servidor MCP">
+      <h3>Asistentes de IA (MCP)</h3>
+      {integrations.mcp_enabled ? (
+        <>
+          <p className="small">
+            Conecta un cliente MCP a <code>{url}</code> con un token de <strong>solo leer</strong>. Podrá consultar tus
+            cuentas, movimientos e informes, nunca cambiar nada. Lo que le preguntes pasa por ese cliente y su proveedor.
+          </p>
+          <pre className="small">
+            claude mcp add --transport http openfinance {url} --header "Authorization: Bearer of_…"
+          </pre>
+        </>
+      ) : (
+        <p className="small muted">
+          Apagado en esta instalación. Quien la administra lo enciende con <code>OPENFINANCE_MCP_ENABLED=true</code>.
+        </p>
+      )}
+    </div>
   )
 }

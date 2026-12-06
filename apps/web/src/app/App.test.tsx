@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACCOUNTS, CATEGORIES, ME, PREVIEW, TRANSACTIONS, mockApi, page } from '../test/api'
-import axe from 'axe-core'
+import { axeViolations } from '../test/axe'
 import { App } from './App'
 
 beforeEach(() => {
@@ -296,8 +296,8 @@ describe('Dividir un gasto (OF-1003)', () => {
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
     const list = await screen.findByRole('list', { name: 'Partes del gasto' })
-    expect(list).toHaveTextContent('Restaurantes · -20,00')
-    expect(list).toHaveTextContent('Supermercado · -5,40')
+    expect(list).toHaveTextContent('Restaurantes · −20,00')
+    expect(list).toHaveTextContent('Supermercado · −5,40')
     await userEvent.click(screen.getByRole('button', { name: 'Deshacer la división' }))
     expect(calls.some((c) => c.method === 'DELETE' && c.url.pathname === '/api/v1/transactions/t4/split')).toBe(true)
     expect(await screen.findByText('División deshecha')).toBeInTheDocument()
@@ -1249,7 +1249,7 @@ describe('Importar', () => {
     await waitFor(() => expect(screen.getByLabelText('Cuenta')).toHaveValue('a-joint'))
     await userEvent.upload(screen.getByLabelText('Extracto'), new File(['x'], 'r.csv'))
     await userEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
-    expect(await screen.findByText(/no cuadrará/)).toHaveTextContent(/-25,46\s€/)
+    expect(await screen.findByText(/no cuadrará/)).toHaveTextContent(/−25,46\s€/)
   })
 
   it('muestra el error de formato que devuelve la API', async () => {
@@ -1287,7 +1287,7 @@ describe('Sesión caducada', () => {
     })
     render(<App />)
     expect(await screen.findByText(/Mostrando 50 de 70 movimientos/)).toBeInTheDocument()
-    expect(screen.getByText(/Suma del filtro/)).toHaveTextContent('-700,00')
+    expect(screen.getByText(/Suma del filtro/)).toHaveTextContent('−700,00')
     await userEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     expect(await screen.findByText(/70 movimientos/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull()
@@ -1532,7 +1532,7 @@ describe('Gráficos (fase 3)', () => {
     const { container } = render(<App />)
     expect(await screen.findByText('(gastasteis más de lo que entró)')).toBeInTheDocument()
     expect(screen.getByText('60 % de todo lo que entró')).toBeInTheDocument()
-    expect(screen.getByText('Media 1792 €')).toBeInTheDocument()
+    expect(screen.getByText('Media 1.792 €')).toBeInTheDocument()
     expect(container.querySelectorAll('[data-stack]')).toHaveLength(12)
     expect(screen.getByRole('img', { name: /Ahorro mensual/ })).toBeInTheDocument()
   })
@@ -2064,7 +2064,7 @@ describe('Este mes honesto (OF-802)', () => {
     window.location.hash = '#mes'
     loggedIn({ 'GET /api/v1/insights/month': { body: PARTIAL } })
     render(<App />)
-    expect(await screen.findByText(/Al ritmo actual cerraríais el mes en torno a/)).toHaveTextContent('1400 €')
+    expect(await screen.findByText(/Al ritmo actual cerraríais el mes en torno a/)).toHaveTextContent('1.400 €')
     const list = screen.getByRole('list', { name: 'Cargos pendientes' })
     expect(within(list).getByText('Gimnasio')).toBeInTheDocument()
     expect(within(list).getByText(/día 25/)).toBeInTheDocument()
@@ -2121,14 +2121,7 @@ describe('Accesibilidad (OF-804)', () => {
     'GET /api/v1/me/patterns': { body: [] },
   })
 
-  /** Reglas de WCAG 2.1 A/AA. El contraste se comprueba aparte: jsdom no calcula estilos de CSS. */
-  async function violations(): Promise<string[]> {
-    const result = await axe.run(document.body, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-      rules: { 'color-contrast': { enabled: false } },
-    })
-    return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
-  }
+  const violations = () => axeViolations()
 
   const SCREENS: Array<[string, string, string]> = [
     ['mes', 'Este mes', 'heading'],
@@ -2484,7 +2477,7 @@ describe('Pagos programados', () => {
     const card = await screen.findByRole('region', { name: 'Hoy podéis gastar' })
     expect(card).toHaveTextContent('18,18 € al día')
     expect(card).toHaveTextContent('cuando llega Nómina (18 días)')
-    expect(card).toHaveTextContent('1227,26 € menos 900,00 € de pagos pendientes')
+    expect(card).toHaveTextContent('1.227,26 € menos 900,00 € de pagos pendientes')
     expect(within(card).getByRole('list', { name: 'Pagos que se descuentan' })).toHaveTextContent('Alquiler')
     expect(within(card).getByRole('list', { name: 'Sobres' })).toHaveTextContent('quedan 52,66 € en el sobre')
   })
@@ -2853,7 +2846,7 @@ describe('Conexión con el banco (OF-1401)', () => {
     })
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Banco' })
-    expect(card).toHaveTextContent('Diferencia con el saldo del banco: -12,50 €')
+    expect(card).toHaveTextContent('Diferencia con el saldo del banco: −12,50 €')
     await userEvent.click(within(card).getByRole('button', { name: 'Sincronizar ahora' }))
     expect(await screen.findByText('1 movimiento nuevo · 2 conciliados con lo que ya tenías')).toBeInTheDocument()
   })
@@ -2948,10 +2941,10 @@ describe('Patrimonio neto (OF-1501)', () => {
     loggedIn({ 'GET /api/v1/net-worth': { body: WORTH } })
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Patrimonio neto' })
-    expect(card).toHaveTextContent('1500,00 €')
-    expect(card).toHaveTextContent('2000,00 € de activos menos 500,00 € de deudas')
+    expect(card).toHaveTextContent('1.500,00 €')
+    expect(card).toHaveTextContent('2.000,00 € de activos menos 500,00 € de deudas')
     expect(card).toHaveTextContent('No entran las cuentas en USD')
-    expect(screen.getByRole('region', { name: 'Por tipo de cuenta' })).toHaveTextContent('Tarjetas · -500,00 €')
+    expect(screen.getByRole('region', { name: 'Por tipo de cuenta' })).toHaveTextContent('Tarjetas · −500,00 €')
     expect(screen.getByRole('region', { name: 'Cuentas del patrimonio' })).toHaveTextContent('Viajes USD')
     expect(screen.getByRole('region', { name: 'Cuentas del patrimonio' })).toHaveTextContent('sin tipo de cambio, no entra')
     expect(screen.getByRole('img', { name: 'Patrimonio neto a fin de cada mes' })).toBeInTheDocument()
@@ -2969,7 +2962,7 @@ describe('Patrimonio neto (OF-1501)', () => {
     render(<App />)
     await screen.findByRole('region', { name: 'Patrimonio neto' })
     expect(screen.queryByRole('img', { name: 'Patrimonio neto a fin de cada mes' })).toBeNull()
-    expect(screen.getByRole('table', { name: 'Patrimonio a fin de cada mes' })).toHaveTextContent('-200,00 €')
+    expect(screen.getByRole('table', { name: 'Patrimonio a fin de cada mes' })).toHaveTextContent('−200,00 €')
   })
 
   it('si no se puede cargar lo dice y deja reintentar', async () => {
@@ -3010,7 +3003,7 @@ describe('Flujo de caja (OF-1502)', () => {
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(4)
     expect(rows[1]).toHaveTextContent('noviembre de 2026 (en curso)')
-    expect(rows[1]).toHaveTextContent('-50,00 €')
+    expect(rows[1]).toHaveTextContent('−50,00 €')
     expect(within(card).getByRole('img', { name: 'Saldo líquido a fin de cada mes' })).toBeInTheDocument()
   })
 

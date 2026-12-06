@@ -11,7 +11,7 @@ import { AllowanceCard } from './AllowanceCard'
 import { Delta, MonthPicker, NoData, ViewPicker } from './common'
 import { sharePercent, useCategoryMeta } from './meta'
 import { Icon } from '../../components/icons/Icon'
-import { CategoryIcon } from '../../components/category/CategoryIcon'
+import { CategoryTile } from '../../components/category/CategoryTile'
 
 const abs = (x: bigint) => (x < 0n ? -x : x)
 
@@ -137,7 +137,7 @@ export function MonthPage() {
           <div className="label">Donde más se va</div>
           <div className="value">{top && topMeta ? (
             <>
-              <CategoryIcon icon={topMeta.icon} tone={topMeta.tone} tile /> {formatMoneyRounded(top.amount)}
+              <CategoryTile icon={topMeta.icon} tone={topMeta.tone} /> {formatMoneyRounded(top.amount)}
             </>
           ) : (
             '—'
@@ -202,7 +202,7 @@ export function MonthPage() {
               return (
                 <li key={m.id ?? 'none'}>
                 <a className="cat" href={categoryHref(c.category_id)}>
-                  <span className="ic"><CategoryIcon icon={m.icon} tone={m.tone} tile /></span>
+                  <span className="ic"><CategoryTile icon={m.icon} tone={m.tone} /></span>
                   <span>
                     <span className="name">
                       <span>{m.name}</span>
@@ -286,7 +286,7 @@ export function MonthPage() {
               return (
                 <li key={m.id ?? 'none'}>
                 <a className="cat" href={categoryHref(c.category_id)}>
-                  <span className="ic"><CategoryIcon icon={m.icon} tone={m.tone} tile /></span>
+                  <span className="ic"><CategoryTile icon={m.icon} tone={m.tone} /></span>
                   <span>
                     <span className="name">
                       <span>{m.name}</span>
@@ -327,7 +327,7 @@ export function MonthPage() {
               const m = meta(b.category_id)
               return (
                 <li key={b.category_id} className={`budget budget-${b.status}`}>
-                  <span className="ic"><CategoryIcon icon={m.icon} tone={m.tone} tile /></span>
+                  <span className="ic"><CategoryTile icon={m.icon} tone={m.tone} /></span>
                   <span>
                     <span className="name">
                       <span>{m.name}</span>

@@ -7,7 +7,7 @@ import { formatDate, formatMoney, formatMoneyRounded, monthLabel, shortMonth, to
 import { Delta, MonthPicker, NoData, ViewPicker } from './common'
 import { sharePercent } from './meta'
 import { useCategoryMeta } from './meta'
-import { CategoryIcon } from '../../components/category/CategoryIcon'
+import { CategoryTile } from '../../components/category/CategoryTile'
 
 function CategoryPanel({ categoryId, month }: { categoryId: string | null; month: string }) {
   const { me, view } = useHousehold()
@@ -33,7 +33,7 @@ function CategoryPanel({ categoryId, month }: { categoryId: string | null; month
     <div className="grid stack">
       <div className="card">
         <h2>
-          <CategoryIcon icon={m.icon} tone={m.tone} tile /> {m.name} · últimos 12 meses
+          <CategoryTile icon={m.icon} tone={m.tone} /> {m.name} · últimos 12 meses
         </h2>
         <BarChart
           label={`${m.name}: ${formatMoney(now.amount)} en ${monthLabel(month)}`}
@@ -165,7 +165,7 @@ export function SpendingPage() {
                   aria-pressed={active}
                   onClick={() => setFocusCategory(c.category_id)}
                 >
-                  <span className="ic"><CategoryIcon icon={m.icon} tone={m.tone} tile /></span>
+                  <span className="ic"><CategoryTile icon={m.icon} tone={m.tone} /></span>
                   <span>
                     <span className="name">
                       <span>{m.name}</span>

@@ -9,6 +9,8 @@ function formatter(currency: string, rounded = false): Intl.NumberFormat {
     f = new Intl.NumberFormat('es-ES', {
       style: 'currency',
       currency,
+      // es-ES no separa los miles en cifras de cuatro dígitos («1133 €»); el diseño pide «1.133 €».
+      useGrouping: 'always',
       ...(rounded ? { maximumFractionDigits: 0, minimumFractionDigits: 0 } : {}),
     })
     formatters.set(key, f)
@@ -16,14 +18,24 @@ function formatter(currency: string, rounded = false): Intl.NumberFormat {
   return f
 }
 
-/** Importe redondeado a euros, para titulares y gráficos. */
-export function formatMoneyRounded(money: Money): string {
-  return formatter(money.currency, true).format(money.amount as Intl.StringNumericLiteral)
+/** Signo menos tipográfico (U+2212): mide lo mismo que «+» y no se confunde con un guion. */
+export const MINUS = '\u2212'
+
+function typographic(text: string): string {
+  return text.replace('-', MINUS)
 }
 
-/** Formatea el decimal exacto que envía la API sin pasar por float. */
+/** Importe redondeado a euros, para titulares y gráficos: «1.133 €». */
+export function formatMoneyRounded(money: Money): string {
+  return typographic(formatter(money.currency, true).format(money.amount as Intl.StringNumericLiteral))
+}
+
+/**
+ * Formatea el decimal exacto que envía la API sin pasar por float, en es-ES con separador de miles
+ * y dos decimales: «1.133,00 €», «−18,50 €». Con `signed`, los positivos llevan «+».
+ */
 export function formatMoney(money: Money, { signed = false } = {}): string {
-  const text = formatter(money.currency).format(money.amount as Intl.StringNumericLiteral)
+  const text = typographic(formatter(money.currency).format(money.amount as Intl.StringNumericLiteral))
   return signed && !money.amount.startsWith('-') && toCents(money.amount) !== 0n ? `+${text}` : text
 }
 

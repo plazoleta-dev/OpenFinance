@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { ApiError, api, type Category } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
-import { CategoryIcon } from '../../components/category/CategoryIcon'
+import { CategoryTile } from '../../components/category/CategoryTile'
 import type { CatalogIcon } from '../../components/category/catalog'
 import { IconSelect, PaletteSelect } from '../../components/category/pickers'
 
@@ -22,7 +22,7 @@ function CategoryRow({ c }: { c: Category }) {
     <tr role="row" className={c.hidden ? 'dim' : ''}>
       <td role="cell">
         <span className="cat-pick">
-          <CategoryIcon icon={c.icon} tone={c.color} tile />
+          <CategoryTile icon={c.icon} tone={c.color} />
           <IconSelect label={`Icono de ${c.name}`} value={c.icon} onChange={(icon) => void save({ icon })} />
         </span>
       </td>

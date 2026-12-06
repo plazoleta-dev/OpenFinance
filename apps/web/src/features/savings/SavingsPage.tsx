@@ -19,6 +19,7 @@ import { notifyUndoable } from '../../lib/undo'
 import { useLoad } from '../../lib/useLoad'
 import { useCategoryMeta } from '../insights/meta'
 import { CategoryIcon } from '../../components/category/CategoryIcon'
+import { CategoryTile } from '../../components/category/CategoryTile'
 import type { CatalogIcon } from '../../components/category/catalog'
 import { IconSelect } from '../../components/category/pickers'
 
@@ -163,7 +164,7 @@ function GoalCard({ goal, onChanged }: { goal: Goal; onChanged: () => void }) {
       <Ring percent={goal.progress} label={goal.name} />
       <div>
         <h2>
-          <CategoryIcon icon={goal.icon} tone="teal" tile /> {goal.name}
+          <CategoryTile icon={goal.icon} tone="teal" /> {goal.name}
         </h2>
         <div>
           <strong>{formatMoneyRounded(goal.saved)}</strong> <span className="muted">de {formatMoneyRounded(goal.target)}</span>
@@ -383,7 +384,7 @@ function Simulator({ overview }: { overview: SavingsOverview }) {
         const pct = cutOf(id)
         return (
           <div className="sim-row" key={id}>
-            <CategoryIcon icon={m.icon} tone={m.tone} tile />
+            <CategoryTile icon={m.icon} tone={m.tone} />
             <span>
               {m.name}
               <span className="block small muted">media {formatMoneyRounded(r.average)}/mes</span>

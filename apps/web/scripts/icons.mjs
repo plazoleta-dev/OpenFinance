@@ -38,6 +38,15 @@ export const ICONS = {
   notes: 'notes',
   attach_file: 'attach_file',
   description: 'description',
+  // Componentes base (OF-1804)
+  add: 'add',
+  chevron_left: 'chevron_left',
+  chevron_right: 'chevron_right',
+  expand_more: 'keyboard_arrow_down', // «expand_more» en Google Fonts
+  more_horiz: 'more_horiz',
+  close: 'close',
+  inbox: 'inbox',
+  error: 'error',
   // Catálogo cerrado de la API (IconName en openfinance/domain/shared/appearance.py, OF-1803).
   // Un test comprueba que cada icono del contrato OpenAPI está aquí.
   home: 'home',

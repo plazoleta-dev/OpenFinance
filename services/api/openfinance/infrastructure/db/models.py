@@ -49,6 +49,11 @@ class HouseholdRow(Base):
 
 
 class MembershipRow(Base):
+    """Pertenencia de una persona a un hogar.
+
+    Quitar a alguien no borra la fila: se marca `removed_at`, porque el registro de cambios,
+    sus movimientos y lo que anotó la siguen referenciando (ADR-0017, ADR-0026)."""
+
     __tablename__ = "memberships"
     __table_args__ = (CheckConstraint("role IN ('owner', 'editor', 'viewer')", name="role_valid"),)
 
@@ -56,6 +61,7 @@ class MembershipRow(Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True, index=True)
     role: Mapped[str] = mapped_column(String(10), default="owner", server_default="owner")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class InvitationRow(Base):

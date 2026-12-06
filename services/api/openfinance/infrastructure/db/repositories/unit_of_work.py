@@ -7,6 +7,10 @@ from sqlalchemy.orm import Session
 
 from openfinance.application.errors import ConflictError
 from openfinance.infrastructure.db.repositories.alerts import SqlAlertRepository
+from openfinance.infrastructure.db.repositories.assistant import (
+    SqlAgentRunRepository,
+    SqlProposalRepository,
+)
 from openfinance.infrastructure.db.repositories.attachments import SqlAttachmentRepository
 from openfinance.infrastructure.db.repositories.automation import SqlAutomationRepository
 from openfinance.infrastructure.db.repositories.bank import SqlBankRepository
@@ -62,6 +66,8 @@ class SqlUnitOfWork:
         self.sessions = SqlSessionRepository(session)
         self.tokens = SqlApiTokenRepository(session)
         self.tool_calls = SqlToolCallRepository(session)
+        self.proposals = SqlProposalRepository(session)
+        self.runs = SqlAgentRunRepository(session)
         self.imports = SqlImportBatchRepository(session)
         self.categories = SqlCategoryRepository(session)
         self.rules = SqlRuleRepository(session)
@@ -96,3 +102,6 @@ class SqlUnitOfWork:
             raise ConflictError(
                 "Los datos han cambiado mientras guardabas; vuelve a intentarlo"
             ) from exc
+
+    def rollback(self) -> None:
+        self.session.rollback()

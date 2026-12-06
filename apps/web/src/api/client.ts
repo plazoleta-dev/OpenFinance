@@ -44,6 +44,10 @@ export type ExchangeRate = Schemas['RateOut']
 export type ApiToken = Schemas['TokenOut']
 export type TokenInput = Schemas['TokenIn']
 export type Integrations = Schemas['IntegrationsOut']
+export type AssistantInfo = Schemas['AssistantInfoOut']
+export type AssistantRun = Schemas['RunOut']
+export type AssistantRunSummary = Schemas['RunSummaryOut']
+export type Proposal = Schemas['ProposalOut']
 export type MissingRate = Schemas['MissingRateOut']
 export type Attachment = Schemas['AttachmentOut']
 export type Reconciliation = Schemas['ReconciliationOut']
@@ -216,6 +220,25 @@ export const api = {
   revokeToken: (id: string) => request<void>('DELETE', `/api/v1/me/tokens/${encodeURIComponent(id)}`),
   /** Integraciones encendidas en la instalación, p. ej. el servidor MCP (OF-1703). */
   integrations: (signal?: AbortSignal) => request<Integrations>('GET', '/api/v1/integrations', { signal }),
+  // Asistente y propuestas (OF-1704)
+  assistant: (signal?: AbortSignal) => request<AssistantInfo>('GET', '/api/v1/assistant', { signal }),
+  runs: (signal?: AbortSignal) => request<AssistantRunSummary[]>('GET', '/api/v1/assistant/runs', { signal }),
+  run: (id: string, signal?: AbortSignal) =>
+    request<AssistantRun>('GET', `/api/v1/assistant/runs/${encodeURIComponent(id)}`, { signal }),
+  ask: (question: string, runId?: string) =>
+    request<AssistantRun>(
+      'POST',
+      runId ? `/api/v1/assistant/runs/${encodeURIComponent(runId)}/messages` : '/api/v1/assistant/runs',
+      { json: { question } },
+    ),
+  deleteRun: (id: string) => request<void>('DELETE', `/api/v1/assistant/runs/${encodeURIComponent(id)}`),
+  proposals: (signal?: AbortSignal) => request<Proposal[]>('GET', '/api/v1/assistant/proposals', { signal }),
+  decide: (p: Proposal, decision: 'approve' | 'reject') =>
+    request<Proposal>('POST', `/api/v1/assistant/proposals/${encodeURIComponent(p.id)}/${decision}`, {
+      json: { fingerprint: p.fingerprint },
+    }),
+  cancelProposal: (id: string) =>
+    request<Proposal>('POST', `/api/v1/assistant/proposals/${encodeURIComponent(id)}/cancel`),
   myPatterns: (signal?: AbortSignal) => request<MemberPattern[]>('GET', '/api/v1/me/patterns', { signal }),
   addPattern: (pattern: string, direction: MemberPattern['direction'] = 'inflow') =>
     request<MemberPattern>('POST', '/api/v1/me/patterns', { json: { pattern, direction } }),

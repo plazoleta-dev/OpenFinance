@@ -102,6 +102,11 @@ def test_every_write_route_refuses_a_viewer(app, as_raul, seed):
         ("POST", "/api/v1/reports/run"),
         ("POST", "/api/v1/me/tokens"),
         ("DELETE", "/api/v1/me/tokens/{token_id}"),
+        # el asistente: preguntar y retirar lo que pidió, nunca decidir (OF-1704)
+        ("POST", "/api/v1/assistant/runs"),
+        ("POST", "/api/v1/assistant/runs/{run_id}/messages"),
+        ("DELETE", "/api/v1/assistant/runs/{run_id}"),
+        ("POST", "/api/v1/assistant/proposals/{proposal_id}/cancel"),
         # no usan sesión de hogar
         ("POST", "/api/v1/auth/login"),
         ("POST", "/api/v1/auth/logout"),

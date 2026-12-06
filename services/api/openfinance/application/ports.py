@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from openfinance.domain.assistant import AgentRun, Message
 from openfinance.domain.attachments import Attachment
 from openfinance.domain.automation import AutomationRule
 from openfinance.domain.bank import (
@@ -36,6 +37,7 @@ from openfinance.domain.notifications import (
     PushSubscription,
     SendResult,
 )
+from openfinance.domain.proposals import ActionExecution, ActionProposal, Approval
 from openfinance.domain.rates import ExchangeRate
 from openfinance.domain.reconciliation import Reconciliation
 from openfinance.domain.reports import SavedReport
@@ -691,6 +693,56 @@ class ToolCallRepository(Protocol):
     def purge_before(self, cutoff: datetime) -> int: ...
 
 
+class ProposalRepository(Protocol):
+    """Propuestas, aprobaciones y ejecuciones (ADR-0005, OF-1704)."""
+
+    def add(self, proposal: ActionProposal) -> None: ...
+    def get(self, household_id: WorkspaceId, proposal_id: UUID) -> ActionProposal | None: ...
+    def for_household(
+        self, household_id: WorkspaceId, since: datetime, limit: int
+    ) -> list[ActionProposal]:
+        """Las creadas desde ``since``, de la más reciente a la más antigua."""
+        ...
+
+    def for_run(self, household_id: WorkspaceId, run_id: UUID) -> list[ActionProposal]: ...
+    def save(self, proposal: ActionProposal) -> None:
+        """Guarda el estado y la decisión; lo demás es inmutable."""
+        ...
+
+    def add_approval(self, approval: Approval) -> None: ...
+    def approvals(self, proposal_id: UUID) -> list[Approval]: ...
+    def add_execution(self, execution: ActionExecution) -> None:
+        """Una clave de idempotencia repetida es un conflicto (``ConflictError`` al confirmar)."""
+        ...
+
+    def execution(self, idempotency_key: str) -> ActionExecution | None: ...
+
+
+class AgentRunRepository(Protocol):
+    """Conversaciones con el asistente (OF-1704)."""
+
+    def add(self, run: AgentRun) -> None: ...
+    def get(self, household_id: WorkspaceId, user_id: UserId, run_id: UUID) -> AgentRun | None:
+        """Con sus mensajes. Solo si es de esa persona."""
+        ...
+
+    def for_user(self, household_id: WorkspaceId, user_id: UserId, limit: int) -> list[AgentRun]:
+        """Sin mensajes, de la más reciente a la más antigua."""
+        ...
+
+    def count_since(self, household_id: WorkspaceId, user_id: UserId, since: datetime) -> int: ...
+    def save(self, run: AgentRun) -> None:
+        """Estado, contadores y fecha. Los mensajes van con ``append``."""
+        ...
+
+    def append(self, run_id: UUID, start: int, messages: list[Message]) -> None:
+        """Añade mensajes a partir de la posición ``start``."""
+        ...
+
+    def delete(self, household_id: WorkspaceId, user_id: UserId, run_id: UUID) -> bool: ...
+    def purge_before(self, cutoff: datetime) -> int: ...
+
+
 class ChangeRepository(Protocol):
     def add(self, operation: Operation) -> None: ...
     def get(self, household_id: WorkspaceId, operation_id: UUID) -> Operation | None: ...
@@ -736,6 +788,10 @@ class UnitOfWork(Protocol):
     def tokens(self) -> ApiTokenRepository: ...
     @property
     def tool_calls(self) -> ToolCallRepository: ...
+    @property
+    def proposals(self) -> ProposalRepository: ...
+    @property
+    def runs(self) -> AgentRunRepository: ...
     @property
     def imports(self) -> ImportBatchRepository: ...
     @property
@@ -789,4 +845,8 @@ class UnitOfWork(Protocol):
 
     def commit(self) -> None:
         """Confirma la transacción. Un conflicto de integridad se traduce en ConflictError."""
+        ...
+
+    def rollback(self) -> None:
+        """Descarta lo que no se ha confirmado."""
         ...

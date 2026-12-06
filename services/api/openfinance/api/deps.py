@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session, sessionmaker
 
+from openfinance.application.assistant import LanguageModel
 from openfinance.application.identity import resolve_session
 from openfinance.application.tokens import resolve_token
 from openfinance.domain.tokens import TokenScope
@@ -16,6 +17,7 @@ from openfinance.infrastructure.db.repositories import SqlUnitOfWork
 from openfinance.infrastructure.db.session import get_session_factory
 from openfinance.infrastructure.enablebanking import EnableBankingAggregator
 from openfinance.infrastructure.importers import StatementParserRegistry
+from openfinance.infrastructure.llm import language_model
 from openfinance.infrastructure.security import Argon2PasswordHasher
 from openfinance.infrastructure.throttle import LoginThrottle
 from openfinance.infrastructure.time import utc_now
@@ -67,12 +69,18 @@ notificaciones) y ejecutar informes. Todo lo demás que escribe datos del hogar,
 También gestiona sus tokens (``/me/tokens``, ver ``_viewer_may_write``): un token suyo nunca
 puede más que su rol."""
 
-_VIEWER_MAY_WRITE_UNDER = "/api/v1/me/tokens"
+_VIEWER_MAY_WRITE_UNDER = ("/api/v1/me/tokens", "/api/v1/assistant")
+"""Una persona que solo lee también pregunta al asistente y retira lo que pidió; aprobar o
+rechazar propuestas, no (``_VIEWER_MAY_NOT_DECIDE``; la capa de aplicación también lo impide)."""
+
+_VIEWER_MAY_NOT_DECIDE = ("/approve", "/reject")
 
 
 def _viewer_may_write(method: str, path: str) -> bool:
-    return (method, path) in _VIEWER_MAY_WRITE or (
-        path == _VIEWER_MAY_WRITE_UNDER or path.startswith(_VIEWER_MAY_WRITE_UNDER + "/")
+    if path.endswith(_VIEWER_MAY_NOT_DECIDE):
+        return False
+    return (method, path) in _VIEWER_MAY_WRITE or any(
+        path == prefix or path.startswith(prefix + "/") for prefix in _VIEWER_MAY_WRITE_UNDER
     )
 
 
@@ -90,6 +98,7 @@ SESSION_ONLY: tuple[tuple[frozenset[str], str], ...] = (
     (_ANY, "/api/v1/export"),
     (_WRITES, "/api/v1/alerts/dismiss"),
     (_ANY, "/api/v1/notifications"),
+    (_ANY, "/api/v1/assistant"),
 )
 """Rutas que exigen sesión: un token no las usa con ningún alcance (ADR-0027). Tokens,
 contraseña y sesiones, personas e invitaciones, banco (el consentimiento pide a la persona
@@ -196,6 +205,15 @@ def get_parsers() -> StatementParserRegistry:
 AttachmentStoreDep = Annotated[FileAttachmentStore, Depends(get_attachment_store)]
 ReleaseSourceDep = Annotated[GithubLatestRelease | None, Depends(get_release_source)]
 ParsersDep = Annotated[StatementParserRegistry, Depends(get_parsers)]
+
+
+@lru_cache
+def get_language_model() -> LanguageModel | None:
+    """El modelo del asistente, o ``None`` si está apagado (ADR-0027, OF-1704)."""
+    return language_model(get_settings())
+
+
+LanguageModelDep = Annotated[LanguageModel | None, Depends(get_language_model)]
 
 
 @lru_cache

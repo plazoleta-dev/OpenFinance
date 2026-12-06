@@ -3583,3 +3583,90 @@ describe('Reparto de gastos (OF-1602)', () => {
     expect(within(card).queryByRole('button', { name: /Cerrar|Crear evento/ })).toBeNull()
   })
 })
+
+describe('Asistente (OF-1704)', () => {
+  const PROPOSAL = {
+    id: 'p-1',
+    kind: 'categorize',
+    summary: 'Clasificar 1 gasto como «Restaurantes»',
+    status: 'pending_approval',
+    fingerprint: 'f'.repeat(64),
+    created_at: '2026-10-15T10:00:00Z',
+    expires_at: '2026-10-16T10:00:00Z',
+    mine: true,
+    decided_by_me: false,
+    can_decide: true,
+    decided_at: null,
+    reason: null,
+    operation_id: null,
+  }
+  const RUN = {
+    id: 'r-1',
+    title: '¿Cuánto gastamos?',
+    status: 'ok',
+    created_at: '2026-10-15T10:00:00Z',
+    updated_at: '2026-10-15T10:00:00Z',
+    tool_calls: 1,
+    tokens: 300,
+    messages: [
+      { role: 'user', text: '¿Cuánto gastamos?', tools: [] },
+      { role: 'assistant', text: '', tools: ['insights.month'] },
+      { role: 'assistant', text: 'En octubre, 112,74 €.', tools: [] },
+    ],
+    proposals: [PROPOSAL],
+  }
+  const ON = { enabled: true, provider: 'anthropic', model: 'claude-opus-5-5', sends_data_out: true }
+
+  it('dice cómo encenderlo si está apagado', async () => {
+    window.location.hash = '#asistente'
+    loggedIn({ 'GET /api/v1/assistant': { body: { enabled: false, provider: null, model: null, sends_data_out: false } } })
+    render(<App />)
+    expect(await screen.findByText(/OPENFINANCE_LLM_PROVIDER/)).toBeInTheDocument()
+  })
+
+  it('pregunta, cita lo que consultó y aprueba una propuesta con su huella', async () => {
+    window.location.hash = '#asistente'
+    let proposals: object[] = []
+    const calls = loggedIn({
+      'GET /api/v1/assistant': { body: ON },
+      'GET /api/v1/assistant/runs': { body: [] },
+      'GET /api/v1/assistant/proposals': () => ({ body: proposals }),
+      'POST /api/v1/assistant/runs': () => {
+        proposals = [PROPOSAL]
+        return { status: 201, body: RUN }
+      },
+      'POST /api/v1/assistant/proposals/p-1/approve': () => {
+        proposals = [{ ...PROPOSAL, status: 'succeeded', can_decide: false, decided_by_me: true, operation_id: 'op-1' }]
+        return { body: proposals[0] }
+      },
+    })
+    render(<App />)
+    expect(await screen.findByText(/se envían a anthropic \(claude-opus-5-5\)/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Tu pregunta'), '¿Cuánto gastamos?')
+    await userEvent.click(screen.getByRole('button', { name: 'Preguntar' }))
+    const chat = await screen.findByRole('list', { name: 'Conversación' })
+    expect(within(chat).getByText('En octubre, 112,74 €.')).toBeInTheDocument()
+    expect(within(chat).getByText('Ha consultado: insights.month')).toBeInTheDocument()
+    const list = await screen.findByRole('list', { name: 'Propuestas' })
+    await userEvent.click(within(list).getByRole('button', { name: 'Aprobar' }))
+    expect(await screen.findByText(/Hecho\. Puedes deshacerlo/)).toBeInTheDocument()
+    const approve = calls.find((c) => c.url.pathname === '/api/v1/assistant/proposals/p-1/approve')
+    expect(JSON.parse(String(approve?.body))).toEqual({ fingerprint: 'f'.repeat(64) })
+    expect(await within(list).findByRole('button', { name: 'Deshacer' })).toBeInTheDocument()
+  })
+
+  it('quien solo lee ve las propuestas pero no puede decidirlas', async () => {
+    window.location.hash = '#asistente'
+    loggedIn({
+      'GET /api/v1/assistant': { body: { ...ON, provider: 'openai_compatible', model: 'qwen', sends_data_out: false } },
+      'GET /api/v1/assistant/runs': { body: [] },
+      'GET /api/v1/assistant/proposals': { body: [{ ...PROPOSAL, can_decide: false }] },
+    })
+    render(<App />)
+    expect(await screen.findByText(/nada sale de casa/)).toBeInTheDocument()
+    const list = await screen.findByRole('list', { name: 'Propuestas' })
+    expect(within(list).queryByRole('button', { name: 'Aprobar' })).toBeNull()
+    expect(within(list).getByRole('button', { name: 'Retirar' })).toBeInTheDocument()
+    expect(within(list).getByText(/otra persona del hogar/)).toBeInTheDocument()
+  })
+})

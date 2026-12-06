@@ -29,7 +29,11 @@ from openfinance.domain.imports.batch import ImportStatus
 from openfinance.domain.ledger import LedgerError, Transaction, TransactionKind
 from openfinance.domain.merchants import Merchant, MerchantId, join_keys, split_keys
 from openfinance.domain.rates import ExchangeRate
-from openfinance.domain.savings import contribution_from_definition
+from openfinance.domain.savings import (
+    budget_definition,
+    budget_from_definition,
+    contribution_from_definition,
+)
 from openfinance.domain.schedule import from_definition as from_schedule_definition
 from openfinance.domain.shared import Currency
 from openfinance.domain.shared.ids import AccountId, TransactionId, UserId
@@ -260,6 +264,8 @@ def _apply(
             done, rest = _apply_split(uow, actor, visible, entity_id, changes)
         elif entity is Entity.MERCHANT:
             done, rest = _apply_merchant(uow, actor, entity_id, changes)
+        elif entity is Entity.BUDGET:
+            done, rest = _apply_budget(uow, actor, entity_id, changes)
         else:
             done, rest = _apply_import(uow, actor, entity_id, changes)
         applied += done
@@ -594,6 +600,37 @@ def _apply_split(
             kept.append(c)
     if applied:
         uow.splits.set(actor.household_id, tid, decode_parts(state, t.amount.currency.code))
+    return applied, kept
+
+
+def _apply_budget(
+    uow: UnitOfWork, actor: Actor, entity_id: str, changes: list[Change]
+) -> tuple[int, list[Change]]:
+    """El presupuesto de una categoría (OF-1704): ``definition`` es su texto o ``None``."""
+    category_id = CategoryId(UUID(entity_id))
+    if uow.categories.get(actor.household_id, category_id) is None:
+        return 0, changes
+    applied, kept = 0, []
+    for c in changes:
+        current = next(
+            (
+                b
+                for b in uow.budgets.for_household(actor.household_id)
+                if b.category_id == category_id
+            ),
+            None,
+        )
+        state = budget_definition(current) if current else None
+        if c.field != "definition" or state != c.before:
+            kept.append(c)
+            continue
+        if c.after is None:
+            uow.budgets.delete(actor.household_id, category_id)
+        else:
+            uow.budgets.upsert(
+                budget_from_definition(actor.household_id, category_id, str(c.after))
+            )
+        applied += 1
     return applied, kept
 
 

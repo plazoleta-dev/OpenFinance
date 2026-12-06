@@ -123,6 +123,13 @@ class Registry:
             raise ValueError(f"Herramienta repetida: {tool.name}")
         self._tools[tool.name] = tool
 
+    def extended(self, *tools: Tool[Any, Any]) -> Registry:
+        """Un registro nuevo con estas herramientas y las de este."""
+        registry = Registry()
+        for tool in [*self._tools.values(), *tools]:
+            registry.add(tool)
+        return registry
+
     def get(self, name: str) -> Tool[Any, Any] | None:
         return self._tools.get(name)
 

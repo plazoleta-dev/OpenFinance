@@ -3,6 +3,7 @@ import { ApiError, api, setUnauthorizedHandler, type Me } from '../api/client'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { Toast } from '../components/Toast'
 import { useToast } from '../components/useToast'
+import { AssistantPage } from '../features/assistant/AssistantPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { CategoriesPage } from '../features/categories/CategoriesPage'
 import { ChangesPage } from '../features/changes/ChangesPage'
@@ -71,6 +72,8 @@ function Page({ route }: { route: RouteId }) {
       return <SchedulePage />
     case 'cambios':
       return <ChangesPage />
+    case 'asistente':
+      return <AssistantPage />
   }
 }
 
@@ -170,6 +173,14 @@ function Shell({ route, onLogout }: { route: RouteId; onLogout: () => void }) {
             ))}
           </div>
           <ExportMenu />
+          <a
+            className={`btn small ${route === 'asistente' ? 'active' : ''}`}
+            href="#asistente"
+            aria-label="Asistente"
+            title="Asistente"
+          >
+            ✨
+          </a>
           <a className={`btn small ${route === 'ajustes' ? 'active' : ''}`} href="#ajustes" aria-label="Ajustes" title="Ajustes">
             ⚙️
           </a>

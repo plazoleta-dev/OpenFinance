@@ -7,16 +7,17 @@ import { type Page, expect, test } from '@playwright/test'
  * con gráficos que caben y se leen. Ver ADR-0014 para los gráficos.
  */
 
+/** Secciones del menú (OF-1805): `label` es el enlace; `title`, el título de la pantalla. */
 const TABS = [
-  { id: 'mes', title: 'Este mes' },
-  { id: 'gastos', title: '¿En qué gastamos?' },
-  { id: 'evolucion', title: 'Evolución' },
-  { id: 'ahorrar', title: 'Ahorrar' },
-  { id: 'movimientos', title: 'Movimientos' },
-  { id: 'importar', title: 'Importar extracto' },
+  { id: 'resumen', label: 'Resumen', title: 'Resumen' },
+  { id: 'movimientos', label: 'Movimientos', title: 'Movimientos' },
+  { id: 'analisis', label: 'Análisis', title: '¿En qué gastamos?' },
+  { id: 'objetivos', label: 'Objetivos y ahorro', title: 'Objetivos y ahorro' },
+  { id: 'importar', label: 'Importar extracto', title: 'Importar extracto' },
 ] as const
 
 const HIDDEN = [
+  { id: 'evolucion', title: 'Evolución' },
   { id: 'categorias', title: 'Categorías' },
   { id: 'presupuestos', title: 'Presupuestos' },
 ] as const
@@ -126,7 +127,7 @@ async function expectTouchTargets(page: Page) {
     ({ min }) =>
       Array.from(
         document.querySelectorAll(
-          '.nav a, .top .btn, .top summary, main .btn.primary, main .month-picker button, form .field',
+          '.bottom-nav a, .mobile-top .icon-btn, main .btn.primary, main .month-stepper button, form .field',
         ),
       )
         .map((el) => ({ el, r: el.getBoundingClientRect() }))
@@ -137,13 +138,24 @@ async function expectTouchTargets(page: Page) {
   expect(small, `objetivos táctiles de al menos ${MIN_TOUCH} px`).toEqual([])
 }
 
+/**
+ * El enlace de una sección: en el escritorio, en la barra lateral; en el móvil, las cuatro
+ * principales en la barra inferior e «Importar extracto» en el cajón del menú (OF-1805).
+ */
+async function sectionLink(page: Page, tab: (typeof TABS)[number]) {
+  if (!isMobile(test.info().project.name)) return page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: tab.label })
+  if (tab.id !== 'importar') return page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: tab.label })
+  await page.getByRole('button', { name: 'Abrir menú' }).click()
+  return page.getByRole('dialog', { name: 'Menú' }).getByRole('link', { name: tab.label })
+}
+
 async function expectTabsReachable(page: Page) {
+  if (!isMobile(test.info().project.name)) return
   const nav = page.getByRole('navigation', { name: 'Secciones' })
-  for (const tab of TABS) {
-    const link = nav.getByRole('link', { name: tab.title === 'Importar extracto' ? 'Importar' : tab.title })
-    await link.scrollIntoViewIfNeeded()
-    await expect(link).toBeInViewport()
+  for (const tab of TABS.filter((t) => t.id !== 'importar')) {
+    await expect(nav.getByRole('link', { name: tab.label })).toBeInViewport()
   }
+  await expect(page.getByRole('button', { name: 'Abrir menú' })).toBeInViewport()
 }
 
 async function checkScreen(page: Page, name: string) {
@@ -156,14 +168,17 @@ async function checkScreen(page: Page, name: string) {
 test.describe('pantallas', () => {
   for (const tab of TABS) {
     test(`${tab.title} cabe y se lee`, async ({ page }) => {
-      await page.goto('/#mes')
-      await settle(page, 'Este mes')
+      await page.goto('/#resumen')
+      await settle(page, 'Resumen')
       await expectTabsReachable(page)
-      const nav = page.getByRole('navigation', { name: 'Secciones' })
-      const link = nav.getByRole('link', { name: tab.id === 'importar' ? 'Importar' : tab.title })
+      const link = await sectionLink(page, tab)
       await link.scrollIntoViewIfNeeded()
       await link.click()
-      await expect(link).toHaveAttribute('aria-current', 'page')
+      await expect(page).toHaveURL(new RegExp(`#${tab.id}`))
+      // «Importar extracto» vive en el cajón en el móvil: no se vuelve a abrir para mirarlo.
+      if (tab.id !== 'importar' || !isMobile(test.info().project.name)) {
+        await expect(await sectionLink(page, tab)).toHaveAttribute('aria-current', 'page')
+      }
       await settle(page, tab.title)
       await checkScreen(page, tab.id)
     })
@@ -227,9 +242,10 @@ test('importar un extracto en tres pasos', async ({ page }, info) => {
 })
 
 test('la exportación se descarga', async ({ page }) => {
-  await page.goto('/#mes')
-  await settle(page, 'Este mes')
-  await page.getByText('Exportar', { exact: true }).click()
+  await page.goto('/#resumen')
+  await settle(page, 'Resumen')
+  if (isMobile(test.info().project.name)) await page.getByRole('button', { name: 'Abrir menú' }).click()
+  await page.getByText('Exportar datos', { exact: true }).click()
   const json = page.getByRole('link', { name: 'JSON' })
   await expect(json).toBeInViewport()
   await expectNoHorizontalScroll(page)

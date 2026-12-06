@@ -531,7 +531,7 @@ export function SavingsPage() {
 
   return (
     <section>
-      <h1>Ahorrar</h1>
+      <h1>Objetivos y ahorro</h1>
       <p className="lead">
         {o.average_saved ? (
           <>

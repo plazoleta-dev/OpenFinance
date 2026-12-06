@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { ApiError, api, type Account, type TagCount, type Transaction, type TransactionPage } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 import { useHashParam } from '../../app/router'
@@ -70,10 +70,23 @@ export function TransactionsPage() {
   const [result, setResult] = useState<Result | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
 
+  // Lo último que este cuadro escribió en la URL: si `q` cambia desde fuera (la búsqueda de la
+  // barra lateral, OF-1805), el cuadro lo recoge; si es su propio eco, no pisa lo que se escribe.
+  const sentQ = useRef(qParam ?? '')
   useEffect(() => {
-    const t = setTimeout(() => setQParam(q.trim() || null), 250)
+    const t = setTimeout(() => {
+      sentQ.current = q.trim()
+      setQParam(q.trim() || null)
+    }, 250)
     return () => clearTimeout(t)
   }, [q, setQParam])
+  useEffect(() => {
+    const external = qParam ?? ''
+    if (external !== sentQ.current) {
+      sentQ.current = external
+      setQ(external)
+    }
+  }, [qParam])
 
   useEffect(() => {
     const controller = new AbortController()

@@ -1,42 +1,20 @@
 import type { Money } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
-import { currentMonth, monthLabel, percentChange, shiftMonth } from '../../lib/format'
+import { currentMonth, percentChange } from '../../lib/format'
+import { MonthStepper } from '../../components/MonthStepper'
+import { ScopeSwitch } from '../../components/ScopeSwitch'
 import { Icon } from '../../components/icons/Icon'
 
+/** El mes compartido de la cabecera (OF-1805); `disabled` cuando la pantalla mira todos los meses. */
 export function MonthPicker({ disabled = false }: { disabled?: boolean }) {
   const { month, setMonth } = useHousehold()
-  const isCurrent = month >= currentMonth()
-  return (
-    <div className="month-picker" role="group" aria-label="Mes">
-      <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} disabled={disabled} aria-label="Mes anterior">
-        ‹
-      </button>
-      <strong aria-live="polite">{disabled ? 'Todos los meses' : monthLabel(month)}</strong>
-      <button
-        type="button"
-        onClick={() => setMonth(shiftMonth(month, 1))}
-        disabled={disabled || isCurrent}
-        aria-label="Mes siguiente"
-      >
-        ›
-      </button>
-    </div>
-  )
+  return <MonthStepper month={month} onChange={setMonth} max={currentMonth()} disabled={disabled} allLabel={disabled ? 'Todos los meses' : undefined} />
 }
 
-/** «Hogar» o «Mío»: lo tuyo solo lo ves tú (ADR-0013). */
+/** «Hogar» o «Solo mío» en la cabecera: lo tuyo solo lo ves tú (ADR-0013). */
 export function ViewPicker() {
   const { view, setView } = useHousehold()
-  return (
-    <div className="view-picker" role="group" aria-label="Qué cuentas">
-      <button type="button" aria-pressed={view === 'household'} onClick={() => setView('household')}>
-        Hogar
-      </button>
-      <button type="button" aria-pressed={view === 'mine'} onClick={() => setView('mine')}>
-        Mío
-      </button>
-    </div>
-  )
+  return <ScopeSwitch value={view} onChange={setView} />
 }
 
 /** Variación frente a una referencia; `lowerIsBetter` para gastos. */

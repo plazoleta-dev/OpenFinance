@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon, type IconName } from './icons/Icon'
 
 export type MenuItem = {
@@ -15,8 +15,23 @@ export type MenuItem = {
  * tarjeta. Patrón de botón de menú de ARIA: abre con clic, Intro, Espacio o flecha abajo; las
  * flechas, Inicio y Fin recorren; Escape cierra y devuelve el foco al botón; Tab o un clic fuera
  * cierran.
+ *
+ * Con `trigger` el botón muestra ese contenido (su nombre accesible es el texto visible) en lugar
+ * del icono, como el bloque del hogar de la barra lateral (OF-1805).
  */
-export function Menu({ label, items, icon = 'more_horiz' }: { label: string; items: ReadonlyArray<MenuItem>; icon?: IconName }) {
+export function Menu({
+  label,
+  items,
+  icon = 'more_horiz',
+  trigger,
+  triggerClassName,
+}: {
+  label: string
+  items: ReadonlyArray<MenuItem>
+  icon?: IconName
+  trigger?: ReactNode
+  triggerClassName?: string
+}) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
@@ -74,16 +89,15 @@ export function Menu({ label, items, icon = 'more_horiz' }: { label: string; ite
       <button
         ref={button}
         type="button"
-        className="icon-btn"
-        aria-label={label}
-        title={label}
+        className={trigger ? triggerClassName : 'icon-btn'}
+        {...(trigger ? {} : { 'aria-label': label, title: label })}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => (open ? setOpen(false) : openAt('first'))}
         onKeyDown={onButtonKey}
       >
-        <Icon name={icon} />
+        {trigger ?? <Icon name={icon} />}
       </button>
       {open && (
         <div className="menu-list" role="menu" id={id} aria-label={label}>

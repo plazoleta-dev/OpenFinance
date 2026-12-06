@@ -47,6 +47,18 @@ export const ICONS = {
   close: 'close',
   inbox: 'inbox',
   error: 'error',
+  // Armazón: barra lateral, cajón y búsqueda (OF-1805)
+  account_balance_wallet: 'account_balance_wallet',
+  unfold_more: 'unfold_more',
+  query_stats: 'query_stats',
+  request_quote: 'request_quote',
+  download: 'download',
+  logout: 'logout',
+  menu: 'menu',
+  search: 'search',
+  credit_card: 'credit_card',
+  group: 'group',
+  call_split: 'call_split',
   // Catálogo cerrado de la API (IconName en openfinance/domain/shared/appearance.py, OF-1803).
   // Un test comprueba que cada icono del contrato OpenAPI está aquí.
   home: 'home',

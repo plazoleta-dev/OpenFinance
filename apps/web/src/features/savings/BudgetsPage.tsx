@@ -158,7 +158,7 @@ export function BudgetsPage() {
       <h1>Presupuestos</h1>
       <p className="lead">
         Un importe mensual por categoría. Os avisamos al llegar al 85 % y al pasaros. Como punto de partida podéis usar vuestra
-        media de los últimos meses. <a href="#mes">Volver a Este mes</a>
+        media de los últimos meses. <a href="#resumen">Volver a Resumen</a>
       </p>
       <p className="small muted">
         <strong>Límite</strong>: un tope por mes; lo que no gastáis se pierde. <strong>Sobre</strong>: lo que sobra (o falta) pasa al mes

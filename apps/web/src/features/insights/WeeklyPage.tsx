@@ -65,7 +65,7 @@ export function WeeklyPage() {
 
       {data.open_alerts > 0 && (
         <p>
-          Tienes {data.open_alerts === 1 ? '1 aviso abierto' : `${data.open_alerts} avisos abiertos`}. <a href="#mes">Verlos en Este mes</a>
+          Tienes {data.open_alerts === 1 ? '1 aviso abierto' : `${data.open_alerts} avisos abiertos`}. <a href="#resumen">Verlos en Resumen</a>
         </p>
       )}
     </div>

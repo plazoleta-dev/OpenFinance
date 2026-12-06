@@ -7,7 +7,7 @@ const WHERE: Record<Alert['kind'], { href: string; label: string }> = {
   low_balance: { href: '#pagos', label: 'Ver previsión' },
   budget_over: { href: '#presupuestos', label: 'Ver presupuestos' },
   duplicate: { href: '#movimientos', label: 'Ver movimientos' },
-  price_rise: { href: '#ahorrar', label: 'Ver cuotas' },
+  price_rise: { href: '#objetivos', label: 'Ver cuotas' },
   fee: { href: '#movimientos', label: 'Ver movimientos' },
   consent: { href: '#ajustes', label: 'Ir a Ajustes' },
 }

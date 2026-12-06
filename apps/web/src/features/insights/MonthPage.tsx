@@ -16,7 +16,7 @@ import { CategoryTile } from '../../components/category/CategoryTile'
 const abs = (x: bigint) => (x < 0n ? -x : x)
 
 /** El detalle de una categoría va en la URL (`cat=none` es «sin categoría»), no en un estado oculto. */
-const categoryHref = (id: string | null) => routeHref('gastos', { cat: id ?? 'none' })
+const categoryHref = (id: string | null) => routeHref('analisis', { cat: id ?? 'none' })
 
 export function MonthPage() {
   const { me, month, view, uncategorized } = useHousehold()
@@ -36,7 +36,7 @@ export function MonthPage() {
   if (overview.error) return <ErrorState message={overview.error} onRetry={overview.reload} />
   if (!overview.data) return <Loading />
   const o = overview.data
-  if (!o.has_data) return <NoData title="Este mes" />
+  if (!o.has_data) return <NoData title="Resumen" />
 
   const money = (amount: string) => ({ amount, currency: o.currency })
   const positive = o.categories.filter((c) => toCents(c.amount.amount) > 0n)
@@ -60,7 +60,7 @@ export function MonthPage() {
     <section>
       <div className="page-head">
         <div>
-          <h1>Este mes</h1>
+          <h1>Resumen</h1>
           <p className="lead">
             {mine ? 'Tus cuentas personales · solo las ves tú' : 'Cuenta conjunta y huchas'} · {monthLabel(month)}
             {o.is_partial && ` · mes en curso, hasta el día ${o.days_elapsed}`}
@@ -219,7 +219,7 @@ export function MonthPage() {
             })}
           </ul>
           <p>
-            <a href="#gastos">Ver todas las categorías →</a>
+            <a href="#analisis">Ver todas las categorías →</a>
           </p>
         </div>
         <div className="card">

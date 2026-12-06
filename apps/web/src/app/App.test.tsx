@@ -43,7 +43,7 @@ describe('Inicio de sesión', () => {
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave-larga-raul')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(await screen.findByText('Nuestra casa')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Nuestra casa/ })).toBeInTheDocument()
     const login = calls.find((c) => c.url.pathname === '/api/v1/auth/login')!
     expect(login.headers.get('X-Requested-With')).toBe('OpenFinance')
     expect(JSON.parse(String(login.body))).toEqual({ email: 'raul@example.org', password: 'clave-larga-raul' })
@@ -64,7 +64,7 @@ describe('Inicio de sesión', () => {
   it('sale de la sesión', async () => {
     const calls = loggedIn({ 'POST /api/v1/auth/logout': { status: 204 } })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Salir' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
     expect(calls.some((c) => c.url.pathname === '/api/v1/auth/logout')).toBe(true)
   })
@@ -1168,7 +1168,7 @@ describe('Búsqueda', () => {
     const calls = loggedIn()
     render(<App />)
     await screen.findByRole('table')
-    await userEvent.type(screen.getByRole('searchbox'), text)
+    await userEvent.type(within(screen.getByRole('main')).getByRole('searchbox'), text)
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
       expect(last.url.searchParams.get('q')).toBe(text)
@@ -1184,7 +1184,7 @@ describe('Error inesperado', () => {
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Algo ha fallado')
     expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
   })
 })
 
@@ -1302,7 +1302,7 @@ describe('Sesión caducada', () => {
     })
     render(<App />)
     await screen.findByRole('button', { name: 'Cargar más' })
-    await userEvent.type(screen.getByRole('searchbox'), 'luz')
+    await userEvent.type(within(screen.getByRole('main')).getByRole('searchbox'), 'luz')
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
       expect(last.url.searchParams.get('q')).toBe('luz')
@@ -1334,7 +1334,8 @@ describe('Categorías', () => {
   it('muestra el número de gastos sin categoría en la pestaña y en el aviso', async () => {
     loggedIn({ 'GET /api/v1/transactions/uncategorized-count': { body: { count: 3 } } })
     render(<App />)
-    expect(await screen.findByLabelText('3 sin categoría')).toBeInTheDocument()
+    const nav = await screen.findByRole('navigation', { name: 'Principal' })
+    expect(await within(nav).findByRole('link', { name: 'Movimientos 3 por revisar' })).toHaveAttribute('href', '#movimientos')
     expect(screen.getByText(/3 gastos sin categoría/)).toBeInTheDocument()
   })
 
@@ -1477,7 +1478,7 @@ describe('Gráficos (fase 3)', () => {
     window.location.hash = ''
     const calls = loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Este mes' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Resumen' })).toBeInTheDocument()
     expect(screen.getByText(/25 % más que el mes anterior/)).toBeInTheDocument()
     expect(screen.getByText('67 % de lo que entra')).toBeInTheDocument()
     expect(screen.getByText(/Raúl 1600 €|Raúl 1\.600 €/)).toBeInTheDocument()
@@ -1567,9 +1568,9 @@ describe('Gráficos (fase 3)', () => {
       },
     })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Este mes' })
-    expect(screen.getByRole('button', { name: 'Hogar' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: 'Mío' }))
+    await screen.findByRole('heading', { name: 'Resumen' })
+    expect(screen.getByRole('radio', { name: 'Hogar' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'Solo mío' }))
     expect(await screen.findByText('Has aportado a la conjunta')).toBeInTheDocument()
     expect(screen.getByText(/Tus cuentas personales · solo las ves tú/)).toBeInTheDocument()
     expect(screen.getByText(/No cuenta como gasto tuyo/)).toBeInTheDocument()
@@ -1587,7 +1588,7 @@ describe('Gráficos (fase 3)', () => {
     })
     render(<App />)
     await screen.findByRole('heading', { name: /Supermercado · últimos 12 meses/ })
-    await userEvent.click(screen.getByRole('button', { name: 'Mío' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Solo mío' }))
     await waitFor(() => {
       const detail = calls.filter((c) => c.url.pathname === '/api/v1/insights/category').at(-1)!
       expect(detail.url.searchParams.get('view')).toBe('mine')
@@ -2014,7 +2015,7 @@ describe('Estado en la URL y menú (OF-801)', () => {
     const first = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(first.url.searchParams.get('q')).toBe('luz')
     expect(first.url.searchParams.get('uncategorized')).toBe('true')
-    expect(screen.getByRole('searchbox')).toHaveValue('luz')
+    expect(within(screen.getByRole('main')).getByRole('searchbox')).toHaveValue('luz')
 
     await userEvent.click(screen.getByLabelText(/Solo sin categoría/))
     await waitFor(() => expect(window.location.hash).not.toContain('sin=1'))
@@ -2026,7 +2027,7 @@ describe('Estado en la URL y menú (OF-801)', () => {
     loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Mes anterior' }))
-    await waitFor(() => expect(window.location.hash).toBe('#mes?mes=2026-09'))
+    await waitFor(() => expect(window.location.hash).toBe('#resumen?mes=2026-09'))
     const nav = screen.getByRole('navigation', { name: 'Secciones' })
     expect(within(nav).getByRole('link', { name: /Movimientos/ })).toHaveAttribute('href', '#movimientos?mes=2026-09')
   })
@@ -2075,7 +2076,7 @@ describe('Este mes honesto (OF-802)', () => {
     window.location.hash = '#mes'
     loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Este mes' })
+    await screen.findByRole('heading', { name: 'Resumen' })
     expect(screen.queryByText(/Al ritmo actual/)).toBeNull()
     expect(screen.queryByRole('list', { name: 'Cargos pendientes' })).toBeNull()
   })
@@ -2124,10 +2125,10 @@ describe('Accesibilidad (OF-804)', () => {
   const violations = () => axeViolations()
 
   const SCREENS: Array<[string, string, string]> = [
-    ['mes', 'Este mes', 'heading'],
+    ['resumen', 'Resumen', 'heading'],
     ['gastos', '¿En qué gastamos?', 'heading'],
     ['evolucion', 'Evolución', 'heading'],
-    ['ahorrar', 'Ahorrar', 'heading'],
+    ['objetivos', 'Objetivos y ahorro', 'heading'],
     ['movimientos', 'Movimientos', 'heading'],
     ['importar', 'Importar extracto', 'heading'],
     ['categorias', 'Categorías', 'heading'],
@@ -2175,8 +2176,8 @@ describe('Accesibilidad (OF-804)', () => {
     render(<App />)
     await screen.findByRole('table')
     expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveAttribute('href', '#contenido')
-    const nav = screen.getByRole('navigation', { name: 'Secciones' })
-    await userEvent.click(within(nav).getByRole('link', { name: /Importar/ }))
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    await userEvent.click(within(nav).getByRole('link', { name: 'Importar extracto' }))
     await screen.findByRole('heading', { level: 1, name: 'Importar extracto' })
     expect(screen.getByRole('main')).toHaveFocus()
   })
@@ -2578,7 +2579,7 @@ describe('Pagos programados', () => {
       'GET /api/v1/allowance': { body: { ...ALLOWANCE, status: 'no_balance' } },
     })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Este mes' })
+    await screen.findByRole('heading', { name: 'Resumen' })
     expect(screen.queryByRole('region', { name: 'Hoy podéis gastar' })).toBeNull()
   })
 
@@ -3226,7 +3227,7 @@ describe('Personas del hogar (OF-1601)', () => {
     await userEvent.type(screen.getByLabelText(/^Contraseña/), 'contraseña-larga-1')
     await userEvent.type(screen.getByLabelText('Repite la contraseña'), 'contraseña-larga-1')
     await userEvent.click(screen.getByRole('button', { name: 'Unirme' }))
-    expect(await screen.findByText('Nuestra casa')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Nuestra casa/ })).toBeInTheDocument()
     const sent = calls.find((c) => c.url.pathname === '/api/v1/auth/invitations/accept')!
     expect(JSON.parse(String(sent.body))).toEqual({
       token: 'tok-abc_123',
@@ -3667,10 +3668,10 @@ describe('Asistente (OF-1704)', () => {
 describe('Sin emoji en pantalla (OF-1803)', () => {
   const EMOJI = /\p{Extended_Pictographic}|️/u
   const SCREENS: Array<[string, string | RegExp, Parameters<typeof mockApi>[0]]> = [
-    ['#mes', 'Este mes', { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/budgets': { body: BUDGETS } }],
+    ['#resumen', 'Resumen', { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/budgets': { body: BUDGETS } }],
     ['#gastos', '¿En qué gastamos?', { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/insights/category': { body: DETAIL } }],
     ['#evolucion', 'Evolución', { 'GET /api/v1/insights/trends': { body: TRENDS } }],
-    ['#ahorrar', 'Ahorrar', { 'GET /api/v1/categories': { body: CATS_WITH_SLUGS }, 'GET /api/v1/savings/overview': { body: SAVINGS } }],
+    ['#objetivos', 'Objetivos y ahorro', { 'GET /api/v1/categories': { body: CATS_WITH_SLUGS }, 'GET /api/v1/savings/overview': { body: SAVINGS } }],
     ['#movimientos', 'Movimientos', {}],
     ['#categorias', 'Categorías', {}],
   ]

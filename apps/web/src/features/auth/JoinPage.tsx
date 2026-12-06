@@ -21,7 +21,7 @@ export function JoinPage({ token, onJoined }: { token: string; onJoined: (me: Me
     setError(null)
     try {
       const me = await api.acceptInvitation(token, name, email, password)
-      window.location.hash = '#mes'
+      window.location.hash = '#resumen'
       onJoined(me)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se ha podido conectar con OpenFinance')

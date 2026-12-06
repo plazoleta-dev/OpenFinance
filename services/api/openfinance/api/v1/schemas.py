@@ -526,6 +526,12 @@ class PendingChargeOut(BaseModel):
     amount: MoneyOut
     expected_day: int = Field(description="Día del mes en que suele cobrarse")
     late: bool = Field(description="Ya tocaba cobrarla este mes y no ha llegado; no se suma")
+    previous_amount: MoneyOut | None = Field(
+        default=None, description="Cuota de antes si la última vez cambió de precio (OF-1806)"
+    )
+    changed_on: str | None = Field(
+        default=None, description="Mes (AAAA-MM) en que cambió de precio por última vez"
+    )
 
 
 class MonthOverviewOut(BaseModel):
@@ -562,6 +568,15 @@ class MonthOverviewOut(BaseModel):
     )
     pending_charges: list[PendingChargeOut] = Field(
         description="Cuotas habituales que este mes aún no han llegado (solo el mes en curso)"
+    )
+    fixed_charged: MoneyOut = Field(
+        description="Lo que ya han cobrado este mes las cuotas habituales (OF-1806)"
+    )
+    fixed_total: MoneyOut = Field(
+        description=(
+            "Cuotas habituales del mes: fixed_charged más las pendientes, también las que se "
+            "retrasan; en un mes cerrado, igual a fixed_charged"
+        )
     )
 
 

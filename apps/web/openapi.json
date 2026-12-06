@@ -4946,6 +4946,14 @@
             "title": "Days Elapsed",
             "type": "integer"
           },
+          "fixed_charged": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Lo que ya han cobrado este mes las cuotas habituales (OF-1806)"
+          },
+          "fixed_total": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Cuotas habituales del mes: fixed_charged más las pendientes, también las que se retrasan; en un mes cerrado, igual a fixed_charged"
+          },
           "forecast": {
             "anyOf": [
               {
@@ -5056,7 +5064,9 @@
           "daily",
           "previous_daily",
           "forecast",
-          "pending_charges"
+          "pending_charges",
+          "fixed_charged",
+          "fixed_total"
         ],
         "title": "MonthOverviewOut",
         "type": "object"
@@ -5497,6 +5507,18 @@
             ],
             "title": "Category Id"
           },
+          "changed_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mes (AAAA-MM) en que cambió de precio por última vez",
+            "title": "Changed On"
+          },
           "expected_day": {
             "description": "Día del mes en que suele cobrarse",
             "title": "Expected Day",
@@ -5510,6 +5532,17 @@
           "merchant": {
             "title": "Merchant",
             "type": "string"
+          },
+          "previous_amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cuota de antes si la última vez cambió de precio (OF-1806)"
           }
         },
         "required": [

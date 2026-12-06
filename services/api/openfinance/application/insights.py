@@ -32,8 +32,8 @@ from openfinance.domain.ledger import AccountKind, Summary, summarize
 from openfinance.domain.savings import (
     PendingCharge,
     detect_recurring,
+    fixed_charged,
     forecast_month_end,
-    is_fixed,
     pending_charges,
 )
 from openfinance.domain.shared import Currency, Money
@@ -146,6 +146,10 @@ class MonthOverview:
     """Gasto con el que cerraría el mes en curso (OF-802); ``None`` si hay pocos días."""
     pending: list[PendingCharge]
     """Cuotas habituales que este mes todavía no han llegado (solo el mes en curso)."""
+    fixed_charged: Money
+    """Lo que ya han cobrado este mes las cuotas habituales (OF-1806)."""
+    fixed_total: Money
+    """Cuotas habituales del mes: las cobradas más las pendientes, también las que se retrasan."""
 
 
 def month_overview(
@@ -197,14 +201,18 @@ def month_overview(
     )
     pending: list[PendingCharge] = []
     forecast: Money | None = None
+    # Las cuotas se reconocen como el último día del mes (o hoy, en el mes en curso): con los
+    # meses anteriores y aún activas entonces. Un mes que no ha empezado no tiene ninguna.
+    recurring = (
+        detect_recurring(
+            txns, cur, today if is_partial else date(month.year, month.month, month.days)
+        )
+        if month <= Month.of(today)
+        else []
+    )
+    fixed_paid = fixed_charged(recurring, now, cur)
     if is_partial:
-        recurring = detect_recurring(txns, cur, today)
         pending = pending_charges(recurring, now, today)
-        merchants = {r.merchant for r in recurring}
-        fixed_paid = Money.zero(cur)
-        for t in now:
-            if is_fixed(t, merchants):
-                fixed_paid = fixed_paid - t.amount
         forecast = forecast_month_end(
             summary.spent, fixed_paid, pending, days_elapsed, month.days, cur
         )
@@ -229,6 +237,8 @@ def month_overview(
         previous_daily=previous_daily,
         forecast=forecast,
         pending=pending,
+        fixed_charged=fixed_paid,
+        fixed_total=sum((p.amount for p in pending), fixed_paid),
     )
 
 

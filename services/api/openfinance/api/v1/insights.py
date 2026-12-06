@@ -98,9 +98,13 @@ def month_overview(
                 amount=MoneyOut.of(p.amount),
                 expected_day=p.expected_day,
                 late=p.late,
+                previous_amount=_money(p.previous),
+                changed_on=str(p.changed_in) if p.changed_in else None,
             )
             for p in o.pending
         ],
+        fixed_charged=MoneyOut.of(o.fixed_charged),
+        fixed_total=MoneyOut.of(o.fixed_total),
     )
 
 

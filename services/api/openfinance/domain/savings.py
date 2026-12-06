@@ -455,6 +455,10 @@ class PendingCharge:
     """Día del mes en que suele cobrarse (el del último cargo)."""
     late: bool
     """Ya debería haberse cobrado este mes y no ha llegado: se avisa, pero no se suma."""
+    previous: Money | None = None
+    """Cuota de antes si la última vez cambió de precio (OF-1806)."""
+    changed_in: Month | None = None
+    """Mes en que cambió de precio por última vez."""
 
 
 def is_fixed(t: Transaction, recurring_merchants: set[str]) -> bool:
@@ -464,6 +468,21 @@ def is_fixed(t: Transaction, recurring_merchants: set[str]) -> bool:
         and t.merchant is not None
         and t.merchant in recurring_merchants
     )
+
+
+def fixed_charged(
+    recurring: Iterable[RecurringCharge],
+    month_transactions: Iterable[Transaction],
+    currency: Currency,
+) -> Money:
+    """Lo que ya han cobrado este mes las cuotas habituales (OF-1806): sus cargos, con su
+    importe real, aunque haya cambiado."""
+    merchants = {r.merchant for r in recurring}
+    out = Money.zero(currency)
+    for t in month_transactions:
+        if is_fixed(t, merchants):
+            out = out - t.amount
+    return out
 
 
 def pending_charges(
@@ -481,8 +500,17 @@ def pending_charges(
         if r.merchant in paid:
             continue
         expected = min(r.last_date.day, current.days)
+        change = r.changes[-1] if r.changes else None
         out.append(
-            PendingCharge(r.merchant, r.category_id, r.amount, expected, late=expected < today.day)
+            PendingCharge(
+                r.merchant,
+                r.category_id,
+                r.amount,
+                expected,
+                late=expected < today.day,
+                previous=change.before if change else None,
+                changed_in=change.month if change else None,
+            )
         )
     out.sort(key=lambda p: (p.late, p.expected_day, p.merchant))
     return out

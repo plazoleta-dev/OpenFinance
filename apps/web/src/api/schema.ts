@@ -4139,6 +4139,10 @@ export interface components {
             daily: string[];
             /** Days Elapsed */
             days_elapsed: number;
+            /** @description Lo que ya han cobrado este mes las cuotas habituales (OF-1806) */
+            fixed_charged: components["schemas"]["MoneyOut"];
+            /** @description Cuotas habituales del mes: fixed_charged más las pendientes, también las que se retrasan; en un mes cerrado, igual a fixed_charged */
+            fixed_total: components["schemas"]["MoneyOut"];
             /** @description Gasto con el que cerraría el mes en curso; null si hay pocos días de datos */
             forecast: components["schemas"]["MoneyOut"] | null;
             /** Has Data */
@@ -4355,6 +4359,11 @@ export interface components {
             /** Category Id */
             category_id: string | null;
             /**
+             * Changed On
+             * @description Mes (AAAA-MM) en que cambió de precio por última vez
+             */
+            changed_on?: string | null;
+            /**
              * Expected Day
              * @description Día del mes en que suele cobrarse
              */
@@ -4366,6 +4375,8 @@ export interface components {
             late: boolean;
             /** Merchant */
             merchant: string;
+            /** @description Cuota de antes si la última vez cambió de precio (OF-1806) */
+            previous_amount?: components["schemas"]["MoneyOut"] | null;
         };
         /**
          * Phase

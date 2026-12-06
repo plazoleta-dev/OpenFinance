@@ -127,6 +127,78 @@ class TestForecast:
         assert refunds == Money.of("-20", eur_)
 
 
+class TestFixedChargesOfTheMonth:
+    """OF-1806: cuotas fijas del mes, cobradas y en total, y el cambio de precio de una cuota
+    pendiente, para la tarjeta «Cargos fijos pendientes» y «Próximos cargos» de Resumen."""
+
+    def test_paid_pending_and_late_charges(self, as_raul, fixed_charges) -> None:
+        o = as_raul.get("/api/v1/insights/month", params={"month": "2026-10"}).json()
+        # Netflix ya cobrada; el gimnasio pendiente y el seguro, que se retrasa, siguen en el total.
+        assert o["fixed_charged"] == eur("12.99")
+        assert o["fixed_total"] == eur("87.99")
+
+    def test_a_charge_paid_moves_from_pending_to_charged(
+        self, as_raul, fixed_charges, add, seed
+    ) -> None:
+        add(seed.joint, 10, 18, "Gimnasio", "-31.50")
+        o = as_raul.get("/api/v1/insights/month", params={"month": "2026-10"}).json()
+        # Lo cobrado es el cargo real; el total, lo cobrado más el seguro que falta.
+        assert o["fixed_charged"] == eur("44.49")
+        assert o["fixed_total"] == eur("89.49")
+
+    def test_a_closed_month_has_nothing_pending(self, as_raul, fixed_charges) -> None:
+        o = as_raul.get("/api/v1/insights/month", params={"month": "2026-09"}).json()
+        assert o["fixed_charged"] == eur("87.99")
+        assert o["fixed_total"] == eur("87.99")
+
+    def test_months_without_charges_are_zero(self, as_raul, fixed_charges) -> None:
+        for month in ("2026-11", "2025-01"):
+            o = as_raul.get("/api/v1/insights/month", params={"month": month}).json()
+            assert o["fixed_charged"] == eur("0.00")
+            assert o["fixed_total"] == eur("0.00")
+
+    def test_a_pending_charge_says_its_old_price(self, as_raul, add, seed) -> None:
+        for month in (6, 7, 8):
+            add(seed.joint, month, 25, "Gimnasio", "-30.00")
+        add(seed.joint, 9, 25, "Gimnasio", "-34.90")
+        o = as_raul.get("/api/v1/insights/month", params={"month": "2026-10"}).json()
+        gym = next(p for p in o["pending_charges"] if p["merchant"].lower() == "gimnasio")
+        assert gym["amount"] == eur("34.90")
+        assert gym["previous_amount"] == eur("30.00")
+        assert gym["changed_on"] == "2026-09"
+
+    def test_a_steady_charge_has_no_old_price(self, as_raul, fixed_charges) -> None:
+        o = as_raul.get("/api/v1/insights/month", params={"month": "2026-10"}).json()
+        for p in o["pending_charges"]:
+            assert p["previous_amount"] is None
+            assert p["changed_on"] is None
+
+    def test_my_view_does_not_count_the_partners_personal_charges(
+        self, as_raul, as_elena, add, seed
+    ) -> None:
+        for month in (6, 7, 8, 9, 10):
+            add(seed.raul_personal, month, 3, "Spotify", "-10.99")
+        for month in (6, 7, 8, 9):
+            add(seed.elena_personal, month, 25, "Yoga", "-40.00")
+        mine = as_raul.get(
+            "/api/v1/insights/month", params={"month": "2026-10", "view": "mine"}
+        ).json()
+        assert mine["fixed_charged"] == eur("10.99")
+        assert mine["fixed_total"] == eur("10.99")
+        theirs = as_elena.get(
+            "/api/v1/insights/month", params={"month": "2026-10", "view": "mine"}
+        ).json()
+        assert theirs["fixed_charged"] == eur("0.00")
+        assert theirs["fixed_total"] == eur("40.00")
+        # El hogar es la conjunta y las huchas: ninguna cuota personal entra.
+        shared = as_raul.get("/api/v1/insights/month", params={"month": "2026-10"}).json()
+        assert shared["fixed_total"] == eur("0.00")
+
+    def test_other_households_do_not_leak(self, as_ana, fixed_charges) -> None:
+        o = as_ana.get("/api/v1/insights/month", params={"month": "2026-10"}).json()
+        assert o["fixed_total"] == eur("0.00")
+
+
 class TestBudgetsWithFixedCharges:
     def test_a_fixed_charge_alone_does_not_say_near(self, as_raul, fixed_charges, seed) -> None:
         ocio = slug(as_raul, "suscripciones")

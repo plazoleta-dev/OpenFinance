@@ -1436,6 +1436,8 @@ const OVERVIEW = {
   previous_daily: Array.from({ length: 30 }, () => '800.00'),
   forecast: null,
   pending_charges: [],
+  fixed_charged: eur('120.00'),
+  fixed_total: eur('120.00'),
 }
 
 const DETAIL = {
@@ -1478,16 +1480,16 @@ describe('Gráficos (fase 3)', () => {
     window.location.hash = ''
     const calls = loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Resumen' })).toBeInTheDocument()
-    expect(screen.getByText(/25 % más que el mes anterior/)).toBeInTheDocument()
-    expect(screen.getByText('67 % de lo que entra')).toBeInTheDocument()
-    expect(screen.getByText(/Raúl 1600 €|Raúl 1\.600 €/)).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /Gasto de octubre de 2026 por categoría/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /^Resumen de / })).toBeInTheDocument()
+    const kpis = screen.getByRole('region', { name: 'Indicadores del mes' })
+    expect(kpis).toHaveTextContent(/25 % más\s*que en septiembre/)
+    expect(kpis).toHaveTextContent('67 % de lo que entró')
+    expect(kpis).toHaveTextContent('Raúl 1.600 €')
+    expect(kpis).toHaveTextContent('Cargos fijos120,00 €')
     expect(screen.getByRole('img', { name: /Gasto acumulado/ })).toBeInTheDocument()
-    // Restaurantes es lo que más cambia frente a la media: +200 €
-    expect(screen.getByText('Lo que más ha cambiado frente a vuestra media').nextElementSibling).toHaveTextContent(
-      /Restaurantes\+200/,
-    )
+    // La frase del ritmo explica lo que más cambia frente a la media: Restaurantes +200 €
+    expect(screen.getByText(/lo que más cambia es/)).toHaveTextContent('Restaurantes (+200 €)')
+    expect(screen.getByText(/lo que más cambia es/)).toHaveTextContent('Hay 100 € sin categoría')
     const req = calls.find((c) => c.url.pathname === '/api/v1/insights/month')!
     expect(req.url.searchParams.get('month')).toMatch(/^\d{4}-\d{2}$/)
   })
@@ -1553,11 +1555,16 @@ describe('Gráficos (fase 3)', () => {
     })
     render(<App />)
     expect(await screen.findByText(/mes en curso, hasta el día 10/)).toBeInTheDocument()
-    expect(screen.getByText(/100 % más que a estas alturas del mes anterior/)).toBeInTheDocument()
-    expect(screen.getByText(/\(meses completos\)/)).toBeInTheDocument()
+    const kpis = screen.getByRole('region', { name: 'Indicadores del mes' })
+    expect(kpis).toHaveTextContent(/100 % más\s*que a estas alturas de septiembre/)
+    expect(kpis).toHaveTextContent('meses completos')
+    expect(kpis).toHaveTextContent('provisional')
     // Los cambios por categoría se comparan con lo gastado hasta el mismo día (OF-608).
-    const changes = screen.getByRole('list', { name: 'Cambios frente a la media' })
-    expect(within(changes).getAllByText(/media hasta el día 10/)).toHaveLength(3)
+    expect(screen.getByText(/lo que más cambia es/)).toHaveTextContent('Frente a vuestra media hasta el día 10')
+    expect(screen.getByText(/lo que más cambia es/)).toHaveTextContent('A estas alturas de septiembre llevabais 500 €.')
+    expect(screen.getByRole('heading', { name: 'Categorías y presupuestos' }).closest('section')).toHaveTextContent(
+      'vuestra media hasta el día 10',
+    )
   })
 
   it('«Mío» enseña tu gasto y lo aportado a la conjunta aparte (OF-108)', async () => {
@@ -1568,14 +1575,17 @@ describe('Gráficos (fase 3)', () => {
       },
     })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Resumen' })
+    await screen.findByRole('heading', { level: 1, name: /^Resumen de / })
+    expect(screen.getByText('Ahorro del mes')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Hogar' })).toBeChecked()
     await userEvent.click(screen.getByRole('radio', { name: 'Solo mío' }))
     expect(await screen.findByText('Has aportado a la conjunta')).toBeInTheDocument()
     expect(screen.getByText(/Tus cuentas personales · solo las ves tú/)).toBeInTheDocument()
     expect(screen.getByText(/No cuenta como gasto tuyo/)).toBeInTheDocument()
-    expect(screen.queryByText('Habéis ahorrado')).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Presupuestos del mes' })).not.toBeInTheDocument()
+    // El ahorro y los presupuestos son del hogar: en «Solo mío» no salen.
+    expect(screen.queryByText('Ahorro del mes')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Categorías' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Presupuesto' })).toBeNull()
     const req = calls.filter((c) => c.url.pathname === '/api/v1/insights/month').at(-1)!
     expect(req.url.searchParams.get('view')).toBe('mine')
   })
@@ -1703,11 +1713,17 @@ describe('Ahorro (fase 4)', () => {
     })
     render(<App />)
     expect(await screen.findByText(/Presupuesto 900/)).toBeInTheDocument()
-    expect(screen.getByRole('meter', { name: 'Supermercado: 109 % del presupuesto' })).toBeInTheDocument()
-    expect(screen.getByText('600 € de 550 €').closest('li')).toHaveClass('budget-over')
-    expect(screen.getByText('300 € de 350 €').closest('li')).toHaveClass('budget-warning')
-    expect(screen.getByText(/86 % · cerca/)).toBeInTheDocument()
-    expect(screen.getByText(/109 % · pasado/)).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: 'Categorías y presupuestos' })
+    const sup = within(table).getByRole('row', { name: /Supermercado/ })
+    expect(within(sup).getByRole('progressbar', { name: 'Supermercado: presupuesto' })).toHaveAttribute(
+      'aria-valuetext',
+      '109 % del presupuesto, pasado',
+    )
+    expect(sup).toHaveTextContent('550 € · pasado')
+    expect(sup).toHaveTextContent(/−50,00 €/)
+    const rest = within(table).getByRole('row', { name: /Restaurantes/ })
+    expect(rest).toHaveTextContent('350 € · cerca')
+    expect(rest).toHaveTextContent('50,00 €')
   })
 
   it('sin presupuesto para todo el gasto no dibuja la línea del total', async () => {
@@ -1717,7 +1733,7 @@ describe('Ahorro (fase 4)', () => {
       'GET /api/v1/budgets': { body: BUDGETS },
     })
     render(<App />)
-    expect(await screen.findByText('600 € de 550 €')).toBeInTheDocument()
+    expect(await screen.findByText(/550 € · pasado/)).toBeInTheDocument()
     expect(screen.queryByText(/Presupuesto 900/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Editar presupuestos' })).toHaveAttribute('href', '#presupuestos')
   })
@@ -1758,8 +1774,9 @@ describe('Ahorro (fase 4)', () => {
       'GET /api/v1/insights/month': { body: OVERVIEW },
     })
     render(<App />)
-    expect(await screen.findByText('300 € de 310 €')).toBeInTheDocument()
-    expect(screen.getByText(/Sobre: arrastra un exceso de 40 € del mes anterior/)).toBeInTheDocument()
+    const row = await screen.findByRole('row', { name: /Restaurantes/ })
+    expect(row).toHaveTextContent('310 €')
+    expect(row).toHaveTextContent('Sobre: arrastra un exceso de 40 € del mes anterior')
   })
 
   it('Presupuestos muestra el arrastre de un sobre y cambia de tipo', async () => {
@@ -2055,9 +2072,12 @@ describe('Este mes honesto (OF-802)', () => {
     is_partial: true,
     days_elapsed: 20,
     forecast: eur('1400.00'),
+    fixed_charged: eur('120.00'),
+    fixed_total: eur('150.00'),
     pending_charges: [
-      { merchant: 'Gimnasio', category_id: null, amount: eur('30.00'), expected_day: 25, late: false },
-      { merchant: 'Seguro hogar', category_id: null, amount: eur('45.00'), expected_day: 10, late: true },
+      { merchant: 'Gimnasio', category_id: null, amount: eur('30.00'), expected_day: 25, late: false, previous_amount: null, changed_on: null },
+      { merchant: 'Seguro hogar', category_id: null, amount: eur('45.00'), expected_day: 10, late: true, previous_amount: null, changed_on: null },
+      { merchant: 'Netflix', category_id: null, amount: eur('17.99'), expected_day: 27, late: false, previous_amount: eur('13.99'), changed_on: '2026-09' },
     ],
   }
 
@@ -2065,20 +2085,59 @@ describe('Este mes honesto (OF-802)', () => {
     window.location.hash = '#mes'
     loggedIn({ 'GET /api/v1/insights/month': { body: PARTIAL } })
     render(<App />)
-    expect(await screen.findByText(/Al ritmo actual cerraríais el mes en torno a/)).toHaveTextContent('1.400 €')
+    expect(await screen.findByText(/Al ritmo actual cerraríais el mes en torno a/)).toHaveTextContent(
+      'en torno a 1.400 € (con las cuotas que faltan).',
+    )
     const list = screen.getByRole('list', { name: 'Cargos pendientes' })
-    expect(within(list).getByText('Gimnasio')).toBeInTheDocument()
-    expect(within(list).getByText(/día 25/)).toBeInTheDocument()
-    expect(within(list).getByText(/Seguro hogar/).closest('li')).toHaveTextContent('aún no ha llegado')
+    expect(within(list).getByText('Gimnasio').closest('li')).toHaveTextContent('Cuota habitual')
+    expect(within(list).getByLabelText('Día 25')).toBeInTheDocument()
+    expect(within(list).getByText(/Seguro hogar/).closest('li')).toHaveTextContent('Solía llegar el día 10 y aún no ha llegado')
+    expect(within(list).getByText('Netflix').closest('li')).toHaveTextContent('Subió de 13,99 € en sept.')
+    // Lo que falta por cobrar de las cuotas fijas: 150 € − 120 € ya cargados.
+    const kpis = screen.getByRole('region', { name: 'Indicadores del mes' })
+    expect(kpis).toHaveTextContent('Cargos fijos pendientes30,00 €')
+    expect(kpis).toHaveTextContent('3 cargos hasta el 27 de')
+    expect(kpis).toHaveTextContent('120,00 € de 150,00 € ya cargados')
   })
 
   it('un mes cerrado no hace previsión ni lista cargos', async () => {
     window.location.hash = '#mes'
     loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Resumen' })
+    await screen.findByRole('heading', { level: 1, name: /^Resumen de / })
     expect(screen.queryByText(/Al ritmo actual/)).toBeNull()
     expect(screen.queryByRole('list', { name: 'Cargos pendientes' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Próximos cargos' })).toBeNull()
+    expect(screen.getByText(/Octubre cerró en 1\.000 €; septiembre, en 800 €\./)).toBeInTheDocument()
+  })
+
+  it('sin presupuestos la tabla invita a ponerlos y no inventa columnas vacías de datos', async () => {
+    window.location.hash = '#resumen'
+    loggedIn({
+      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/budgets': { body: { ...BUDGETS, items: [], total_amount: null, total_spent: eur('0.00') } },
+    })
+    render(<App />)
+    expect(await screen.findByText(/Aún no tenéis presupuestos/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Poner presupuestos' })).toHaveAttribute('href', '#presupuestos')
+    const row = screen.getByRole('row', { name: /Supermercado/ })
+    expect(row).toHaveTextContent('600,00 €')
+    expect(within(row).queryByRole('progressbar')).toBeNull()
+    // Lo que no tiene categoría se manda a clasificar.
+    expect(within(screen.getByRole('row', { name: /Sin categoría/ })).getByRole('link', { name: 'Clasificar' })).toHaveAttribute(
+      'href',
+      '#movimientos?sin=1',
+    )
+  })
+
+  it('una categoría de la tabla lleva a su análisis', async () => {
+    window.location.hash = '#resumen'
+    loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
+    render(<App />)
+    const row = await screen.findByRole('row', { name: /Restaurantes/ })
+    expect(within(row).getByRole('link', { name: /Restaurantes/ }).getAttribute('href')).toMatch(/^#analisis\?.*cat=c-rest/)
+    expect(row).toHaveTextContent('+200 €')
+    expect(screen.getByRole('row', { name: /Supermercado/ })).toHaveTextContent('+100 €')
   })
 
   it('explica que parte de un presupuesto son cuotas fijas', async () => {
@@ -2093,7 +2152,7 @@ describe('Este mes honesto (OF-802)', () => {
       },
     })
     render(<App />)
-    expect(await screen.findByText(/120 € son cuotas fijas/)).toBeInTheDocument()
+    expect(await screen.findByText(/120 € en cuotas fijas/)).toBeInTheDocument()
     expect(screen.queryByText(/cerca/)).toBeNull()
   })
 })
@@ -2143,7 +2202,8 @@ describe('Accesibilidad (OF-804)', () => {
     window.location.hash = `#${hash}`
     loggedIn(mocks())
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    // Resumen titula con el mes: «Resumen de Octubre 2026».
+    expect(await screen.findByRole('heading', { level: 1, name: hash === 'resumen' ? /^Resumen de / : title })).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
     expect(await violations()).toEqual([])
     expect(document.title).toBe(`${title} · OpenFinance`)
@@ -2453,6 +2513,8 @@ describe('Pagos programados', () => {
   })
 
   const eurm = (amount: string) => ({ amount, currency: 'EUR' })
+  // «¿Cuánto podéis gastar al día?» va con los próximos cargos: solo en el mes en curso.
+  const NOW = { ...OVERVIEW, is_partial: true, days_elapsed: 10, daily: OVERVIEW.daily.slice(0, 10) }
   const ALLOWANCE = {
     status: 'ok',
     balance: eurm('1227.26'),
@@ -2471,11 +2533,11 @@ describe('Pagos programados', () => {
   it('Este mes enseña cuánto se puede gastar hoy, con su cuenta y los sobres', async () => {
     window.location.hash = '#mes'
     loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/insights/month': { body: NOW },
       'GET /api/v1/allowance': { body: ALLOWANCE },
     })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Hoy podéis gastar' })
+    const card = await screen.findByRole('region', { name: '¿Cuánto podéis gastar al día?' })
     expect(card).toHaveTextContent('18,18 € al día')
     expect(card).toHaveTextContent('cuando llega Nómina (18 días)')
     expect(card).toHaveTextContent('1.227,26 € menos 900,00 € de pagos pendientes')
@@ -2539,20 +2601,20 @@ describe('Pagos programados', () => {
     window.location.hash = '#mes'
     loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/alerts': { body: [] } })
     render(<App />)
-    await screen.findByRole('heading', { name: '¿En qué se ha ido?' })
+    await screen.findByRole('heading', { name: 'Categorías y presupuestos' })
     expect(screen.queryByRole('region', { name: 'Avisos' })).toBeNull()
   })
 
   it('si no llega, la tarjeta lo dice en lugar de repartir', async () => {
     window.location.hash = '#mes'
     loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/insights/month': { body: NOW },
       'GET /api/v1/allowance': {
         body: { ...ALLOWANCE, short: true, available: eurm('-400.00'), per_day: eurm('0.00'), committed: eurm('1627.26') },
       },
     })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Hoy podéis gastar' })
+    const card = await screen.findByRole('region', { name: '¿Cuánto podéis gastar al día?' })
     expect(within(card).getByRole('alert')).toHaveTextContent('no llega hasta el')
     expect(card).not.toHaveTextContent(/€ al día/)
   })
@@ -2560,13 +2622,13 @@ describe('Pagos programados', () => {
   it('sin pagos programados no se inventa ninguna cifra', async () => {
     window.location.hash = '#mes'
     loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/insights/month': { body: NOW },
       'GET /api/v1/allowance': {
         body: { ...ALLOWANCE, status: 'no_schedule', balance: null, committed: null, available: null, per_day: null, days: null, until: null, horizon: null, pending: [], next_income: null, envelopes: [] },
       },
     })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Hoy podéis gastar' })
+    const card = await screen.findByRole('region', { name: '¿Cuánto podéis gastar al día?' })
     expect(card).toHaveTextContent('Programad el alquiler')
     expect(card).not.toHaveTextContent(/€ al día/)
     expect(within(card).getByRole('link', { name: /Programad el alquiler/ })).toHaveAttribute('href', '#pagos')
@@ -2575,12 +2637,12 @@ describe('Pagos programados', () => {
   it('sin cuenta conjunta la tarjeta no aparece', async () => {
     window.location.hash = '#mes'
     loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/insights/month': { body: NOW },
       'GET /api/v1/allowance': { body: { ...ALLOWANCE, status: 'no_balance' } },
     })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Resumen' })
-    expect(screen.queryByRole('region', { name: 'Hoy podéis gastar' })).toBeNull()
+    await screen.findByRole('heading', { name: 'Próximos cargos' })
+    expect(screen.queryByRole('region', { name: '¿Cuánto podéis gastar al día?' })).toBeNull()
   })
 
   it('un cargo detectado llega con su nombre, importe y fecha ya puestos', async () => {
@@ -3668,7 +3730,7 @@ describe('Asistente (OF-1704)', () => {
 describe('Sin emoji en pantalla (OF-1803)', () => {
   const EMOJI = /\p{Extended_Pictographic}|️/u
   const SCREENS: Array<[string, string | RegExp, Parameters<typeof mockApi>[0]]> = [
-    ['#resumen', 'Resumen', { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/budgets': { body: BUDGETS } }],
+    ['#resumen', /^Resumen de /, { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/budgets': { body: BUDGETS } }],
     ['#gastos', '¿En qué gastamos?', { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/insights/category': { body: DETAIL } }],
     ['#evolucion', 'Evolución', { 'GET /api/v1/insights/trends': { body: TRENDS } }],
     ['#objetivos', 'Objetivos y ahorro', { 'GET /api/v1/categories': { body: CATS_WITH_SLUGS }, 'GET /api/v1/savings/overview': { body: SAVINGS } }],

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CategoryTile } from './category/CategoryTile'
-import type { CatalogIcon, Tone } from './category/catalog'
+import type { Tone } from './category/catalog'
 import type { IconName } from './icons/Icon'
 
 /**
@@ -18,7 +18,7 @@ export function KpiCard({
   footer,
 }: {
   label: string
-  icon: CatalogIcon | Extract<IconName, 'help'>
+  icon: IconName
   tone?: Tone
   value: string
   valueTone?: 'pos' | 'neg'

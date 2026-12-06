@@ -18,12 +18,15 @@ export function LineChart({
   xLabels = [],
   height = 220,
   reference,
+  marker,
 }: {
   series: Series[]
   label: string
   xLabels?: [number, string][]
   height?: number
   reference?: { value: number; label: string }
+  /** Línea vertical en un punto, como «hoy» en el mes en curso (OF-1807). */
+  marker?: number
 }) {
   const [figure, W] = useChartWidth<HTMLElement>()
   const pad = { l: 8, r: 8, t: 16, b: 24 }
@@ -48,6 +51,9 @@ export function LineChart({
               {reference.label}
             </text>
           </g>
+        )}
+        {marker !== undefined && marker >= 0 && marker < n && (
+          <line x1={X(marker)} x2={X(marker)} y1={pad.t} y2={height - pad.b} className="marker" data-marker={marker} />
         )}
         {series.map((s) => {
           const pts = s.points.flatMap((v, i) => (v === null ? [] : [[i, v] as const]))

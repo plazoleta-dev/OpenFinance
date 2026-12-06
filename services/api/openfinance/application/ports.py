@@ -29,7 +29,7 @@ from openfinance.domain.imports import (
 )
 from openfinance.domain.imports.batch import ImportBatch, ImportStatus
 from openfinance.domain.insights import Month
-from openfinance.domain.ledger import Account, Institution, Transaction
+from openfinance.domain.ledger import Account, Institution, KindGroup, Transaction
 from openfinance.domain.merchants import Merchant, MerchantId
 from openfinance.domain.notifications import (
     NotificationPrefs,
@@ -80,6 +80,8 @@ class TransactionQuery:
     """Importe mínimo en valor absoluto, sin signo (OF-1702)."""
     max_amount: Decimal | None = None
     """Importe máximo en valor absoluto, sin signo (OF-1702)."""
+    kind: KindGroup | None = None
+    """Solo gastos, solo lo que entra o solo traspasos (OF-1808)."""
 
     def __post_init__(self) -> None:
         if (self.year is None) != (self.month is None):
@@ -263,6 +265,20 @@ class InvitationRepository(Protocol):
     def save(self, invitation: Invitation) -> None: ...
 
 
+@dataclass(frozen=True, slots=True)
+class FilterTotals:
+    """Totales de un filtro del listado, por moneda (OF-803, OF-1808)."""
+
+    count: int
+    total: dict[str, Decimal]
+    inflow: dict[str, Decimal]
+    """Suma de los importes positivos."""
+    outflow: dict[str, Decimal]
+    """Suma de los importes negativos (con su signo)."""
+    days: dict[date, dict[str, Decimal]]
+    """Lo que suma cada día con movimientos del filtro."""
+
+
 class AccountRepository(Protocol):
     def for_household(self, household_id: WorkspaceId) -> list[Account]: ...
     def add(self, account: Account) -> None: ...
@@ -274,9 +290,9 @@ class TransactionRepository(Protocol):
     ) -> list[Transaction]: ...
     def totals(
         self, household_id: WorkspaceId, account_ids: list[AccountId], query: TransactionQuery
-    ) -> tuple[int, dict[str, Decimal]]:
+    ) -> FilterTotals:
         """Cuántos movimientos cumplen el filtro (sin cursor ni límite) y cuánto suman, por
-        moneda."""
+        moneda: en total, lo que entra, lo que sale y cada día."""
         ...
 
     def for_account(

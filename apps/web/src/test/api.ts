@@ -101,5 +101,9 @@ export function page(
     count: extra.count ?? items.length,
     total: { amount: extra.total ?? '-100.00', currency: 'EUR' },
     other_currencies: [] as string[],
+    // OF-1808: lo que entra, lo que sale y el total de cada día de la página.
+    inflow: { amount: '0.00', currency: 'EUR' },
+    outflow: { amount: extra.total ?? '-100.00', currency: 'EUR' },
+    days: [] as { date: string; total: { amount: string; currency: string } }[],
   }
 }

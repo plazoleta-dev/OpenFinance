@@ -2695,6 +2695,24 @@
         "title": "CsvTestRowOut",
         "type": "object"
       },
+      "DayTotalOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyOut"
+          }
+        },
+        "required": [
+          "date",
+          "total"
+        ],
+        "title": "DayTotalOut",
+        "type": "object"
+      },
       "DecisionIn": {
         "properties": {
           "fingerprint": {
@@ -4302,6 +4320,16 @@
         ],
         "title": "InvitationOut",
         "type": "object"
+      },
+      "KindGroup": {
+        "description": "Cómo se agrupan los tipos de movimiento en las pestañas del listado (OF-1808).",
+        "enum": [
+          "expense",
+          "income",
+          "transfer"
+        ],
+        "title": "KindGroup",
+        "type": "string"
       },
       "LinkIn": {
         "properties": {
@@ -7895,6 +7923,18 @@
             "title": "Count",
             "type": "integer"
           },
+          "days": {
+            "description": "Total del filtro en cada día de esta página, en el orden del listado; se calcula sobre todo el filtro, no solo sobre la página",
+            "items": {
+              "$ref": "#/components/schemas/DayTotalOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "inflow": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Suma de los importes positivos del filtro, en la moneda del hogar"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TransactionOut"
@@ -7922,6 +7962,10 @@
             "title": "Other Currencies",
             "type": "array"
           },
+          "outflow": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Suma de los importes negativos del filtro (con signo), en la moneda del hogar"
+          },
           "total": {
             "$ref": "#/components/schemas/MoneyOut",
             "description": "Suma con signo de los que cumplen el filtro y van en la moneda del hogar"
@@ -7932,7 +7976,10 @@
           "next_cursor",
           "count",
           "total",
-          "other_currencies"
+          "other_currencies",
+          "inflow",
+          "outflow",
+          "days"
         ],
         "title": "TransactionPageOut",
         "type": "object"
@@ -14405,6 +14452,24 @@
               ],
               "description": "Solo revisados o solo sin revisar",
               "title": "Reviewed"
+            }
+          },
+          {
+            "description": "Solo gastos, solo lo que entra o solo traspasos (los de la hucha también)",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/KindGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Solo gastos, solo lo que entra o solo traspasos (los de la hucha también)",
+              "title": "Kind"
             }
           },
           {

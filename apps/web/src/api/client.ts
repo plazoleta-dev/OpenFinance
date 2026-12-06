@@ -62,6 +62,8 @@ export type VersionInfo = Schemas['VersionOut']
 export type Account = Schemas['AccountOut']
 export type Transaction = Schemas['TransactionOut']
 export type TransactionPage = Schemas['TransactionPageOut']
+/** Pestañas del listado: gastos, lo que entra, traspasos (OF-1808). */
+export type TransactionGroup = Schemas['KindGroup']
 export type TransactionKind = Schemas['TransactionKind']
 export type Money = Schemas['MoneyOut']
 export type ImportPreview = Schemas['ImportPreviewOut']
@@ -173,9 +175,9 @@ export const api = {
     query: { month?: string; q?: string; uncategorized?: boolean; account_id?: string; category_id?: string; tag?: string; reviewed?: 'true' | 'false'; shared_only?: boolean; mine_only?: boolean },
     signal?: AbortSignal,
   ) => request<Transaction[]>('GET', '/api/v1/transactions', { query, signal }),
-  /** Movimientos de 50 en 50 con el total del filtro (OF-803). */
+  /** Movimientos de 50 en 50 con el total del filtro, lo que entra, lo que sale y el de cada día (OF-803, OF-1808). */
   transactionsPage: (
-    query: { month?: string; q?: string; uncategorized?: boolean; account_id?: string; tag?: string; reviewed?: 'true' | 'false'; cursor?: string },
+    query: { month?: string; q?: string; uncategorized?: boolean; account_id?: string; tag?: string; reviewed?: 'true' | 'false'; kind?: TransactionGroup; cursor?: string },
     signal?: AbortSignal,
   ) => request<TransactionPage>('GET', '/api/v1/transactions/page', { query, signal }),
   previewImport: (accountId: string, file: File, profileId?: string) => {

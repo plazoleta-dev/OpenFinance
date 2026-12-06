@@ -171,6 +171,11 @@ class TransactionOut(BaseModel):
         )
 
 
+class DayTotalOut(BaseModel):
+    date: date
+    total: MoneyOut
+
+
 class TransactionPageOut(BaseModel):
     items: list[TransactionOut]
     next_cursor: str | None = Field(
@@ -182,6 +187,16 @@ class TransactionPageOut(BaseModel):
     )
     other_currencies: list[str] = Field(
         description="Monedas de movimientos del filtro que no entran en `total`"
+    )
+    inflow: MoneyOut = Field(
+        description="Suma de los importes positivos del filtro, en la moneda del hogar"
+    )
+    outflow: MoneyOut = Field(
+        description="Suma de los importes negativos del filtro (con signo), en la moneda del hogar"
+    )
+    days: list[DayTotalOut] = Field(
+        description="Total del filtro en cada día de esta página, en el orden del listado; se "
+        "calcula sobre todo el filtro, no solo sobre la página"
     )
 
 

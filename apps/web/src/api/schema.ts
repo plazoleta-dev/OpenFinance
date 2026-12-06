@@ -3339,6 +3339,15 @@ export interface components {
             /** Line */
             line: number;
         };
+        /** DayTotalOut */
+        DayTotalOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            total: components["schemas"]["MoneyOut"];
+        };
         /** DecisionIn */
         DecisionIn: {
             /**
@@ -3855,6 +3864,12 @@ export interface components {
              */
             role: "owner" | "editor" | "viewer";
         };
+        /**
+         * KindGroup
+         * @description Cómo se agrupan los tipos de movimiento en las pestañas del listado (OF-1808).
+         * @enum {string}
+         */
+        KindGroup: "expense" | "income" | "transfer";
         /** LinkIn */
         LinkIn: {
             /**
@@ -5420,6 +5435,13 @@ export interface components {
              * @description Movimientos que cumplen el filtro en total
              */
             count: number;
+            /**
+             * Days
+             * @description Total del filtro en cada día de esta página, en el orden del listado; se calcula sobre todo el filtro, no solo sobre la página
+             */
+            days: components["schemas"]["DayTotalOut"][];
+            /** @description Suma de los importes positivos del filtro, en la moneda del hogar */
+            inflow: components["schemas"]["MoneyOut"];
             /** Items */
             items: components["schemas"]["TransactionOut"][];
             /**
@@ -5432,6 +5454,8 @@ export interface components {
              * @description Monedas de movimientos del filtro que no entran en `total`
              */
             other_currencies: string[];
+            /** @description Suma de los importes negativos del filtro (con signo), en la moneda del hogar */
+            outflow: components["schemas"]["MoneyOut"];
             /** @description Suma con signo de los que cumplen el filtro y van en la moneda del hogar */
             total: components["schemas"]["MoneyOut"];
         };
@@ -9869,6 +9893,8 @@ export interface operations {
                 tag?: string | null;
                 /** @description Solo revisados o solo sin revisar */
                 reviewed?: boolean | null;
+                /** @description Solo gastos, solo lo que entra o solo traspasos (los de la hucha también) */
+                kind?: components["schemas"]["KindGroup"] | null;
                 /** @description `next_cursor` anterior */
                 cursor?: string | null;
                 limit?: number;

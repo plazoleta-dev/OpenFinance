@@ -77,6 +77,30 @@ class TransactionKind(StrEnum):
     """Movimiento entre cuentas propias que no es gasto ni ahorro."""
 
 
+class KindGroup(StrEnum):
+    """Cómo se agrupan los tipos de movimiento en las pestañas del listado (OF-1808)."""
+
+    EXPENSE = "expense"
+    """Gastos (y sus devoluciones)."""
+    INCOME = "income"
+    """Lo que entra: aportaciones y otros ingresos."""
+    TRANSFER = "transfer"
+    """Traspasos entre cuentas propias, los de la hucha incluidos."""
+
+    @property
+    def kinds(self) -> frozenset[TransactionKind]:
+        return _GROUPS[self]
+
+
+_GROUPS = {
+    KindGroup.EXPENSE: frozenset({TransactionKind.EXPENSE}),
+    KindGroup.INCOME: frozenset({TransactionKind.CONTRIBUTION, TransactionKind.INCOME}),
+    KindGroup.TRANSFER: frozenset(
+        {TransactionKind.SAVINGS_TRANSFER, TransactionKind.INTERNAL_TRANSFER}
+    ),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class Account:
     id: AccountId

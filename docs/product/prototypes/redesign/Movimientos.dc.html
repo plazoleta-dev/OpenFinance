@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Movimientos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#0F766E}a:hover{color:#0B5C55}
+.num{font-variant-numeric:tabular-nums}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;width:1em;overflow:hidden;user-select:none;flex:none}
+.ms.f{font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24}
+.tile{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;flex:none}
+input[type=checkbox]{width:16px;height:16px;accent-color:#0F766E;margin:0}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #101828; font-size: 14px">
+  <div style="flex: 1 1 248px; display: flex">
+    <dc-import name="Sidebar" active="movimientos" hint-size="248px,900px"></dc-import>
+  </div>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box">
+    <div style="max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+
+      <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; color: #5B6576">Hogar · Cuenta conjunta</span>
+          <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Movimientos</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+          <button type="button" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid #D0D5DD; background: #fff; border-radius: 10px; font-weight: 600; font-size: 13px">
+            <span class="ms" aria-hidden="true" style="font-size: 18px">add</span>Añadir a mano
+          </button>
+          <div style="display: flex; align-items: center; border: 1px solid #E4E7EC; background: #fff; border-radius: 10px; height: 38px">
+            <button type="button" aria-label="Mes anterior" style="all: unset; cursor: pointer; width: 36px; height: 36px; display: grid; place-items: center; color: #344054"><span class="ms" aria-hidden="true" style="font-size: 18px">chevron_left</span></button>
+            <span style="font-weight: 600; font-size: 13px; padding: 0 6px">dic 2026</span>
+            <button type="button" aria-label="Mes siguiente" disabled style="all: unset; width: 36px; height: 36px; display: grid; place-items: center; color: #C3C9D2"><span class="ms" aria-hidden="true" style="font-size: 18px">chevron_right</span></button>
+          </div>
+        </div>
+      </header>
+
+      <nav aria-label="Vistas" style="display: flex; gap: 4px; border-bottom: 1px solid #E4E7EC; overflow-x: auto">
+        <a href="Movimientos.dc.html" style="padding: 10px 12px; font-weight: 600; font-size: 14px; color: #101828; text-decoration: none; border-bottom: 2px solid #0F766E; margin-bottom: -1px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">format_list_bulleted</span>Todos <span style="color: #5B6576; font-weight: 500">14</span></a>
+        <a href="Movimientos.dc.html" style="padding: 10px 12px; font-weight: 500; font-size: 14px; color: #5B6576; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">pending_actions</span>Por revisar <span style="font-size: 12px; font-weight: 600; color: #B54708; background: #FEF0E1; border-radius: 999px; padding: 1px 7px">3</span></a>
+        <a href="Movimientos.dc.html" style="padding: 10px 12px; font-weight: 500; font-size: 14px; color: #5B6576; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">north_east</span>Gastos</a>
+        <a href="Movimientos.dc.html" style="padding: 10px 12px; font-weight: 500; font-size: 14px; color: #5B6576; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">south_west</span>Ingresos</a>
+        <a href="Movimientos.dc.html" style="padding: 10px 12px; font-weight: 500; font-size: 14px; color: #5B6576; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">swap_horiz</span>Traspasos y hucha</a>
+      </nav>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <label style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: #fff; border: 1px solid #E4E7EC; border-radius: 8px; color: #5B6576; flex: 0 1 260px; box-sizing: border-box">
+          <span class="ms" aria-hidden="true" style="font-size: 18px">search</span>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar concepto</span>
+          <input type="search" placeholder="Buscar concepto o importe" style="all: unset; flex: 1; font-size: 13px; color: #101828">
+        </label>
+        <button type="button" style="all: unset; cursor: pointer; height: 36px; padding: 0 12px; border: 1px solid #E4E7EC; background: #fff; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px; color: #5B6576">account_balance</span><span style="color: #5B6576">Cuenta</span> Todas <span class="ms" aria-hidden="true" style="font-size: 18px">expand_more</span></button>
+        <button type="button" style="all: unset; cursor: pointer; height: 36px; padding: 0 12px; border: 1px solid #E4E7EC; background: #fff; border-radius: 8px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px; color: #5B6576">sell</span><span style="color: #5B6576">Categoría</span> Todas <span class="ms" aria-hidden="true" style="font-size: 18px">expand_more</span></button>
+        <button type="button" style="all: unset; cursor: pointer; height: 36px; padding: 0 12px; border: 1px dashed #D0D5DD; border-radius: 8px; font-size: 13px; color: #5B6576; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">filter_list</span>Filtro</button>
+        <span class="num" style="margin-left: auto; display: flex; gap: 16px; font-size: 13px; color: #5B6576; flex-wrap: wrap">
+          <span style="display: inline-flex; align-items: center; gap: 4px"><span class="ms" aria-hidden="true" style="font-size: 16px; color: #067647">south_west</span>Entradas <strong style="color: #067647; font-weight: 600">+3.000,00 €</strong></span>
+          <span style="display: inline-flex; align-items: center; gap: 4px"><span class="ms" aria-hidden="true" style="font-size: 16px">north_east</span>Salidas <strong style="color: #101828; font-weight: 600">−1.432,79 €</strong></span>
+          <span>Neto <strong style="color: #101828; font-weight: 600">+1.567,21 €</strong></span>
+        </span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <section style="flex: 2 1 560px; min-width: 0; background: #fff; border: 1px solid #E4E7EC; border-radius: 14px; overflow: hidden">
+          <sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: #101828; color: #fff; font-size: 13px">
+              <span style="font-weight: 600">{{selLabel}}</span>
+              <button type="button" style="all: unset; cursor: pointer; height: 30px; padding: 0 12px; border-radius: 7px; background: #fff; color: #101828; font-weight: 600; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">sell</span>Asignar categoría</button>
+              <button type="button" style="all: unset; cursor: pointer; height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #475467; display: inline-flex; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">done_all</span>Marcar como revisado</button>
+              <button type="button" onClick="{{clearSel}}" style="all: unset; cursor: pointer; margin-left: auto; color: #D0D5DD">Cancelar</button>
+            </div>
+          </sc-if>
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+            <div class="num" style="display: flex; justify-content: space-between; padding: 10px 16px; background: #F9FAFB; border-bottom: 1px solid #EEF0F3; border-top: 1px solid #EEF0F3; font-size: 12px; font-weight: 600; color: #5B6576">
+              <span>{{g.day}}</span><span>{{g.total}}</span>
+            </div>
+            <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+              <div style="{{r.rowStyle}}">
+                <input type="checkbox" checked="{{r.checked}}" onChange="{{r.toggle}}" aria-label="Seleccionar {{r.name}}">
+                <span class="tile" style="width: 38px; height: 38px; background: {{r.tbg}}; color: {{r.tfg}}"><span class="ms f" aria-hidden="true" style="font-size: 20px">{{r.icon}}</span></span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-weight: 500">{{r.name}}</span>
+                  <span style="font-size: 12px; color: #5B6576; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.raw}}</span>
+                </span>
+                <button type="button" style="{{r.catStyle}}"><span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.cat}}</span><span class="ms" aria-hidden="true" style="font-size: 18px; color: #5B6576">{{r.chev}}</span></button>
+                <span class="num" style="width: 110px; text-align: right; font-weight: 600; color: {{r.amountColor}}">{{r.amount}}</span>
+              </div>
+            </sc-for>
+          </sc-for>
+        </section>
+
+        <aside aria-label="Detalle del movimiento" style="flex: 1 1 300px; min-width: 0; background: #fff; border: 1px solid #E4E7EC; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 12px; color: #5B6576">Sábado, 5 de diciembre · Cuenta conjunta</span>
+            <span style="font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 10px"><span class="tile" style="width: 40px; height: 40px; border-radius: 11px; background: #FFF1E3; color: #B54708"><span class="ms f" aria-hidden="true" style="font-size: 22px">storefront</span></span>Ferretería Pepe</span>
+            <span class="num" style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em">−18,50 €</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #F2F8F7; border: 1px solid #CFE6E2; border-radius: 12px">
+            <span style="font-size: 12px; font-weight: 600; color: #0B5C55; display: flex; align-items: center; gap: 6px"><span class="ms f" aria-hidden="true" style="font-size: 16px">auto_awesome</span>SUGERENCIA</span>
+            <span style="font-size: 13px; color: #344054">Parece <strong style="font-weight: 600">Hogar</strong>: otros 2 movimientos de ferreterías están en esa categoría.</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <button type="button" style="all: unset; cursor: pointer; height: 32px; padding: 0 12px; border-radius: 8px; background: #0F766E; color: #fff; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px"><span class="ms f" aria-hidden="true" style="font-size: 18px">chair</span>Usar Hogar</button>
+              <button type="button" style="all: unset; cursor: pointer; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #D0D5DD; background: #fff; font-weight: 600; font-size: 13px">Elegir otra</button>
+            </div>
+          </div>
+          <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: #344054">
+            <input type="checkbox" checked="{{ true }}" style="margin-top: 2px">
+            <span>Aplicar siempre a <strong style="font-weight: 600">FERRETERIA PEPE</strong><br><span style="color: #5B6576">Crea una regla para próximas importaciones</span></span>
+          </label>
+          <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 13px; border-top: 1px solid #EEF0F3; padding-top: 14px">
+            <dt style="color: #5B6576">Concepto del banco</dt><dd style="margin: 0; text-align: right">FERRETERIA PEPE</dd>
+            <dt style="color: #5B6576">Origen</dt><dd style="margin: 0; text-align: right">Revolut · extracto 6 dic</dd>
+            <dt style="color: #5B6576">Cuenta para</dt><dd style="margin: 0; text-align: right">Hogar (compartido)</dd>
+            <dt style="color: #5B6576">Nota</dt><dd style="margin: 0; text-align: right"><a href="Movimientos.dc.html">Añadir nota</a></dd>
+          </dl>
+          <a href="Movimientos.dc.html" style="font-size: 13px; color: #5B6576">Ver historial de cambios</a>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: ['f', 'p'] }; }
+  renderVals() {
+    const IC = {
+      'Vivienda': { icon: 'home', tbg: '#E1EFEE', tfg: '#115E59' },
+      'Supermercado': { icon: 'shopping_cart', tbg: '#DDF4F0', tfg: '#0E7C6E' },
+      'Restaurantes': { icon: 'restaurant', tbg: '#FDF0DC', tfg: '#B45309' },
+      'Transporte': { icon: 'directions_car', tbg: '#E4EAFB', tfg: '#3B5BC7' },
+      'Salud y deporte': { icon: 'fitness_center', tbg: '#EEE8FD', tfg: '#6D28D9' },
+      'Suscripciones': { icon: 'subscriptions', tbg: '#EEF1F5', tfg: '#475569' },
+      'Luz, agua, gas e internet': { icon: 'bolt', tbg: '#FEF7D6', tfg: '#A16207' },
+      'Hogar': { icon: 'chair', tbg: '#FCE9DF', tfg: '#C2410C' },
+      'Resto': { icon: 'category', tbg: '#EEF1F5', tfg: '#475569' },
+      'Sin categoría': { icon: 'help', tbg: '#FFF1E3', tfg: '#B54708' },
+      'A la hucha': { icon: 'savings', tbg: '#E4EAFB', tfg: '#3B5BC7' },
+      'Aportación': { icon: 'payments', tbg: '#E7F8EF', tfg: '#067647' }
+    };
+    const sel = this.state.sel;
+    const C = { viv: '#115E59', sup: '#2DB3A0', res: '#F2A541', tra: '#5B7BE0', sal: '#A78BFA', sus: '#64748B', none: '#DC6803', hucha: '#5B7BE0', in: '#12B76A' };
+    const raw = [
+      ['5 dic · sábado', '−180,09 €', [
+        ['f', 'Ferreteria Pepe', 'FERRETERIA PEPE · Cuenta conjunta', null, '−18,50 €'],
+        ['l', 'Lucía · cena', 'BIZUM A LUCIA CENA · Cuenta conjunta', null, '−22,50 €'],
+        ['c', 'Comunidad de propietarios', 'COMUNIDAD PROPIETARIOS C/ MAYOR 12', ['Vivienda', C.viv], '−65,00 €'],
+        ['m', 'Carrefour Market', 'CARREFOUR MARKET · Cuenta conjunta', ['Supermercado', C.sup], '−67,69 €'],
+        ['p', 'Papelería Sol', 'PAPELERIA SOL · Cuenta conjunta', null, '−6,40 €']]],
+      ['4 dic · viernes', '−43,40 €', [
+        ['n', 'Pizzeria Napoli', 'PIZZERIA NAPOLI · Cuenta conjunta', ['Restaurantes', C.res], '−43,40 €']]],
+      ['3 dic · jueves', '−61,76 €', [
+        ['b', 'BP', 'BP OIL · Cuenta conjunta', ['Transporte', C.tra], '−58,77 €'],
+        ['a', 'iCloud', 'APPLE.COM/BILL ICLOUD · Cuenta conjunta', ['Suscripciones', C.sus], '−2,99 €']]],
+      ['2 dic · miércoles', '−379,80 €', [
+        ['h', 'Hucha · Ahorro', 'To pocket EUR Ahorro', ['A la hucha', C.hucha, 'fixed'], '−300,00 €'],
+        ['g', 'Gimnasio Fit Life', 'GIMNASIO FIT LIFE CUOTA X2', ['Salud y deporte', C.sal], '−79,80 €']]],
+      ['1 dic · martes', '+2.232,26 €', [
+        ['e', 'Aportación de Elena', 'Payment from Elena (Bankinter)', ['Aportación', C.in, 'fixed'], '+1.400,00 €'],
+        ['r', 'Aportación de Raúl', 'Payment from Raul (Bankinter)', ['Aportación', C.in, 'fixed'], '+1.600,00 €'],
+        ['y', 'Hipoteca', 'RECIBO HIPOTECA PRESTAMO 0042', ['Vivienda', C.viv], '−720,00 €'],
+        ['t', 'Bar Central', 'BAR CENTRAL · Cuenta conjunta', ['Restaurantes', C.res], '−47,74 €']]]
+    ];
+    const pill = 'all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border-radius:8px;font-size:13px;width:150px;box-sizing:border-box;';
+    const groups = raw.map(([day, total, rows]) => ({
+      day, total,
+      rows: rows.map(([id, name, rw, cat, amount]) => {
+        const checked = sel.includes(id);
+        const none = !cat;
+        const fixed = cat && cat[2] === 'fixed';
+        const ic = IC[none ? 'Sin categoría' : cat[0]] || IC.Resto;
+        return {
+          id, name, raw: rw, amount, checked, icon: ic.icon, tbg: ic.tbg, tfg: ic.tfg, chev: fixed ? '' : 'expand_more',
+          cat: none ? 'Sin categoría' : cat[0],
+          catColor: none ? C.none : cat[1],
+          catStyle: pill + (none ? 'border:1px dashed #F5B97A;background:#FFF8F0;color:#B54708;font-weight:600;' : fixed ? 'color:#5B6576;cursor:default;' : 'border:1px solid #E4E7EC;color:#101828;'),
+          amountColor: amount.startsWith('+') ? '#067647' : '#101828',
+          rowStyle: 'display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid #F0F2F5;' + (checked ? 'background:#F2F8F7;' : ''),
+          toggle: () => this.setState({ sel: checked ? sel.filter((x) => x !== id) : sel.concat(id) })
+        };
+      })
+    }));
+    const n = sel.length;
+    return { groups, hasSel: n > 0, selLabel: n === 1 ? '1 seleccionado' : n + ' seleccionados', clearSel: () => this.setState({ sel: [] }) };
+  }
+}
+</script>
+</body>
+</html>

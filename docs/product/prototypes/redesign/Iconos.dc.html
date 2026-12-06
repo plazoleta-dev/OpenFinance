@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Iconografía</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+<style>
+body{margin:0}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;width:1em;overflow:hidden;user-select:none;flex:none}
+.ms.f{font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24}
+code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#5B6576}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1300px; box-sizing: border-box; padding: 56px 64px; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #101828; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 8px; max-width: 720px">
+      <span style="font-size: 13px; font-weight: 600; color: #0F766E; letter-spacing: 0.04em">OPENFINANCE · SISTEMA VISUAL</span>
+      <h1 style="margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.02em">Iconografía</h1>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #344054">Material Symbols Rounded, el set de Google para Android (licencia Apache 2.0). Contorno por defecto, relleno en el estado activo y dentro de las fichas de categoría. Peso 400, tamaños 18, 20 y 24 px.</p>
+    </div>
+    <div style="display: flex; gap: 16px; align-items: center; background: #fff; border: 1px solid #E4E7EC; border-radius: 14px; padding: 16px 20px">
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span class="ms" aria-hidden="true" style="color: #344054">savings</span><code>FILL 0</code></span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span class="ms f" aria-hidden="true" style="color: #0B5C55">savings</span><code>FILL 1</code></span>
+      <span style="width: 1px; height: 40px; background: #E4E7EC"></span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #DDF4F0; color: #0E7C6E"><span class="ms f" aria-hidden="true" style="font-size: 20px">shopping_cart</span></span><code>ficha 32</code></span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: #E6F2F0; color: #0F766E"><span class="ms f" aria-hidden="true" style="font-size: 22px">shield</span></span><code>ficha 40</code></span>
+    </div>
+  </div>
+
+  <section style="background: #fff; border: 1px solid #E4E7EC; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h2 style="margin: 0; font-size: 16px; font-weight: 600">Categorías de gasto <span style="font-weight: 400; color: #5B6576; font-size: 13px">· cada una con su color, el mismo que en los gráficos</span></h2>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="14">
+        <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border: 1px solid #EEF0F3; border-radius: 12px">
+          <span style="display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: {{c.bg}}; color: {{c.fg}}"><span class="ms f" aria-hidden="true">{{c.i}}</span></span>
+          <span style="font-size: 13px; font-weight: 600">{{c.n}}</span>
+          <code>{{c.i}}</code>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+      <section style="background: #fff; border: 1px solid #E4E7EC; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">{{g.t}}</h2>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 12px">
+          <sc-for list="{{g.items}}" as="it" hint-placeholder-count="12">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0">
+              <span class="ms" aria-hidden="true" style="color: #344054">{{it.i}}</span>
+              <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 13px; font-weight: 500">{{it.n}}</span><code style="overflow: hidden; text-overflow: ellipsis">{{it.i}}</code></span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const cats = [
+      ['Vivienda','home','#E1EFEE','#115E59'], ['Supermercado','shopping_cart','#DDF4F0','#0E7C6E'], ['Restaurantes','restaurant','#FDF0DC','#B45309'],
+      ['Transporte','directions_car','#E4EAFB','#3B5BC7'], ['Suministros','bolt','#FEF7D6','#A16207'], ['Hogar','chair','#FCE9DF','#C2410C'],
+      ['Salud y deporte','fitness_center','#EEE8FD','#6D28D9'], ['Suscripciones','subscriptions','#EEF1F5','#475569'], ['Viajes','flight','#E0F2FE','#0369A1'],
+      ['Ocio','local_activity','#FCE7F3','#BE185D'], ['Ropa','checkroom','#F3E8FF','#7E22CE'], ['Otros','category','#EEF1F5','#475569'],
+      ['Sin categoría','help','#FFF1E3','#B54708'], ['Aportación','payments','#E7F8EF','#067647']
+    ].map(([n, i, bg, fg]) => ({ n, i, bg, fg }));
+    const G = (t, list) => ({ t, items: list.map(([i, n]) => ({ i, n })) });
+    const groups = [
+      G('Navegación', [['space_dashboard','Resumen'],['receipt_long','Movimientos'],['query_stats','Análisis'],['savings','Objetivos'],['upload_file','Importar'],['sell','Categorías y reglas'],['request_quote','Presupuestos'],['settings','Ajustes']]),
+      G('Dinero y cuentas', [['account_balance','Banco · cuenta'],['account_balance_wallet','Cartera'],['savings','Hucha'],['credit_card','Tarjeta'],['payments','Ingreso'],['euro','Euro'],['currency_exchange','Divisas'],['receipt','Recibo'],['price_change','Cambio de precio'],['paid','Pagado'],['point_of_sale','Comercio'],['storefront','Tienda']]),
+      G('Análisis y previsión', [['trending_up','Sube'],['trending_down','Baja'],['show_chart','Ritmo'],['bar_chart','Barras'],['stacked_bar_chart','Barras apiladas'],['donut_large','Reparto'],['leaderboard','Ranking'],['equalizer','Media'],['calculate','Calculadora'],['event_upcoming','Próximo cargo'],['event_repeat','Cuota fija'],['autorenew','Recurrente']]),
+      G('Acciones y estados', [['add','Añadir'],['north_east','Salida'],['south_west','Entrada'],['swap_horiz','Traspaso'],['filter_list','Filtrar'],['search','Buscar'],['download','Exportar'],['done_all','Revisado'],['pending_actions','Por revisar'],['auto_fix_high','Regla aplicada'],['auto_awesome','Sugerencia'],['content_copy','Duplicado'],['check_circle','En camino'],['schedule','Con retraso'],['shield','Fondo de emergencia'],['lock','Privado']])
+    ];
+    return { cats, groups };
+  }
+}
+</script>
+</body>
+</html>

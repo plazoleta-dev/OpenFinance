@@ -19,6 +19,7 @@ A ticket is done when it meets its acceptance criteria, has tests, and `make che
 | 8 · Daily use | Mobile, PWA, accessibility and an honest current month (v0.2) | OF-801 … OF-806 | ✅ Done (still to be tried on a real phone and to run `make e2e`) |
 | 9 · Operations | Encrypted backups, dependencies and updates (v0.2) | OF-901 … OF-907 | ✅ |
 | 10 – 17 | From the complete ledger to 1.0 | OF-1001 … OF-1705 | See [After v0.2](#after-v02) |
+| 18 · Redesign | Mature, modern UX/UI on the new visual reference | OF-1801 … OF-1821 | In progress: [Phase 18](#phase-18--redesign-rediseño) |
 
 **Milestone v0.1:** phases 6 and 7 finished and at least one month of real use with your data. The audit of 1 November 2026 found bugs that, with real data, leave imports that cannot be confirmed or inflated totals that cannot be corrected; that is why phase 6 comes before the month of real use.
 
@@ -554,6 +555,85 @@ In progress: OF-1701 to OF-1704 done. Scope in [ADR-0027](../adr/0027-plataforma
 
 ---
 
+## Phase 18 · Redesign (Rediseño)
+
+Approved on 6 December 2026, in progress. UX/UI redesign of `apps/web` so that it reads as a mature, modern and serious platform. Visual reference and decisions: [prototypes/redesign](prototypes/redesign/README.md) (the inline styles of each `*.dc.html` are the exact specification; `renderVals()` holds the demo data). No new ADR: it changes the presentation, and the few API additions are aggregates computed in the Core.
+
+Rules for every ticket:
+
+- No CDN ([ADR-0007](../adr/0007-local-first-self-hosted.md)): Inter is bundled locally and icons are Material Symbols Rounded as inline SVG, only those used. **No emoji in the UI.**
+- Colours only as tokens in `src/index.css`, light and dark; no loose colours in components. `styles/contrast.test.ts` covers every text pair: ≥ 4.5:1 in both themes.
+- Money always `es-ES` (`1.133,00 €`) with tabular figures. Charts stay custom SVG ([ADR-0014](../adr/0014-graficos-svg-propios.md)) and are fed by Core aggregates; nothing is summed in the front.
+- Reusable pieces in `src/components`; feature code stays in `src/features/<feature>/`.
+- Data the prototype shows and the API does not have gets its own API ticket (with `make openapi`) or is left out; it is never made up in the front.
+- Accessibility: real buttons and links, `aria-label` on icon-only buttons, keyboard navigation, axe tests. Responsive: the sidebar folds on the phone (PWA).
+- Each ticket: tests, `make check` green and its status updated here.
+
+### Information architecture
+
+Primary navigation: **Resumen · Movimientos · Análisis · Objetivos y ahorro**; **Importar extracto** is the sidebar's primary button; everything else lives under them or under *Configuración*. Nothing that exists today is removed. Old hash routes keep working as redirects (`#mes` → `#resumen`, `#gastos` and `#evolucion` → `#analisis`, `#ahorrar` → `#objetivos`, the rest to their new place), with their parameters.
+
+| Today | Where it goes |
+| --- | --- |
+| Este mes (`#mes`): KPIs, pace, budgets, "Lo que más ha cambiado", pending charges | **Resumen**: 4 KPI cards, spending pace vs last month with the explaining sentence, next charges, and one categories × budget × available × vs average table |
+| "Hoy podéis gastar" (OF-1205, card in Este mes) | **Resumen**, "¿Cuánto podéis gastar al día?" block under next charges |
+| Avisos (OF-1301, card in Este mes) | **Resumen**, quiet one-line bar like pending review; each alert keeps its link |
+| Resumen de la semana (`#semana`, OF-1303) | **Resumen** → "Resumen de la semana" link (own sub-page) |
+| Pending review banner | Quiet bar in Resumen + "Por revisar" tab in Movimientos + sidebar badge |
+| Movimientos (`#movimientos`): search, filters, tags, pagination, bulk categorise | **Movimientos**: tabs, day groups, bulk bar, detail panel |
+| Detail: type, person, note, tags, history, review (OF-701, OF-1002, OF-1006) | **Movimientos** detail panel (side panel on desktop, sheet on the phone) |
+| Split, linked transfer, attachments (OF-1003, OF-1004, OF-1007) | **Movimientos** detail panel, sections |
+| Añadir a mano and templates (OF-705, OF-1204) | **Movimientos** header button "Añadir a mano" |
+| Reconciliation against the bank balance (OF-1006) | **Movimientos** filtered by an account (sidebar *Cuentas*): account header with balance and "Comprobar saldo" |
+| ¿En qué gastamos? (`#gastos`) and Evolución (`#evolucion`) | **Análisis › Gasto y ahorro** (merged, period 3 / 6 / 12 months / custom; category drill-down with merchants and transactions) |
+| Flujo de caja (`#flujo`, OF-1502) | **Análisis › Flujo de caja** |
+| Patrimonio neto (`#patrimonio`, OF-1501) | **Análisis › Patrimonio** |
+| Informes a medida (`#informes`, OF-1503) | **Análisis › Informes** (and the "Exportar informe" button) |
+| Ahorrar (`#ahorrar`): goals, ideas, simulator, fixed charges, "¿os sobra algo?" | **Objetivos y ahorro** |
+| Pagos programados and balance forecast (`#pagos`, OF-1201, OF-1202) | **Objetivos y ahorro › Pagos programados**; "Programar" from the fixed charges table |
+| Importar (`#importar`), import history and undo (OF-703), CSV profiles (OF-1105) | **Importar extracto** (Subir → Revisar → Confirmar), "Importaciones anteriores" and "Nuevo perfil de CSV" in the same page |
+| Bank sync (OF-1402) | **Importar** shows "Sincronizar ahora" for connected banks; the connection itself stays in Ajustes |
+| Categorías, Reglas, Reglas con condiciones, Comercios (`#categorias`, `#reglas`, `#comercios`) | **Configuración › Categorías y reglas** (tabs) |
+| Presupuestos (`#presupuestos`, OF-1203) | **Configuración › Presupuestos** |
+| Export menu in the header (OF-501, OF-1504) | **Configuración › Exportar datos** (page) |
+| Ajustes (`#ajustes`): accounts, top-up cards, password, sessions, appearance, version | **Configuración › Ajustes**, sections: Tu cuenta · Hogar · Cuentas · Banco · Notificaciones · Integraciones · Apariencia · Versión |
+| People, roles and invitations (OF-1601) | **Ajustes › Hogar**; the household block of the sidebar links there |
+| Exchange rates (OF-1008), bank connection (OF-1401), notifications (OF-1302) | **Ajustes › Cuentas**, **› Banco**, **› Notificaciones** |
+| API tokens and MCP (OF-1701, OF-1703) | **Ajustes › Integraciones** |
+| Mis cambios (`#cambios`, OF-706) | **Ajustes › Tu cuenta** link, and "Ver historial de cambios" in the transaction detail |
+| Reparto de gastos, events and trips (`#reparto`, OF-1602, OF-1603) | Household block of the sidebar → "Reparto y viajes"  |
+| Asistente (`#asistente`, OF-1704) | Sidebar item above the user, only if the assistant is enabled  |
+| Viewer role notice, new-version notice | Quiet bars at the top of the content |
+| Login and join by invitation | Restyled with the same tokens |
+
+### Tickets
+
+| ID | Ticket | Definition of done |
+| --- | --- | --- |
+| OF-1801 | Tokens and typography | Inter 400/500/600/700 as local `woff2` (variable, latin + latin-ext) with its OFL licence in the repo and in [dependencias](../legal/dependencias.md); light tokens of the README (bg, surface, border, row, text, text-2, muted, accent and its soft/strong, pos, neg, warn and their soft, track), radius, spacing and type scale (title 26/700, section 16/600, KPI 28/700, body 14, captions 12–13) in `src/index.css`; `font-variant-numeric: tabular-nums` on every amount; existing screens keep working on the new tokens; 🧪 contrast of every text pair ≥ 4.5:1; 🧪 a test fails if a component under `src/` carries a hex or `rgb()` colour outside `index.css`; 🧪 the built bundle does not reference any external font or stylesheet host |
+| OF-1802 | Icons | `Icon` component with Material Symbols Rounded weight 400 as inline SVG (outline and filled), sizes 18/20/24, `aria-hidden` by default; only the icons in use enter the bundle (closed catalogue in code); `@material-symbols/svg-400` (Apache-2.0, compatible with AGPL-3.0) recorded in [dependencias](../legal/dependencias.md) with its NOTICE; every emoji in the UI replaced (menu, header, buttons, ✓ marks); 🧪 rendering every screen leaves no emoji (Extended_Pictographic) in the DOM; 🧪 an unknown icon name does not compile |
+| OF-1803 | API: category and goal icons and palette | `icon` becomes a Material Symbols name from a closed catalogue and `color` a key from a closed palette (teal, green, amber, blue, yellow, orange, violet, slate, sky, pink, purple…) with tile background, icon colour and chart colour as tokens in both themes; migration maps the 13 default categories as in the README table and any other emoji to `category`; goals likewise (`savings`, `shield`, `beach_access`…); export v2 and its import keep reading old values; `make openapi`; 🧪 migration up and down; 🧪 an icon or colour outside the catalogue gives 422; 🧪 another household's categories are not touched |
+| OF-1804 | Base components | In `src/components`: `Card`, `Button` (primary, secondary, ghost, danger), `KpiCard`, `SegmentedControl` (radio group with arrow keys), `ProgressBar` (with optional target marker and accessible value), `CategoryTile` (32/40 px), `CategoryPill` (assigned, uncategorised and fixed states), `BulkActionBar`, `PageHeader`, `MonthStepper`, `ScopeSwitch` (Hogar / Solo mío), `Tabs`, `Menu` (overflow menu), `EmptyState`; `LoadState` restyled; 🧪 each one with axe and keyboard tests; 🧪 `formatMoney` gives `1.133,00 €` and `−18,50 €` |
+| OF-1805 | Shell: sidebar and page header | Sidebar of the prototype: brand, household block (members' initials, name, number of people; opens Personas / Reparto y viajes), "Importar extracto", primary nav with filled icon on the active item and "Por revisar" badge, *Cuentas* (each account with its tile and institution, links to Movimientos filtered by it), *Configuración*, user and "Cerrar sesión"; every page header with title, context line and, where the data supports it, Hogar / Solo mío and the month stepper, kept in the URL as today; search box (⌘K / Ctrl K) that opens Movimientos with `q`; on the phone (< 1024 px) the sidebar becomes a drawer with a menu button and a bottom bar with the four primary sections; 🧪 old hash routes redirect with their parameters; 🧪 `aria-current` on the active item; 🧪 the drawer traps focus, closes with Escape and returns focus to the button; 🧪 the viewer notice still shows |
+| OF-1806 | API: fixed charges in the month | `MonthOverviewOut` adds `fixed_total` and `fixed_charged` (usual fixed charges of the month and those already charged, same rules as `pending_charges`); `PendingChargeOut` adds `previous_amount` and `changed_on` when the recurring charge changed price; `make openapi`; 🧪 paid, pending and late instalments; 🧪 "Solo mío" does not count the partner's personal instalments |
+| OF-1807 | Resumen | Replaces Este mes: quiet bar for pending review ("N movimientos por revisar · X € sin categoría"), alerts bar, 4 KPI cards (Gastado with % vs the same day of the previous month and % of the monthly average; Ingresos split by person; Ahorro del mes with % of income and average; Cargos fijos pendientes with charged of total), "Ritmo de gasto" line chart (this month vs previous, today marker) with the sentence built from `previous_spent_to_date` and the largest `changes`, "Próximos cargos" (with price-change note), "¿Cuánto podéis gastar al día?" (allowance, or the link to set up scheduled payments), one table "Categorías y presupuestos" (spent, budget bar, available, vs average to date) replacing the donut, the budgets block and "Lo que más ha cambiado"; links to Análisis, Presupuestos and Resumen de la semana; 🧪 closed month, partial month, no budgets and no data; 🧪 "Solo mío"; 🧪 axe |
+| OF-1808 | API: transaction filters and totals | `GET /api/v1/transactions/page` adds `kind` (`expense`, `income`, `transfer`, the last including savings) and returns `inflow`, `outflow` and `days` (date and total for the filter of every day present in the page, computed over the whole filter, not just the page); `make openapi`; 🧪 the sum of `days` matches `total` when the whole filter fits in one page; 🧪 a day split across pages has the same total on both; 🧪 the partner's personal account does not enter any total |
+| OF-1809 | Movimientos | Tabs Todos · Por revisar (uncategorised) · Gastos · Ingresos · Traspasos y hucha with counts; search, account and category filters, Entradas / Salidas / Neto; list grouped by day with the day total; row with tile, name, bank text, `CategoryPill` and amount; multi-select with keyboard and `BulkActionBar` (Asignar categoría, Marcar revisado); detail panel with category, "Aplicar siempre a <comercio>" (`learn`), bank text, origin, person, note, tags, split, linked transfer, attachments, reconciliation flag and "Ver historial de cambios"; "Añadir a mano" with templates; account view with balance and "Comprobar saldo"; "Cargar más" kept; 🧪 selection and bulk actions; 🧪 detail opens and closes with keyboard and returns focus; 🧪 filters in the URL; 🧪 axe |
+| OF-1810 | API: analysis by period and person | `GET /api/v1/insights/trends` adds `view` (household / mine, as in the month) and `categories` (total, average of complete months and share of spending per category over the period); `make openapi`; 🧪 averages only over complete months; 🧪 "mine" does not include the partner's personal accounts; 🧪 another household sees nothing |
+| OF-1811 | Análisis | Merges ¿En qué gastamos? and Evolución: period control 3 / 6 / 12 months / custom (end month and length up to 36), KPIs (saved in the period and its share of inflow, average monthly spending, best and worst month), stacked monthly bars by category with the average line and the current month marked as partial, monthly savings bars with negatives, category table with sparkline, monthly average and share; clicking a category opens its drill-down (merchants of the last 3 months and its transactions, as today); tabs Flujo de caja, Patrimonio and Informes restyled with the same components; "Exportar informe" goes to Informes; 🧪 old `#gastos?cat=` links open the drill-down; 🧪 charts keep their accessible table; 🧪 axe |
+| OF-1812 | API: expected progress of a goal | `GoalOut` adds `expected_progress` (where the goal should be today given its start and deadline; null without deadline); `make openapi`; 🧪 without deadline, past deadline and goal reached |
+| OF-1813 | Objetivos y ahorro | Goal cards with tile, status ("En camino" / "Va con retraso · objetivo <mes>") and target marker on the bar, figures, ETA sentence, one primary action (Aportar) and a menu (Retirar, Subir a N €/mes when late, Editar, Historial, Borrar); "Nuevo objetivo"; "¿Os sobra algo?" split kept; ideas condensed to one line with dismiss and "Ver N descartadas"; simulator; "Cuotas fijas" table with monthly total, price-change chip and "Programar"; tab "Pagos programados" with the calendar and the balance forecast; 🧪 on track, late and no deadline; 🧪 the menu works with keyboard; 🧪 axe |
+| OF-1814 | API: import review | `ImportPreviewOut` adds `institution`, `period_start`, `period_end`, `categorized_count` and `uncategorized_count`, and each row `rule_applied`; `make openapi`; 🧪 counts add up to the new rows; 🧪 a duplicate never counts as categorised |
+| OF-1815 | Importar | Three steps (Subir archivo → Revisar → Confirmar) with `aria-current="step"`; file card with the detected bank, account, period and rows; counters (new, categorised by rules, uncategorised, already imported); preview with filters Todos / Sin categoría / Omitidos and category choice on uncategorised rows; privacy note and "Importar N movimientos"; balance mismatches and missing top-up cards as quiet warnings; "Importaciones anteriores" with undo; CSV profile wizard; "Sincronizar ahora" for connected banks; 🧪 the whole flow with a synthetic file; 🧪 axe |
+| OF-1816 | Configuración | Categorías y reglas (tabs Categorías · Reglas aprendidas · Reglas con condiciones · Comercios; icon and colour picker from the closed catalogue), Presupuestos, Exportar datos (page with v2, v1 and what never leaves) and Ajustes in sections (Tu cuenta, Hogar, Cuentas, Banco, Notificaciones, Integraciones, Apariencia, Versión); the bank `?code=&state=` return still lands in Banco; 🧪 every section reachable from the sidebar and by its old route; 🧪 axe |
+| OF-1817 | Other screens | Reparto y viajes, Asistente, Resumen de la semana, Mis cambios, Login and Join, alerts, update notice and loading, empty and error states with the new components; nothing left on the old styles; 🧪 axe on every screen |
+| OF-1818 | Dark mode | Dark tokens derived from the light ones starting from the current dark palette (surfaces, borders, text, accent, states, category tiles and chart colours); "Claro / Oscuro / Sistema" kept; charts readable in both; 🧪 contrast ≥ 4.5:1 of every text pair and ≥ 3:1 of chart marks against their background in both themes; 🧪 axe in dark |
+| OF-1819 | Responsive and accessibility pass | Phone, tablet and desktop of every screen; touch targets ≥ 44 px; tables scroll horizontally inside their card; Playwright: keyboard-only walk of the four sections and Importar, and the phone layout; 🧪 `make e2e` with the phone project |
+| OF-1820 | Visual reference | `AGENTS.md`, this roadmap and `prototypes/README` point to `prototypes/redesign/` as the reference; the old prototype moves to `prototypes/archive-*`; screenshots of the redesign in the docs |
+| OF-1821 | (Optional) API: category suggestion | Deterministic suggestion for an uncategorised transaction (most frequent category among transactions with the same merchant or merchant key, with how many support it), shown in the detail panel as in the prototype; only from data the person can see; 🧪 no suggestion without support; 🧪 never from the partner's personal account. Left out of the redesign unless approved |
+
+---
+
 ## After v0.2
 
 Inspired by Wallet, Spendee, Fintonic and Actual Budget. Each phase starts with its ADR and is broken down into tickets when started. Estimated effort for one person full time.
@@ -568,5 +648,6 @@ Inspired by Wallet, Spendee, Fintonic and Actual Budget. Each phase starts with 
 | 15 · Reports and net worth | v0.8 | Done: [Phase 15](#phase-15--reports-and-net-worth-v08) | OF-1501 … OF-1504 | ✅ |
 | 16 · Extended household | v0.9 | Done: [Phase 16](#phase-16--extended-household-v09) | OF-1601 … OF-1603 | ✅ |
 | 17 · Platform 1.0 | v1.0 | In progress: [Phase 17](#phase-17--platform-10-v10) (API tokens, read-only MCP server, assistant with approval, external security audit) | OF-1701 … OF-1705 | 6 weeks |
+| 18 · Redesign | — | In progress: [Phase 18](#phase-18--redesign-rediseño) (tokens, icons, shell, the four sections, Importar, the rest of the screens and dark mode) | OF-1801 … OF-1821 | 4–5 weeks |
 
 Deliberately out of scope: financial scoring, loans, insurance and interest-bearing accounts (they are an intermediation business) and end-to-end encryption (it would prevent computing the aggregates on the server; it is covered with disk and backup encryption).

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Navegación lateral</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+<style>
+body{margin:0}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;width:1em;overflow:hidden;user-select:none;flex:none}
+.ms.f{font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24}
+.tile{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;flex:none}
+</style>
+</helmet>
+<nav aria-label="Principal" style="font-family: Inter, system-ui, sans-serif; color: #101828; background: #FFFFFF; border-right: 1px solid #E4E7EC; box-sizing: border-box; width: 100%; height: 100%; min-height: 900px; padding: 20px 14px; display: flex; flex-direction: column; gap: 20px; font-size: 14px">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+    <span class="tile" style="width: 30px; height: 30px; border-radius: 8px; background: #0F766E; color: #fff"><span class="ms f" aria-hidden="true" style="font-size: 20px">account_balance_wallet</span></span>
+    <span style="font-weight: 700; font-size: 16px; letter-spacing: -0.01em">OpenFinance</span>
+  </div>
+
+  <button type="button" style="all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #E4E7EC; border-radius: 10px; background: #FBFBFC">
+    <span style="display: flex">
+      <span style="width: 26px; height: 26px; border-radius: 50%; background: #0F766E; color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; border: 2px solid #fff">E</span>
+      <span style="width: 26px; height: 26px; border-radius: 50%; background: #9D174D; color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; border: 2px solid #fff; margin-left: -8px">R</span>
+    </span>
+    <span style="flex: 1; display: flex; flex-direction: column; line-height: 1.25">
+      <span style="font-weight: 600; font-size: 13px">Casa de demostración</span>
+      <span style="font-size: 12px; color: #5B6576">Hogar · 2 personas</span>
+    </span>
+    <span class="ms" aria-hidden="true" style="font-size: 18px; color: #5B6576">unfold_more</span>
+  </button>
+
+  <a href="Importar.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 10px; background: #0F766E; color: #FFFFFF; font-weight: 600; font-size: 14px; text-decoration: none">
+    <span class="ms" aria-hidden="true" style="font-size: 20px">upload_file</span>
+    Importar extracto
+  </a>
+
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <a href="Main.dc.html" style="{{s.resumen}}"><span class="ms {{f.resumen}}" aria-hidden="true">space_dashboard</span><span style="flex: 1">Resumen</span></a>
+    <a href="Movimientos.dc.html" style="{{s.movimientos}}"><span class="ms {{f.movimientos}}" aria-hidden="true">receipt_long</span><span style="flex: 1">Movimientos</span><span style="font-size: 12px; font-weight: 600; color: #B54708; background: #FEF0E1; border-radius: 999px; padding: 1px 8px">3</span></a>
+    <a href="Analisis.dc.html" style="{{s.analisis}}"><span class="ms {{f.analisis}}" aria-hidden="true">query_stats</span><span style="flex: 1">Análisis</span></a>
+    <a href="Objetivos.dc.html" style="{{s.objetivos}}"><span class="ms {{f.objetivos}}" aria-hidden="true">savings</span><span style="flex: 1">Objetivos y ahorro</span></a>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <span style="font-size: 12px; font-weight: 600; color: #5B6576; padding: 0 10px 6px; letter-spacing: 0.02em">CUENTAS</span>
+    <a href="Movimientos.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; color: #344054; text-decoration: none; font-size: 13px">
+      <span class="tile" style="width: 26px; height: 26px; border-radius: 7px; background: #E6F2F0; color: #0F766E"><span class="ms f" aria-hidden="true" style="font-size: 16px">account_balance</span></span>
+      <span style="flex: 1">Cuenta conjunta</span>
+      <span style="color: #5B6576">Revolut</span>
+    </a>
+    <a href="Objetivos.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; color: #344054; text-decoration: none; font-size: 13px">
+      <span class="tile" style="width: 26px; height: 26px; border-radius: 7px; background: #E4EAFB; color: #3B5BC7"><span class="ms f" aria-hidden="true" style="font-size: 16px">savings</span></span>
+      <span style="flex: 1">Hucha · Ahorro</span>
+      <span style="color: #5B6576">Pocket</span>
+    </a>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <span style="font-size: 12px; font-weight: 600; color: #5B6576; padding: 0 10px 6px; letter-spacing: 0.02em">CONFIGURACIÓN</span>
+    <a href="Movimientos.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: #344054; text-decoration: none; font-size: 13px"><span class="ms" aria-hidden="true" style="font-size: 18px">sell</span>Categorías y reglas</a>
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: #344054; text-decoration: none; font-size: 13px"><span class="ms" aria-hidden="true" style="font-size: 18px">request_quote</span>Presupuestos</a>
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: #344054; text-decoration: none; font-size: 13px"><span class="ms" aria-hidden="true" style="font-size: 18px">download</span>Exportar datos</a>
+    <a href="Iconos.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: #344054; text-decoration: none; font-size: 13px"><span class="ms" aria-hidden="true" style="font-size: 18px">settings</span>Ajustes</a>
+  </div>
+
+  <div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-top: 1px solid #E4E7EC">
+    <span style="width: 32px; height: 32px; border-radius: 50%; background: #9D174D; color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center">R</span>
+    <span style="flex: 1; display: flex; flex-direction: column; line-height: 1.25">
+      <span style="font-weight: 600; font-size: 13px">Raúl</span>
+      <span style="font-size: 12px; color: #5B6576">Mi cuenta</span>
+    </span>
+    <button type="button" aria-label="Cerrar sesión" style="all: unset; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: #5B6576"><span class="ms" aria-hidden="true">logout</span></button>
+  </div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["resumen","movimientos","analisis","objetivos","importar"],"default":"resumen"},"$preview":{"width":248,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'resumen';
+    const base = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:14px;';
+    const on = base + 'background:#E6F2F0;color:#0B5C55;font-weight:600;';
+    const off = base + 'color:#344054;font-weight:500;';
+    const s = {}, f = {};
+    ['resumen','movimientos','analisis','objetivos'].forEach((k) => { s[k] = k === a ? on : off; f[k] = k === a ? 'f' : ''; });
+    return { s, f };
+  }
+}
+</script>
+</body>
+</html>

@@ -40,6 +40,7 @@ def _operation(row: ChangeOperationRow, entries: list[ChangeEntryRow]) -> Operat
         ),
         undone_at=_as_utc(row.undone_at) if row.undone_at else None,
         undone_by=UserId(row.undone_by) if row.undone_by else None,
+        via=row.via,
     )
 
 
@@ -57,6 +58,7 @@ class SqlChangeRepository:
                 created_at=o.created_at,
                 action=o.action,
                 summary=o.summary,
+                via=o.via,
             )
         )
         self._s.flush()

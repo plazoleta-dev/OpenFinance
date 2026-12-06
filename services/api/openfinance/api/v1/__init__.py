@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from openfinance.api.v1 import (
     alerts,
+    assistant,
     attachments,
     auth,
     automation,
@@ -31,6 +32,7 @@ from openfinance.api.v1 import (
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(meta.router)
+router.include_router(assistant.router)
 router.include_router(merchants.router)
 router.include_router(rates.router)
 router.include_router(reports.router)

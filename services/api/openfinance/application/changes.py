@@ -29,7 +29,11 @@ from openfinance.domain.imports.batch import ImportStatus
 from openfinance.domain.ledger import LedgerError, Transaction, TransactionKind
 from openfinance.domain.merchants import Merchant, MerchantId, join_keys, split_keys
 from openfinance.domain.rates import ExchangeRate
-from openfinance.domain.savings import contribution_from_definition
+from openfinance.domain.savings import (
+    budget_definition,
+    budget_from_definition,
+    contribution_from_definition,
+)
 from openfinance.domain.schedule import from_definition as from_schedule_definition
 from openfinance.domain.shared import Currency
 from openfinance.domain.shared.ids import AccountId, TransactionId, UserId
@@ -90,6 +94,7 @@ def record(
         action=action,
         summary=summary[:MAX_SUMMARY],
         changes=tuple(changes),
+        via=actor.via,
     )
     uow.changes.add(operation)
     return operation
@@ -145,6 +150,12 @@ def recent_operations(uow: UnitOfWork, actor: Actor) -> list[Operation]:
     return uow.changes.for_actor(actor.household_id, actor.user_id, RECENT_OPERATIONS)
 
 
+_LINK_SUMMARIES = {
+    "transfer.link": "Traspaso enlazado con otra cuenta",
+    "transfer.unlink": "Traspaso desenlazado de otra cuenta",
+}
+
+
 def display_summary(operation: Operation, visible: set[str] | None = None) -> str:
     """El resumen con el número de movimientos que puede ver quien lo lee.
 
@@ -157,6 +168,18 @@ def display_summary(operation: Operation, visible: set[str] | None = None) -> st
     )
     n = len(ids) if visible is None else sum(1 for i in ids if i in visible)
     base = operation.summary
+    if operation.action in _LINK_SUMMARIES and visible is not None:
+        # el resumen cita el concepto de los dos lados: si uno es de una cuenta personal de
+        # otra persona, quien lee no debe verlo (ADR-0013, revisión OF-1705)
+        sides = {
+            side
+            for c in operation.changes
+            if c.entity is Entity.LINK
+            for side in (c.entity_id, c.before, c.after)
+            if side
+        }
+        if not {str(side) for side in sides} <= visible:
+            return _LINK_SUMMARIES[operation.action]
     if operation.action == "transaction.edit" and n > 1:
         return f"{base} y {n - 1} más"
     if operation.action == "transactions.categorize":
@@ -189,6 +212,13 @@ def transaction_history(
         for o in operations
         for c in o.changes
         if c.entity is Entity.TRANSACTION
+    } | {
+        TransactionId(UUID(str(side)))
+        for o in operations
+        for c in o.changes
+        if c.entity is Entity.LINK
+        for side in (c.entity_id, c.before, c.after)
+        if side
     }
     accounts = {a.id for a in visible_accounts(uow, actor)}
     visible = {
@@ -259,6 +289,8 @@ def _apply(
             done, rest = _apply_split(uow, actor, visible, entity_id, changes)
         elif entity is Entity.MERCHANT:
             done, rest = _apply_merchant(uow, actor, entity_id, changes)
+        elif entity is Entity.BUDGET:
+            done, rest = _apply_budget(uow, actor, entity_id, changes)
         else:
             done, rest = _apply_import(uow, actor, entity_id, changes)
         applied += done
@@ -593,6 +625,37 @@ def _apply_split(
             kept.append(c)
     if applied:
         uow.splits.set(actor.household_id, tid, decode_parts(state, t.amount.currency.code))
+    return applied, kept
+
+
+def _apply_budget(
+    uow: UnitOfWork, actor: Actor, entity_id: str, changes: list[Change]
+) -> tuple[int, list[Change]]:
+    """El presupuesto de una categoría (OF-1704): ``definition`` es su texto o ``None``."""
+    category_id = CategoryId(UUID(entity_id))
+    if uow.categories.get(actor.household_id, category_id) is None:
+        return 0, changes
+    applied, kept = 0, []
+    for c in changes:
+        current = next(
+            (
+                b
+                for b in uow.budgets.for_household(actor.household_id)
+                if b.category_id == category_id
+            ),
+            None,
+        )
+        state = budget_definition(current) if current else None
+        if c.field != "definition" or state != c.before:
+            kept.append(c)
+            continue
+        if c.after is None:
+            uow.budgets.delete(actor.household_id, category_id)
+        else:
+            uow.budgets.upsert(
+                budget_from_definition(actor.household_id, category_id, str(c.after))
+            )
+        applied += 1
     return applied, kept
 
 

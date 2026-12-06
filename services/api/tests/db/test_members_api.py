@@ -100,6 +100,13 @@ def test_every_write_route_refuses_a_viewer(app, as_raul, seed):
         ("POST", "/api/v1/notifications/subscriptions/remove"),
         ("PUT", "/api/v1/notifications/preferences"),
         ("POST", "/api/v1/reports/run"),
+        ("POST", "/api/v1/me/tokens"),
+        ("DELETE", "/api/v1/me/tokens/{token_id}"),
+        # el asistente: preguntar y retirar lo que pidió, nunca decidir (OF-1704)
+        ("POST", "/api/v1/assistant/runs"),
+        ("POST", "/api/v1/assistant/runs/{run_id}/messages"),
+        ("DELETE", "/api/v1/assistant/runs/{run_id}"),
+        ("POST", "/api/v1/assistant/proposals/{proposal_id}/cancel"),
         # no usan sesión de hogar
         ("POST", "/api/v1/auth/login"),
         ("POST", "/api/v1/auth/logout"),
@@ -275,6 +282,24 @@ def test_changing_a_role_takes_effect_at_once(app, as_raul, seed):
     assert viewer.post("/api/v1/transactions", json=body).status_code == 201
     as_raul.put(f"/api/v1/household/members/{uid}/role", json={"role": "viewer"})
     assert viewer.post("/api/v1/transactions", json=body).status_code == 403
+
+
+def test_an_owner_who_is_demoted_cannot_come_back_with_an_old_invitation(app, as_raul, as_elena):
+    """Revisión OF-1705: sus invitaciones pendientes se revocan y, además, una invitación solo
+    vale mientras quien la creó sigue administrando el hogar."""
+    elena = as_elena.get("/api/v1/me").json()["user"]["id"]
+    kept = invite(as_elena, "owner")
+    assert (
+        as_raul.put(f"/api/v1/household/members/{elena}/role", json={"role": "editor"}).status_code
+        == 204
+    )
+    assert as_raul.get("/api/v1/household/invitations").json() == []
+    _, r = accept(app, kept["token"], email="otra-elena@example.org")
+    assert r.status_code == 422
+    # aunque vuelva a administrar, la invitación revocada sigue sin valer
+    as_raul.put(f"/api/v1/household/members/{elena}/role", json={"role": "owner"})
+    _, r = accept(app, kept["token"], email="otra-elena@example.org")
+    assert r.status_code == 422
 
 
 def test_the_household_always_keeps_an_owner(as_raul, as_elena):

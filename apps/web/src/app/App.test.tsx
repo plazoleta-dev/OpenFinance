@@ -3257,6 +3257,105 @@ describe('Personas del hogar (OF-1601)', () => {
   })
 })
 
+describe('Tokens de la API (OF-1701)', () => {
+  const TOKEN = {
+    id: 't-1',
+    name: 'Hoja de cálculo',
+    scope: 'read',
+    created_at: '2026-10-01T10:00:00Z',
+    expires_at: '2026-12-30T10:00:00Z',
+    last_used_at: null,
+    expired: false,
+  }
+  const base = (extra: object = {}) => ({
+    'GET /api/v1/version': { body: { current: '0.2.0', enabled: false, latest: null, url: null, update_available: false } },
+    'GET /api/v1/csv-profiles': { body: [] },
+    'GET /api/v1/rates': { body: [] },
+    'GET /api/v1/household/members': { body: [] },
+    'GET /api/v1/household/invitations': { body: [] },
+    ...extra,
+  })
+
+  it('crea un token, lo enseña una vez y lo revoca', async () => {
+    window.location.hash = '#ajustes'
+    let listed: object[] = []
+    const calls = loggedIn(
+      base({
+        'GET /api/v1/me/tokens': () => ({ body: listed }),
+        'POST /api/v1/me/tokens': () => {
+          listed = [{ ...TOKEN, name: 'Mi script', scope: 'write' }]
+          return { status: 201, body: { token: listed[0], value: 'of_secreto-123' } }
+        },
+        'DELETE /api/v1/me/tokens/t-1': { status: 204 },
+      }),
+    )
+    render(<App />)
+    const card = await screen.findByRole('region', { name: 'Tokens de la API' })
+    await userEvent.type(within(card).getByLabelText('Para qué es'), 'Mi script')
+    await userEvent.selectOptions(within(card).getByLabelText('Qué podrá hacer'), 'write')
+    await userEvent.selectOptions(within(card).getByLabelText('Caduca en'), '30')
+    await userEvent.click(within(card).getByRole('button', { name: 'Crear token' }))
+    const input = (await within(card).findByLabelText('Token nuevo')) as HTMLInputElement
+    expect(input.value).toBe('of_secreto-123')
+    const post = calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/v1/me/tokens')
+    expect(JSON.parse(String(post?.body))).toEqual({ name: 'Mi script', scope: 'write', expires_in_days: 30 })
+    const list = await within(card).findByRole('list', { name: 'Tus tokens' })
+    expect(within(list).getByText(/leer y escribir/)).toBeInTheDocument()
+    expect(list.textContent).not.toContain('of_secreto-123')
+    await userEvent.click(within(list).getByRole('button', { name: 'Revocar «Mi script»' }))
+    expect(await screen.findByText('Token «Mi script» revocado')).toBeInTheDocument()
+    await waitFor(() => expect(within(card).queryByRole('list', { name: 'Tus tokens' })).toBeNull())
+  })
+
+  it('explica cómo conectar un cliente MCP si está encendido', async () => {
+    window.location.hash = '#ajustes'
+    loggedIn(base({ 'GET /api/v1/me/tokens': { body: [] }, 'GET /api/v1/integrations': { body: { mcp_enabled: true, mcp_path: '/mcp' } } }))
+    render(<App />)
+    const mcp = await screen.findByLabelText('Servidor MCP')
+    expect(mcp.textContent).toContain(`${window.location.origin}/mcp`)
+    expect(mcp.textContent).toContain('solo leer')
+  })
+
+  it('dice cómo encender el MCP si está apagado', async () => {
+    window.location.hash = '#ajustes'
+    loggedIn(base({ 'GET /api/v1/me/tokens': { body: [] }, 'GET /api/v1/integrations': { body: { mcp_enabled: false, mcp_path: '/mcp' } } }))
+    render(<App />)
+    const mcp = await screen.findByLabelText('Servidor MCP')
+    expect(mcp.textContent).toContain('OPENFINANCE_MCP_ENABLED=true')
+  })
+
+  it('marca los caducados y los que no se han usado', async () => {
+    window.location.hash = '#ajustes'
+    loggedIn(
+      base({
+        'GET /api/v1/me/tokens': {
+          body: [TOKEN, { ...TOKEN, id: 't-2', name: 'Viejo', expired: true, last_used_at: '2026-09-01T10:00:00Z' }],
+        },
+      }),
+    )
+    render(<App />)
+    const list = await screen.findByRole('list', { name: 'Tus tokens' })
+    const [first, second] = within(list).getAllByRole('listitem')
+    expect(first.textContent).toContain('sin usar')
+    expect(second.textContent).toContain('caducado')
+    expect(second.textContent).toContain('usado el 1 de septiembre de 2026')
+  })
+
+  it('Mis cambios dice con qué token se hizo cada cosa', async () => {
+    window.location.hash = '#cambios'
+    loggedIn({
+      'GET /api/v1/changes': {
+        body: [
+          { id: 'op-1', actor_id: 'u-raul', created_at: '2026-10-10T10:00:00Z', action: 'transaction.create', summary: 'Cena', undone: false, changes: [], via: 'Mi script' },
+        ],
+      },
+    })
+    render(<App />)
+    const list = await screen.findByRole('list', { name: 'Mis cambios' })
+    expect(list.textContent).toContain('con el token «Mi script»')
+  })
+})
+
 describe('Reparto de gastos (OF-1602)', () => {
   const eurs = (amount: string) => ({ amount, currency: 'EUR' })
   const PEOPLE = [
@@ -3482,5 +3581,96 @@ describe('Reparto de gastos (OF-1602)', () => {
     const card = await screen.findByRole('region', { name: 'Viajes y eventos' })
     expect(within(card).getByRole('button', { name: 'Ver resumen de Roma' })).toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: /Cerrar|Crear evento/ })).toBeNull()
+  })
+})
+
+describe('Asistente (OF-1704)', () => {
+  const PROPOSAL = {
+    id: 'p-1',
+    kind: 'categorize',
+    summary: 'Clasificar 1 gasto como «Restaurantes»',
+    details: ['Categoría: «Restaurantes»', '· 2026-10-14 · GLOVO 50% DTO · -23.40 EUR · Conjunta'],
+    status: 'pending_approval',
+    fingerprint: 'f'.repeat(64),
+    created_at: '2026-10-15T10:00:00Z',
+    expires_at: '2026-10-16T10:00:00Z',
+    mine: true,
+    decided_by_me: false,
+    can_decide: true,
+    decided_at: null,
+    reason: null,
+    operation_id: null,
+  }
+  const RUN = {
+    id: 'r-1',
+    title: '¿Cuánto gastamos?',
+    status: 'ok',
+    created_at: '2026-10-15T10:00:00Z',
+    updated_at: '2026-10-15T10:00:00Z',
+    tool_calls: 1,
+    tokens: 300,
+    messages: [
+      { role: 'user', text: '¿Cuánto gastamos?', tools: [] },
+      { role: 'assistant', text: '', tools: ['insights.month'] },
+      { role: 'assistant', text: 'En octubre, 112,74 €.', tools: [] },
+    ],
+    proposals: [PROPOSAL],
+  }
+  const ON = { enabled: true, provider: 'anthropic', model: 'claude-opus-5-5', sends_data_out: true }
+
+  it('dice cómo encenderlo si está apagado', async () => {
+    window.location.hash = '#asistente'
+    loggedIn({ 'GET /api/v1/assistant': { body: { enabled: false, provider: null, model: null, sends_data_out: false } } })
+    render(<App />)
+    expect(await screen.findByText(/OPENFINANCE_LLM_PROVIDER/)).toBeInTheDocument()
+  })
+
+  it('pregunta, cita lo que consultó y aprueba una propuesta con su huella', async () => {
+    window.location.hash = '#asistente'
+    let proposals: object[] = []
+    const calls = loggedIn({
+      'GET /api/v1/assistant': { body: ON },
+      'GET /api/v1/assistant/runs': { body: [] },
+      'GET /api/v1/assistant/proposals': () => ({ body: proposals }),
+      'POST /api/v1/assistant/runs': () => {
+        proposals = [PROPOSAL]
+        return { status: 201, body: RUN }
+      },
+      'POST /api/v1/assistant/proposals/p-1/approve': () => {
+        proposals = [{ ...PROPOSAL, details: [], status: 'succeeded', can_decide: false, decided_by_me: true, operation_id: 'op-1' }]
+        return { body: proposals[0] }
+      },
+    })
+    render(<App />)
+    expect(await screen.findByText(/se envían a anthropic \(claude-opus-5-5\)/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Tu pregunta'), '¿Cuánto gastamos?')
+    await userEvent.click(screen.getByRole('button', { name: 'Preguntar' }))
+    const chat = await screen.findByRole('list', { name: 'Conversación' })
+    expect(within(chat).getByText('En octubre, 112,74 €.')).toBeInTheDocument()
+    expect(within(chat).getByText('Ha consultado: insights.month')).toBeInTheDocument()
+    const list = await screen.findByRole('list', { name: 'Propuestas' })
+    // antes de aprobar se ve todo lo que hará, no solo el resumen (revisión OF-1705)
+    const details = within(list).getByRole('list', { name: /^Qué hará/ })
+    expect(details).toHaveTextContent('GLOVO 50% DTO · -23.40 EUR · Conjunta')
+    await userEvent.click(within(list).getByRole('button', { name: 'Aprobar' }))
+    expect(await screen.findByText(/Hecho\. Puedes deshacerlo/)).toBeInTheDocument()
+    const approve = calls.find((c) => c.url.pathname === '/api/v1/assistant/proposals/p-1/approve')
+    expect(JSON.parse(String(approve?.body))).toEqual({ fingerprint: 'f'.repeat(64) })
+    expect(await within(list).findByRole('button', { name: 'Deshacer' })).toBeInTheDocument()
+  })
+
+  it('quien solo lee ve las propuestas pero no puede decidirlas', async () => {
+    window.location.hash = '#asistente'
+    loggedIn({
+      'GET /api/v1/assistant': { body: { ...ON, provider: 'openai_compatible', model: 'qwen', sends_data_out: false } },
+      'GET /api/v1/assistant/runs': { body: [] },
+      'GET /api/v1/assistant/proposals': { body: [{ ...PROPOSAL, can_decide: false }] },
+    })
+    render(<App />)
+    expect(await screen.findByText(/nada sale de casa/)).toBeInTheDocument()
+    const list = await screen.findByRole('list', { name: 'Propuestas' })
+    expect(within(list).queryByRole('button', { name: 'Aprobar' })).toBeNull()
+    expect(within(list).getByRole('button', { name: 'Retirar' })).toBeInTheDocument()
+    expect(within(list).getByText(/otra persona del hogar/)).toBeInTheDocument()
   })
 })

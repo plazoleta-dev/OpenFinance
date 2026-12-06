@@ -540,6 +540,20 @@ Done (not tested with real people inviting and splitting; only tests and the dem
 
 ---
 
+## Phase 17 · Platform 1.0 (v1.0)
+
+In progress: OF-1701 to OF-1704 done; OF-1705 has its internal review done and waits for the external one. Scope in [ADR-0027](../adr/0027-plataforma-api-mcp-asistente.md), accepted on 6 December 2026. It reactivates [ADR-0004](../adr/0004-separacion-core-manager.md) and [ADR-0005](../adr/0005-aprobacion-humana.md). Each ticket carries its migration, its OpenAPI change (`make openapi`), negative privacy tests and, if it changes data, change log with undo. The LLM is always simulated in CI. `v1.0.0` is tagged after `v0.1.0`.
+
+| ID | Ticket | Definition of done |
+| --- | --- | --- |
+| OF-1701 ✅ | Personal API tokens | `read` or `write` scope, expiry of 30, 90 or 365 days and at most 10 per person; shown once and only the hash is stored; act with the person's current role and visibility; `Authorization: Bearer` without `X-Requested-With`, and cookie plus token at once is 400; session-only routes (tokens, password, sessions, people, bank, export, alert dismissals, notifications) refuse tokens, and a test walks them all; a `read` token writes on no write route (all are walked); revoked or expired gives 401; changing the password revokes them; last use visible; the change log names the token |
+| OF-1702 ✅ | Tool Gateway with read tools | Typed tools with argument and result schemas over the existing use cases and the caller's `Actor`; catalogue of ADR-0027 (accounts, transactions, insights, budgets, goals, schedule, forecast, net worth, cash flow, reports, alerts, balances); amounts as strings with currency; imported text marked as untrusted; row limits and cursor; each call in `tool_calls` without its result, kept 90 days; a tool never shows another person's personal account or another household |
+| OF-1703 ✅ | Read-only MCP server | Streamable HTTP at `/mcp`, off by default; only `read` tokens (a `write` token is rejected); `tools/list` only publishes read tools and no call writes; 60 calls per minute per token; `Origin` checked; tested with an MCP client in CI; deployment guide with Claude Desktop and Claude Code and what leaves the installation |
+| OF-1704 ✅ | Assistant with proposals and approval | Proposals with fingerprint, states and 24-hour expiry (ADR-0005); proposable operations: categorize, rule, tag, budget and scheduled payment; only a person with write role who sees every resource approves (personal account: only its owner); executing revalidates and goes through the use cases with one undoable change-log operation; idempotent retry; `anthropic` and `openai_compatible` adapters, off by default; the model only reads through the gateway and only creates proposals; untrusted text in marked blocks; `AgentRun` per person with tool results, deleted after 90 days; 10 tool calls per run and 50 runs per person per day; "Asistente" screen; 🧪 a malicious description in a simulated run gets the model nothing the person cannot see or do |
+| OF-1705 ⏳ | External security audit and v1.0 | External review of authentication, authorization, MCP and assistant (OWASP ASVS L2 and OWASP LLM Top 10); high and critical findings fixed; report or summary in `docs/security/`; versions at 1.0.0, annotated tag `v1.0.0` and GitHub release, after `v0.1.0`. **Done:** [internal review](../security/2026-12-internal-review.md) of 6 December 2026, with no critical or high findings and its 5 medium findings fixed, plus the [scope for the external reviewer](../security/external-audit-scope.md). **Pending:** the external review, its fixes and the tag. The internal review's "Accepted and pending" list (idle session timeout, token limit per household, scheduled purge of runs…) goes after 1.0 unless the external reviewer rates it higher |
+
+---
+
 ## After v0.2
 
 Inspired by Wallet, Spendee, Fintonic and Actual Budget. Each phase starts with its ADR and is broken down into tickets when started. Estimated effort for one person full time.
@@ -553,6 +567,6 @@ Inspired by Wallet, Spendee, Fintonic and Actual Budget. Each phase starts with 
 | 14 · Bank connection | v0.7 | Done: [Phase 14](#phase-14--bank-connection-v07) | OF-1401 … OF-1404 | ✅ |
 | 15 · Reports and net worth | v0.8 | Done: [Phase 15](#phase-15--reports-and-net-worth-v08) | OF-1501 … OF-1504 | ✅ |
 | 16 · Extended household | v0.9 | Done: [Phase 16](#phase-16--extended-household-v09) | OF-1601 … OF-1603 | ✅ |
-| 17 · Platform 1.0 | v1.0 | API with tokens, read-only MCP server, assistant with approval (ADR-0004, ADR-0005), external security audit | OF-1701 … OF-1705 | 6 weeks |
+| 17 · Platform 1.0 | v1.0 | In progress: [Phase 17](#phase-17--platform-10-v10) (API tokens, read-only MCP server, assistant with approval, external security audit) | OF-1701 … OF-1705 | 6 weeks |
 
 Deliberately out of scope: financial scoring, loans, insurance and interest-bearing accounts (they are an intermediation business) and end-to-end encryption (it would prevent computing the aggregates on the server; it is covered with disk and backup encryption).

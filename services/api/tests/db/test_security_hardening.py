@@ -55,6 +55,7 @@ class TestSessions:
         assert login(as_raul, "raul@example.org").status_code == 200
         new = as_raul.cookies.get("of_session")
         assert new != old
+        as_raul.cookies.clear()
         as_raul.cookies.set("of_session", old)
         assert as_raul.get("/api/v1/me").status_code == 401
 

@@ -44,6 +44,19 @@ class Settings(BaseSettings):
     """El PEM de la clave privada de la aplicación. Se admite con ``\\n`` en una sola línea."""
     bank_redirect_url: str = ""
     """Adonde vuelve el banco tras autorizar: la raíz de la web, registrada en el agregador."""
+    mcp_enabled: bool = False
+    """Servidor MCP de solo lectura en ``/mcp`` (ADR-0027, OF-1703). Apagado por defecto."""
+    mcp_calls_per_minute: int = Field(default=60, ge=1, le=600)
+    """Peticiones por minuto y token al servidor MCP."""
+    llm_provider: Literal["none", "anthropic", "openai_compatible"] = "none"
+    """Modelo del asistente (ADR-0027, OF-1704). Apagado por defecto."""
+    llm_model: str = ""
+    """Para ``anthropic``, ``claude-opus-5-5`` si se deja vacío; obligatorio en el otro."""
+    llm_api_key: str = ""
+    llm_base_url: str = ""
+    """Solo ``openai_compatible``: p. ej. ``http://ollama:11434/v1``."""
+    llm_max_tokens_per_run: int = Field(default=200_000, ge=10_000, le=5_000_000)
+    """Tokens (entrada y salida) que puede gastar una conversación."""
 
     @model_validator(mode="after")
     def _check(self) -> "Settings":
@@ -53,6 +66,13 @@ class Settings(BaseSettings):
             ZoneInfo(self.timezone)
         except (ZoneInfoNotFoundError, ValueError) as exc:
             raise ValueError(f"Zona horaria no válida: {self.timezone}") from exc
+        if self.llm_provider == "anthropic" and not self.llm_api_key:
+            raise ValueError("OPENFINANCE_LLM_API_KEY es obligatoria con el proveedor anthropic")
+        if self.llm_provider == "openai_compatible" and not (self.llm_base_url and self.llm_model):
+            raise ValueError(
+                "El proveedor openai_compatible necesita OPENFINANCE_LLM_BASE_URL y "
+                "OPENFINANCE_LLM_MODEL"
+            )
         if "*" in self.cors_origins:
             raise ValueError("OPENFINANCE_CORS_ORIGINS no admite '*' con cookies de sesión")
         return self

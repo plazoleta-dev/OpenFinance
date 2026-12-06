@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from openfinance.domain.assistant import AgentRun, Message
 from openfinance.domain.attachments import Attachment
 from openfinance.domain.automation import AutomationRule
 from openfinance.domain.bank import (
@@ -36,6 +37,7 @@ from openfinance.domain.notifications import (
     PushSubscription,
     SendResult,
 )
+from openfinance.domain.proposals import ActionExecution, ActionProposal, Approval
 from openfinance.domain.rates import ExchangeRate
 from openfinance.domain.reconciliation import Reconciliation
 from openfinance.domain.reports import SavedReport
@@ -46,6 +48,8 @@ from openfinance.domain.shared.ids import AccountId, TransactionId, UserId, Work
 from openfinance.domain.sharing import Event, Guest, Settlement, SharedExpense
 from openfinance.domain.splits import SplitPart
 from openfinance.domain.templates import TransactionTemplate
+from openfinance.domain.tokens import ApiToken
+from openfinance.domain.tools import ToolCall
 from openfinance.domain.workspaces import Household, Invitation, Role
 
 
@@ -68,6 +72,14 @@ class TransactionQuery:
     limit: int = 1000
     after: tuple[datetime, UUID] | None = None
     """Cursor (OF-803): solo los movimientos posteriores a este en el orden del listado."""
+    date_from: date | None = None
+    """Desde este día, incluido (OF-1702)."""
+    date_to: date | None = None
+    """Hasta este día, incluido (OF-1702)."""
+    min_amount: Decimal | None = None
+    """Importe mínimo en valor absoluto, sin signo (OF-1702)."""
+    max_amount: Decimal | None = None
+    """Importe máximo en valor absoluto, sin signo (OF-1702)."""
 
     def __post_init__(self) -> None:
         if (self.year is None) != (self.month is None):
@@ -78,6 +90,17 @@ class TransactionQuery:
             raise ValueError("Mes no válido")
         if not 1 <= self.limit <= 5000:
             raise ValueError("Límite no válido")
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("La fecha de inicio va después de la de fin")
+        for bound in (self.min_amount, self.max_amount):
+            if bound is not None and bound < 0:
+                raise ValueError("Los importes del filtro van sin signo")
+        if (
+            self.min_amount is not None
+            and self.max_amount is not None
+            and self.min_amount > self.max_amount
+        ):
+            raise ValueError("El importe mínimo es mayor que el máximo")
 
 
 @dataclass(frozen=True, slots=True)
@@ -641,6 +664,90 @@ class SessionRepository(Protocol):
         ...
 
 
+class ApiTokenRepository(Protocol):
+    """Tokens personales de la API (OF-1701). Revocar no borra: deja la fecha."""
+
+    def add(self, token: ApiToken) -> None: ...
+    def by_hash(self, token_hash: str) -> ApiToken | None: ...
+    def for_user(self, user_id: UserId) -> list[ApiToken]:
+        """Los no revocados de esa persona, del más reciente al más antiguo."""
+        ...
+
+    def touch(self, token_id: UUID, now: datetime) -> None: ...
+    def revoke(self, user_id: UserId, token_id: UUID, now: datetime) -> bool:
+        """Revoca un token de esa persona. ``False`` si no existe, no es suyo o ya lo estaba."""
+        ...
+
+    def revoke_for_user(self, user_id: UserId, now: datetime) -> int: ...
+    def revoke_all(self, now: datetime) -> int: ...
+
+
+class ToolCallRepository(Protocol):
+    """Registro de llamadas a herramientas (OF-1702). Sin resultados."""
+
+    def add(self, call: ToolCall) -> None: ...
+    def for_user(self, household_id: WorkspaceId, user_id: UserId, limit: int) -> list[ToolCall]:
+        """Las de esa persona, de la más reciente a la más antigua."""
+        ...
+
+    def purge_before(self, cutoff: datetime) -> int: ...
+
+
+class ProposalRepository(Protocol):
+    """Propuestas, aprobaciones y ejecuciones (ADR-0005, OF-1704)."""
+
+    def add(self, proposal: ActionProposal) -> None: ...
+    def get(
+        self, household_id: WorkspaceId, proposal_id: UUID, lock: bool = False
+    ) -> ActionProposal | None:
+        """``lock`` bloquea la fila hasta confirmar: dos decisiones a la vez no se pisan."""
+        ...
+
+    def for_household(
+        self, household_id: WorkspaceId, since: datetime, limit: int
+    ) -> list[ActionProposal]:
+        """Las creadas desde ``since``, de la más reciente a la más antigua."""
+        ...
+
+    def for_run(self, household_id: WorkspaceId, run_id: UUID) -> list[ActionProposal]: ...
+    def save(self, proposal: ActionProposal) -> None:
+        """Guarda el estado y la decisión; lo demás es inmutable."""
+        ...
+
+    def add_approval(self, approval: Approval) -> None: ...
+    def approvals(self, proposal_id: UUID) -> list[Approval]: ...
+    def add_execution(self, execution: ActionExecution) -> None:
+        """Una clave de idempotencia repetida es un conflicto (``ConflictError`` al confirmar)."""
+        ...
+
+    def execution(self, idempotency_key: str) -> ActionExecution | None: ...
+
+
+class AgentRunRepository(Protocol):
+    """Conversaciones con el asistente (OF-1704)."""
+
+    def add(self, run: AgentRun) -> None: ...
+    def get(self, household_id: WorkspaceId, user_id: UserId, run_id: UUID) -> AgentRun | None:
+        """Con sus mensajes. Solo si es de esa persona."""
+        ...
+
+    def for_user(self, household_id: WorkspaceId, user_id: UserId, limit: int) -> list[AgentRun]:
+        """Sin mensajes, de la más reciente a la más antigua."""
+        ...
+
+    def count_since(self, household_id: WorkspaceId, user_id: UserId, since: datetime) -> int: ...
+    def save(self, run: AgentRun) -> None:
+        """Estado, contadores y fecha. Los mensajes van con ``append``."""
+        ...
+
+    def append(self, run_id: UUID, start: int, messages: list[Message]) -> None:
+        """Añade mensajes a partir de la posición ``start``."""
+        ...
+
+    def delete(self, household_id: WorkspaceId, user_id: UserId, run_id: UUID) -> bool: ...
+    def purge_before(self, cutoff: datetime) -> int: ...
+
+
 class ChangeRepository(Protocol):
     def add(self, operation: Operation) -> None: ...
     def get(self, household_id: WorkspaceId, operation_id: UUID) -> Operation | None: ...
@@ -682,6 +789,14 @@ class UnitOfWork(Protocol):
     def transactions(self) -> TransactionRepository: ...
     @property
     def sessions(self) -> SessionRepository: ...
+    @property
+    def tokens(self) -> ApiTokenRepository: ...
+    @property
+    def tool_calls(self) -> ToolCallRepository: ...
+    @property
+    def proposals(self) -> ProposalRepository: ...
+    @property
+    def runs(self) -> AgentRunRepository: ...
     @property
     def imports(self) -> ImportBatchRepository: ...
     @property
@@ -735,4 +850,8 @@ class UnitOfWork(Protocol):
 
     def commit(self) -> None:
         """Confirma la transacción. Un conflicto de integridad se traduce en ConflictError."""
+        ...
+
+    def rollback(self) -> None:
+        """Descarta lo que no se ha confirmado."""
         ...

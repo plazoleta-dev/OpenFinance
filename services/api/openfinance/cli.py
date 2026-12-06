@@ -5,8 +5,8 @@ público: el alta se hace una vez desde el servidor.
 
 ``openfinance member-patterns`` guarda los textos del banco que identifican la aportación
 de cada persona, y ``openfinance statement-check`` comprueba un extracto sin base de datos
-mostrando solo recuentos. ``openfinance sessions revoke-all`` cierra todas las sesiones (se
-usa tras restaurar una copia).
+mostrando solo recuentos. ``openfinance sessions revoke-all`` cierra todas las sesiones y revoca
+los tokens de la API (se usa tras restaurar una copia).
 
 ``openfinance alerts notify`` envía los avisos nuevos por Web Push (se programa con cron) y
 ``openfinance alerts keys`` genera las claves VAPID.
@@ -273,7 +273,7 @@ def _users(args: argparse.Namespace) -> int:
     with get_session_factory()() as session:
         try:
             revoked = set_password(
-                SqlUnitOfWork(session), Argon2PasswordHasher(), args.email, password
+                SqlUnitOfWork(session), Argon2PasswordHasher(), args.email, password, utc_now()
             )
         except ApplicationError as exc:
             print(f"No se ha cambiado la contraseña: {exc}", file=sys.stderr)
@@ -283,6 +283,7 @@ def _users(args: argparse.Namespace) -> int:
     print(f"Contraseña cambiada para {args.email}.")
     if revoked:
         print("Se han cerrado sus sesiones abiertas.")
+    print("Sus tokens de la API, si tenía, se han revocado.")
     return 0
 
 
@@ -457,7 +458,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     sessions = sub.add_parser("sessions", help="Sesiones abiertas")
     session_actions = sessions.add_subparsers(dest="action", required=True)
     session_actions.add_parser(
-        "revoke-all", help="Cerrar todas las sesiones e imprimir cuántas había"
+        "revoke-all",
+        help="Cerrar todas las sesiones, revocar los tokens e imprimir cuántas sesiones había",
     )
     sessions.set_defaults(func=_sessions)
 

@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from openfinance import __version__
-from openfinance.api.deps import ActorDep, ReleaseSourceDep
+from openfinance.api.deps import ActorDep, ReleaseSourceDep, SettingsDep
 from openfinance.application import updates
 from openfinance.domain import BOUNDED_CONTEXTS
 
@@ -46,3 +46,16 @@ def get_version(_: ActorDep, source: ReleaseSourceDep) -> VersionOut:
         url=info.url,
         update_available=info.update_available,
     )
+
+
+class IntegrationsOut(BaseModel):
+    mcp_enabled: bool = Field(
+        description="Si el servidor MCP de solo lectura está encendido (OPENFINANCE_MCP_ENABLED)"
+    )
+    mcp_path: str = Field(description="Ruta del servidor MCP en esta instalación")
+
+
+@router.get("/integrations", response_model=IntegrationsOut)
+def get_integrations(_: ActorDep, settings: SettingsDep) -> IntegrationsOut:
+    """Qué integraciones externas están encendidas, para explicarlas en Ajustes (OF-1703)."""
+    return IntegrationsOut(mcp_enabled=settings.mcp_enabled, mcp_path="/mcp")

@@ -177,6 +177,68 @@ If the restore fails midway, the script says so and leaves the API stopped. Do n
 
 From the web app, **"Exportar"** (Export) (top right) downloads a JSON or a ZIP with one CSV per entity. Each person exports what they see: the other's personal account is not included. For a full backup, use `make backup`.
 
+### Using the API from a script
+
+In **Ajustes → Tokens de la API** each person creates a personal token ([ADR-0027](../adr/0027-plataforma-api-mcp-asistente.md)). It is shown once; store it like a password. Send it in the `Authorization` header, without the cookie:
+
+```bash
+curl -H "Authorization: Bearer of_…" https://finanzas.example.org/api/v1/insights/month
+```
+
+- A **read** token only reads (and runs reports); a **write** token does what your role allows. Neither sees another person's personal account.
+- Tokens cannot change passwords or sessions, manage people or invitations, connect the bank, export, or change notifications: those need the web app.
+- They expire after 30, 90 or 365 days. Revoke one from Ajustes when you stop using it. Changing your password, «Cerrar sesión en los demás dispositivos» and `openfinance sessions revoke-all` revoke every token.
+- Five wrong tokens from the same IP within 15 minutes block further attempts from it for a while (HTTP 429).
+
+### Connecting an AI assistant (MCP)
+
+OpenFinance can act as a read-only [MCP](https://modelcontextprotocol.io) server, so Claude Desktop, Claude Code or another MCP client can answer questions about your finances. It is **off by default**. To turn it on, set this in `.env` and run `make up`:
+
+```bash
+OPENFINANCE_MCP_ENABLED=true
+```
+
+The server is at `https://finanzas.example.org/mcp` (Streamable HTTP). It only accepts **read** tokens: a write token is rejected with 403. The tools are the same as in the Tool Gateway (accounts, transactions, month summary, trends, budgets, goals, schedule, forecast, net worth, cash flow, reports, alerts and balances), and none of them writes.
+
+With Claude Code, using a read token created in **Ajustes → Tokens de la API**:
+
+```bash
+claude mcp add --transport http openfinance https://finanzas.example.org/mcp --header "Authorization: Bearer of_…"
+```
+
+In Claude Desktop, add a remote MCP server with the same URL and header, or use a local bridge such as `mcp-remote` if your version only accepts local servers. Ajustes shows the exact URL of your installation.
+
+**What leaves the installation.** Each answer from a tool (amounts, merchants, bank descriptions, notes) goes to the MCP client and, from there, to the model provider that client uses. Nothing else is sent, and OpenFinance does not contact any provider itself. The token only sees what its person sees: never the other person's personal account.
+
+- Each token can make at most 60 requests per minute (`OPENFINANCE_MCP_CALLS_PER_MINUTE`); beyond that, HTTP 429.
+- Requests from a browser of another origin are rejected (protection against DNS rebinding).
+- Every call is recorded (tool, arguments, number of rows, outcome; never the result) and kept 90 days.
+- Revoking the token in Ajustes cuts off the client at once.
+
+### The assistant
+
+The **Asistente** screen (✨ at the top) answers questions about your finances and can propose changes that a person approves. It is **off by default**. Turn it on in `.env` with one of these and run `make up`:
+
+```bash
+# Anthropic (the model defaults to claude-opus-5-5)
+OPENFINANCE_LLM_PROVIDER=anthropic
+OPENFINANCE_LLM_API_KEY=sk-ant-…
+
+# Or a model on your own network (Ollama, llama.cpp, vLLM…)
+OPENFINANCE_LLM_PROVIDER=openai_compatible
+OPENFINANCE_LLM_BASE_URL=http://ollama:11434/v1
+OPENFINANCE_LLM_MODEL=qwen3
+```
+
+- **It only reads what you see and changes nothing by itself.** It uses the same read tools as the MCP server, with your permissions. When it suggests a change (categorize expenses, create a rule, tag, create a budget or a scheduled payment), it leaves a **proposal**. Someone with permission to change data, who can see everything the proposal touches, approves or rejects it; a proposal about a personal account is only for its owner. Proposals expire after 24 hours.
+- **You see the whole change before approving.** Under each pending proposal, the screen lists every transaction it touches (date, bank description, amount and account), every condition and action of a rule, and every field of a scheduled payment. Read them: the summary alone is not enough.
+- **Approving checks everything again.** If something changed in the meantime (for example, you categorized that expense by hand), the proposal fails and nothing is written. What it does goes to «Mis cambios» as one operation and can be undone.
+- **Limits:** 10 tool calls per conversation, `OPENFINANCE_LLM_MAX_TOKENS_PER_RUN` tokens per conversation (200,000 by default) and 50 conversations per person per day (deleting one does not give it back). One question at a time per person, and at most 3 at once in the whole installation.
+- **A model outside your network only over HTTPS.** With `openai_compatible`, a `OPENFINANCE_LLM_BASE_URL` that is not on your network (localhost, a Compose service name, a private IPv4 or IPv6 address, `.local`, `.lan`, `.home.arpa` or `.internal`) must be `https://`, so that neither the key nor your data travel in the clear. Redirects are not followed.
+- **Conversations are private** to whoever had them, and are deleted after 90 days or when you delete them.
+
+**What leaves the installation.** With `anthropic`, your questions and the data the assistant looks up to answer them (amounts, merchants, bank descriptions, notes) go to Anthropic. With a model on your own network, nothing leaves. The Asistente screen says which one is active. Bank descriptions are treated as data, never as instructions; and even if a description tried to steer the model, it could only read what you already see and propose what a person has to approve.
+
 ## 8. Published and signed images (optional)
 
 By default `make up` builds the images on your machine. Each version (`vX.Y.Z`) is also published prebuilt for x86-64 and ARM at `ghcr.io/plazoleta-dev/openfinance-api` and `ghcr.io/plazoleta-dev/openfinance-web`, **signed with [cosign](https://github.com/sigstore/cosign)** without own keys: the signature comes from the identity of the GitHub workflow that built them and is recorded in Sigstore's public log. They also carry a bill of materials (SBOM) and provenance.

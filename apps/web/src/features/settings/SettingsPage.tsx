@@ -8,6 +8,7 @@ import { formatMoney } from '../../lib/format'
 import { ExchangeRates } from './ExchangeRates'
 import { BankSettings } from './BankSettings'
 import { MembersSettings } from './MembersSettings'
+import { TokenSettings } from './TokenSettings'
 import { NotificationSettings } from './NotificationSettings'
 import { type Theme, getTheme, setTheme } from '../../lib/theme'
 import { useLoad } from '../../lib/useLoad'
@@ -279,7 +280,7 @@ function Sessions() {
   return (
     <div className="card stack">
       <h2>Sesiones</h2>
-      <p className="small muted">Si has entrado desde un móvil o un ordenador que ya no usas, cierra allí la sesión desde aquí.</p>
+      <p className="small muted">Si has entrado desde un móvil o un ordenador que ya no usas, cierra allí la sesión desde aquí. También se revocan tus tokens de la API.</p>
       <div className="toolbar">
         <button className="btn" type="button" onClick={() => void revoke()}>
           Cerrar sesión en los demás dispositivos
@@ -380,6 +381,7 @@ export function SettingsPage() {
           <NotificationSettings />
           <ExchangeRates />
           <Sessions />
+          <TokenSettings />
           <Version />
           <div className="card stack">
             <h2>Más ajustes</h2>

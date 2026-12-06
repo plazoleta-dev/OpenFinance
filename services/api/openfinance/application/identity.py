@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from openfinance.application.errors import (
     AuthenticationError,
@@ -114,8 +114,21 @@ def logout(uow: UnitOfWork, token: str) -> None:
         uow.commit()
 
 
-def set_password(uow: UnitOfWork, hasher: PasswordHasher, email: str, password: str) -> int:
+def _now(now: datetime | None) -> datetime:
+    return now if now is not None else datetime.now(UTC)
+
+
+def set_password(
+    uow: UnitOfWork,
+    hasher: PasswordHasher,
+    email: str,
+    password: str,
+    now: datetime | None = None,
+) -> int:
     """Cambia la contraseña de una persona y cierra sus sesiones. Devuelve cuántas había.
+
+    También revoca sus tokens de la API (OF-1701): quien cambia la contraseña porque cree
+    que alguien la conoce no quiere dejar abierta ninguna otra puerta.
 
     Se usa desde el servidor (``openfinance users set-password``) cuando alguien la olvida.
     """
@@ -129,6 +142,7 @@ def set_password(uow: UnitOfWork, hasher: PasswordHasher, email: str, password: 
         raise NotFoundError(f"No hay ninguna persona con el email {normalized}")
     uow.users.set_password_hash(user.id, hasher.hash(password))
     revoked = uow.sessions.delete_for_user(user.id)
+    uow.tokens.revoke_for_user(user.id, _now(now))
     uow.commit()
     return revoked
 
@@ -140,10 +154,12 @@ def change_own_password(
     current: str,
     new: str,
     current_token: str,
+    now: datetime | None = None,
 ) -> int:
     """Cambia la contraseña de quien está dentro (pide la actual) y cierra sus otras sesiones.
 
-    Devuelve cuántas sesiones se han cerrado. La de este navegador sigue abierta.
+    Devuelve cuántas sesiones se han cerrado. La de este navegador sigue abierta. Sus tokens
+    de la API se revocan todos (OF-1701).
     """
     user = uow.users.get(actor.user_id)
     if user is None or not hasher.verify(user.password_hash, current):
@@ -156,13 +172,18 @@ def change_own_password(
         raise InvalidRequestError("La nueva contraseña es igual que la actual")
     uow.users.set_password_hash(user.id, hasher.hash(new))
     revoked = uow.sessions.delete_for_user(user.id, keep=_hash_token(current_token))
+    uow.tokens.revoke_for_user(user.id, _now(now))
     uow.commit()
     return revoked
 
 
-def revoke_other_sessions(uow: UnitOfWork, actor: Actor, current_token: str) -> int:
-    """Cierra las sesiones de quien pregunta en otros navegadores y dispositivos."""
+def revoke_other_sessions(
+    uow: UnitOfWork, actor: Actor, current_token: str, now: datetime | None = None
+) -> int:
+    """Cierra las sesiones de quien pregunta en otros navegadores y dispositivos, y revoca sus
+    tokens de la API (OF-1701). Devuelve cuántas sesiones se han cerrado."""
     revoked = uow.sessions.delete_for_user(actor.user_id, keep=_hash_token(current_token))
+    uow.tokens.revoke_for_user(actor.user_id, _now(now))
     uow.commit()
     return revoked
 
@@ -170,9 +191,10 @@ def revoke_other_sessions(uow: UnitOfWork, actor: Actor, current_token: str) -> 
 def revoke_all_sessions(uow: UnitOfWork, now: datetime) -> int:
     """Cierra todas las sesiones y purga el contenido caducado de importaciones.
 
-    Se usa tras restaurar una copia: las cookies emitidas antes dejan de valer.
+    Se usa tras restaurar una copia: las cookies y los tokens emitidos antes dejan de valer.
     """
     revoked = uow.sessions.delete_all()
+    uow.tokens.revoke_all(now)
     uow.imports.purge_expired_content(now)
     uow.commit()
     return revoked

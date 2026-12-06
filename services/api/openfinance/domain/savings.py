@@ -75,6 +75,32 @@ class Budget:
             raise SavingsError("Un sobre necesita su mes de inicio, y un límite no")
 
 
+def budget_definition(budget: Budget) -> str:
+    """Texto canónico de un presupuesto para el registro de cambios (OF-1704)."""
+    return json.dumps(
+        {
+            "amount": str(budget.amount.amount),
+            "currency": budget.amount.currency.code,
+            "mode": budget.mode.value,
+            "started": str(budget.started) if budget.started else None,
+        },
+        sort_keys=True,
+    )
+
+
+def budget_from_definition(
+    household_id: WorkspaceId, category_id: CategoryId, definition: str
+) -> Budget:
+    data = json.loads(definition)
+    return Budget(
+        household_id,
+        category_id,
+        Money.of(Decimal(data["amount"]), data["currency"]),
+        BudgetMode(data["mode"]),
+        Month.parse(data["started"]) if data["started"] else None,
+    )
+
+
 def allocation(budget: Budget, overrides: Mapping[Month, Money], month: Month) -> Money:
     """Lo asignado ese mes: el importe de ese mes si tiene uno propio, o el base."""
     return overrides.get(month, budget.amount)

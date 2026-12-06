@@ -781,6 +781,49 @@ class SessionRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ToolCallRow(Base):
+    """Llamada a una herramienta del Tool Gateway (ADR-0027). Sin su resultado."""
+
+    __tablename__ = "tool_calls"
+    __table_args__ = (
+        CheckConstraint("channel IN ('mcp', 'assistant')", name="channel_valid"),
+        Index("ix_tool_calls_created_at", "created_at"),
+        Index("ix_tool_calls_household_user", "household_id", "user_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("households.id"))
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    channel: Mapped[str] = mapped_column(String(10))
+    tool: Mapped[str] = mapped_column(String(40))
+    arguments: Mapped[str] = mapped_column(Text)
+    outcome: Mapped[str] = mapped_column(String(10))
+    rows: Mapped[int] = mapped_column(Integer)
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ApiTokenRow(Base):
+    """Token personal para la API (ADR-0027). Solo se guarda el hash del valor."""
+
+    __tablename__ = "api_tokens"
+    __table_args__ = (
+        CheckConstraint("scope IN ('read', 'write')", name="scope_valid"),
+        Index("ix_api_tokens_user", "user_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("households.id"))
+    name: Mapped[str] = mapped_column(String(60))
+    scope: Mapped[str] = mapped_column(String(5))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class ChangeOperationRow(Base):
     """Una acción de una persona en el registro de cambios (ADR-0017)."""
 
@@ -802,6 +845,8 @@ class ChangeOperationRow(Base):
     summary: Mapped[str] = mapped_column(String(200))
     undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     undone_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    via: Mapped[str | None] = mapped_column(String(60))
+    """Nombre del token con el que se hizo (OF-1701). Se copia: sigue aunque se revoque."""
 
 
 class ChangeEntryRow(Base):
@@ -811,7 +856,7 @@ class ChangeEntryRow(Base):
         CheckConstraint(
             "entity IN ('transaction', 'rule', 'import', 'merchant', 'tag', 'split', 'link', "
             "'account', 'attachment', 'reconciliation', 'rate', 'automation', 'csv_profile', "
-            "'schedule', 'template', 'goal_contribution')",
+            "'schedule', 'template', 'goal_contribution', 'budget')",
             name="entity_valid",
         ),
     )
@@ -826,3 +871,109 @@ class ChangeEntryRow(Base):
     before: Mapped[str] = mapped_column(Text)
     """Valor anterior en JSON (``null``, ``true``, ``"texto"``)."""
     after: Mapped[str] = mapped_column(Text)
+
+
+class ActionProposalRow(Base):
+    """Propuesta de una operación preparada por el asistente (ADR-0005, OF-1704). Inmutable salvo
+    su estado y su decisión."""
+
+    __tablename__ = "action_proposals"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('categorize', 'rule', 'tag', 'budget', 'schedule')", name="kind_valid"
+        ),
+        CheckConstraint(
+            "status IN ('draft', 'pending_approval', 'approved', 'executing', 'succeeded', "
+            "'rejected', 'expired', 'cancelled', 'failed')",
+            name="status_valid",
+        ),
+        Index("ix_action_proposals_household", "household_id", "created_at"),
+        Index("ix_action_proposals_run", "run_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("households.id"))
+    created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    run_id: Mapped[UUID | None] = mapped_column()
+    """Conversación que la creó. Sin clave foránea: la propuesta sigue si se borra la charla."""
+    kind: Mapped[str] = mapped_column(String(20))
+    arguments: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str] = mapped_column(String(300))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    accounts: Mapped[str] = mapped_column(Text)
+    """Cuentas que toca, separadas por comas."""
+    owner_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str | None] = mapped_column(String(300))
+    operation_id: Mapped[UUID | None] = mapped_column()
+
+
+class ApprovalRow(Base):
+    __tablename__ = "approvals"
+    __table_args__ = (
+        CheckConstraint("decision IN ('approved', 'rejected')", name="decision_valid"),
+        Index("ix_approvals_proposal", "proposal_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    proposal_id: Mapped[UUID] = mapped_column(ForeignKey("action_proposals.id", ondelete="CASCADE"))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    approver_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    decision: Mapped[str] = mapped_column(String(10))
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ActionExecutionRow(Base):
+    __tablename__ = "action_executions"
+    __table_args__ = (
+        CheckConstraint("outcome IN ('succeeded', 'failed')", name="outcome_valid"),
+        Index("ix_action_executions_proposal", "proposal_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    proposal_id: Mapped[UUID] = mapped_column(ForeignKey("action_proposals.id", ondelete="CASCADE"))
+    idempotency_key: Mapped[str] = mapped_column(String(120), unique=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    outcome: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str | None] = mapped_column(String(300))
+    operation_id: Mapped[UUID | None] = mapped_column()
+
+
+class AgentRunRow(Base):
+    """Conversación de una persona con el asistente (ADR-0027). Solo la ve ella."""
+
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        CheckConstraint("status IN ('ok', 'limit', 'error')", name="status_valid"),
+        Index("ix_agent_runs_user", "household_id", "user_id", "created_at"),
+        Index("ix_agent_runs_updated_at", "updated_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("households.id"))
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    title: Mapped[str] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(10))
+    tool_calls: Mapped[int] = mapped_column(Integer)
+    input_tokens: Mapped[int] = mapped_column(Integer)
+    output_tokens: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """Borrada por su persona: sin mensajes ni título, pero sigue contando en el cupo del día."""
+
+
+class AgentMessageRow(Base):
+    __tablename__ = "agent_messages"
+
+    run_id: Mapped[UUID] = mapped_column(
+        ForeignKey("agent_runs.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    role: Mapped[str] = mapped_column(String(10))
+    content: Mapped[str] = mapped_column(Text)
+    """El turno en JSON: texto, llamadas, resultados y bloques del proveedor."""

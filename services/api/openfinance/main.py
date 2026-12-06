@@ -10,8 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from openfinance import __version__
-from openfinance.api import health, v1
-from openfinance.api.deps import get_attachment_store
+from openfinance.api import health, mcp, v1
+from openfinance.api.deps import bearer_token, get_attachment_store
 from openfinance.application.attachments import purge_deleted
 from openfinance.application.errors import (
     AggregatorError,
@@ -70,22 +70,37 @@ async def _limit_body_size(request: Request, call_next):  # type: ignore[no-unty
     return await call_next(request)
 
 
-async def _require_csrf_header(request: Request, call_next):  # type: ignore[no-untyped-def]
-    """Las escrituras exigen una cabecera propia.
+def _csrf_guard(session_cookie_name: str):  # type: ignore[no-untyped-def]
+    async def _require_csrf_header(request: Request, call_next):  # type: ignore[no-untyped-def]
+        """Las escrituras con sesión exigen una cabecera propia.
 
-    Un formulario de otra web no puede enviarla, y desde JavaScript obliga a una petición
-    previa de CORS que solo aceptan los orígenes configurados.
-    """
-    if (
-        request.method not in _SAFE_METHODS
-        and request.url.path.startswith("/api/")
-        and request.headers.get(CSRF_HEADER) != CSRF_VALUE
-    ):
-        return JSONResponse(
-            {"detail": f"Falta la cabecera {CSRF_HEADER}: {CSRF_VALUE}"},
-            status_code=status.HTTP_403_FORBIDDEN,
-        )
-    return await call_next(request)
+        Un formulario de otra web no puede enviarla, y desde JavaScript obliga a una petición
+        previa de CORS que solo aceptan los orígenes configurados. Las peticiones con token
+        (``Authorization: Bearer``) no la necesitan: el navegador nunca añade ese token por su
+        cuenta, así que no hay CSRF posible (ADR-0027). Una petición con cookie **y** token se
+        rechaza, para que nunca sea ambiguo quién actúa.
+        """
+        if request.url.path.startswith("/api/"):
+            has_token = bearer_token(request) is not None
+            if has_token and session_cookie_name in request.cookies:
+                return JSONResponse(
+                    {"detail": "Usa la sesión o un token, no los dos a la vez"},
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            # Entrar, salir y aceptar invitaciones son cosa del navegador: siempre la piden.
+            exempt = has_token and not request.url.path.startswith("/api/v1/auth/")
+            if (
+                not exempt
+                and request.method not in _SAFE_METHODS
+                and request.headers.get(CSRF_HEADER) != CSRF_VALUE
+            ):
+                return JSONResponse(
+                    {"detail": f"Falta la cabecera {CSRF_HEADER}: {CSRF_VALUE}"},
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+        return await call_next(request)
+
+    return _require_csrf_header
 
 
 async def _request_context(request: Request, call_next):  # type: ignore[no-untyped-def]
@@ -160,7 +175,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     # El último en añadirse es el más externo: CORS envuelve al resto para que también
     # las respuestas 403/413 lleven sus cabeceras.
-    app.middleware("http")(_require_csrf_header)
+    app.middleware("http")(_csrf_guard(settings.session_cookie_name))
     app.middleware("http")(_limit_body_size)
     app.middleware("http")(_request_context)
     app.add_middleware(
@@ -174,6 +189,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.include_router(health.router)
     app.include_router(v1.router)
+    app.include_router(mcp.router)
     return app
 
 

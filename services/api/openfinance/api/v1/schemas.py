@@ -263,7 +263,32 @@ class PasswordChangeIn(BaseModel):
 
 
 class RevokedOut(BaseModel):
-    revoked: int = Field(description="Sesiones cerradas en otros navegadores")
+    revoked: int = Field(
+        description="Sesiones cerradas en otros navegadores. Tus tokens de la API se revocan todos"
+    )
+
+
+class TokenIn(BaseModel):
+    name: str = Field(max_length=200, description="Para qué es, p. ej. «Hoja de cálculo»")
+    scope: Literal["read", "write"] = Field(
+        default="read", description="«read» solo lee; «write» hace lo que permita tu rol"
+    )
+    expires_in_days: Literal[30, 90, 365] = 90
+
+
+class TokenOut(BaseModel):
+    id: UUID
+    name: str
+    scope: Literal["read", "write"]
+    created_at: datetime
+    expires_at: datetime
+    last_used_at: datetime | None = Field(description="Se apunta como mucho una vez por hora")
+    expired: bool
+
+
+class NewTokenOut(BaseModel):
+    token: TokenOut
+    value: str = Field(description="El token completo. Solo se muestra ahora; guárdalo")
 
 
 class PatternOut(BaseModel):
@@ -458,6 +483,9 @@ class OperationOut(BaseModel):
     action: str
     summary: str
     undone: bool
+    via: str | None = Field(
+        default=None, description="Nombre del token con el que se hizo; vacío si fue con sesión"
+    )
     changes: list[ChangeOut] = Field(description="En el historial de un movimiento, solo los suyos")
 
 

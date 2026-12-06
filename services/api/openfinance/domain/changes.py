@@ -42,6 +42,9 @@ class Entity(StrEnum):
     SPLIT = "split"
     """Partes de un movimiento dividido (OF-1003). Su identificador es el del movimiento; campo
     ``parts`` = «importe@categoría|…» o ``None`` si no está dividido."""
+    BUDGET = "budget"
+    """Presupuesto de una categoría (OF-1704). Su identificador es el de la categoría; campo
+    ``definition``: su texto canónico, o ``None`` si no hay presupuesto."""
     MERCHANT = "merchant"
     """Comercio con nombre propio (OF-1001). Campos: ``name`` y ``keys`` (variantes con «|»);
     ``None`` en ``name`` significa que el comercio no existe."""
@@ -80,6 +83,8 @@ class Operation:
     changes: tuple[Change, ...]
     undone_at: datetime | None = None
     undone_by: UserId | None = None
+    via: str | None = None
+    """Nombre del token con el que se hizo, o ``None`` si fue desde una sesión (OF-1701)."""
 
     @property
     def is_undone(self) -> bool:

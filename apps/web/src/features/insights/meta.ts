@@ -1,7 +1,7 @@
 import type { Category } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 
-export const UNCATEGORIZED = { id: null, name: 'Sin categoría', icon: '❔', color: '#cbd5e1' }
+export const UNCATEGORIZED = { id: null, name: 'Sin categoría', icon: '❔', color: 'var(--chart-uncategorized)' }
 
 export type CategoryMeta = Pick<Category, 'name' | 'icon' | 'color'> & { id: string | null }
 

@@ -35,7 +35,7 @@ export function CashFlowPage() {
                 id: 'balance',
                 label: 'Saldo líquido',
                 points: balances,
-                color: 'var(--accent, #2563eb)',
+                color: 'var(--chart-accent)',
                 area: true,
                 summary: `${formatMoney(data.months[0].end_balance)} → ${formatMoney(data.months[data.months.length - 1].end_balance)}`,
               },

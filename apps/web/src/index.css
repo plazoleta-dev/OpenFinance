@@ -1,53 +1,168 @@
+/*
+ * Inter (SIL OFL 1.1, ver assets/fonts/inter/OFL.txt), empaquetada en local: nada de CDN (ADR-0007).
+ * Fuente variable 100–900, solo los subconjuntos latino y latino extendido.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Tokens del rediseño (OF-1801, docs/product/prototypes/redesign). Los colores solo se definen
+ * aquí: los componentes usan `var(--…)`. styles/contrast.test.ts comprueba cada par de texto.
+ */
 :root {
-  --bg: #f4f6f8;
+  /* Superficies y bordes */
+  --bg: #f6f7f9;
   --surface: #fff;
-  --border: #e3e7ec;
-  --text: #17202b;
-  --muted: #627080;
+  --surface-2: #f9fafb;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+  --row: #f0f2f5;
+  --track: #eef0f3;
+  /* Texto */
+  --text: #101828;
+  --text-2: #344054;
+  --muted: #5b6576;
+  --disabled: #c3c9d2;
+  /* Acento */
   --accent: #0f766e;
+  --accent-strong: #0b5c55;
+  --accent-soft: #e6f2f0;
+  --accent-tint: #f2f8f7;
+  --accent-border: #cfe6e2;
   --on-accent: #fff;
-  --accent-soft: #e2f3f0;
-  --pos: #15803d;
-  --pos-soft: #eaf7ef;
-  --neg: #c2410c;
+  /* Estados */
+  --pos: #067647;
+  --pos-soft: #ecfdf3;
+  --neg: #b42318;
+  --neg-soft: #fef3f2;
   --on-neg: #fff;
-  --neg-soft: #fdefe8;
-  --warn: #b45309;
-  --warn-soft: #fff4e0;
-  --warn-border: #f5d9a8;
-  --track: #edf0f3;
+  --warn: #b54708;
+  --warn-soft: #fef0e1;
+  --warn-tint: #fff8f0;
+  --warn-border: #f5b97a;
+  /* Inverso: barra de acciones masivas, avisos flotantes */
+  --inverse: #101828;
+  --on-inverse: #fff;
+  --on-inverse-muted: #d0d5dd;
+  --on-inverse-accent: #5eead4;
+  /* Bloque destacado */
+  --hero: #0b5c55;
+  --on-hero: #fff;
+  --on-hero-muted: #c9ece6;
+  /* Personas del hogar (iniciales sobre su color) */
+  --person-1: #0f766e;
+  --person-2: #9d174d;
+  --person-3: #3b5bc7;
+  --on-person: #fff;
+  /* Gráficos */
+  --chart-accent: #0f766e;
+  --chart-prev: #98a2b3;
+  --chart-ref: #98a2b3;
+  --chart-pos: #12b76a;
+  --chart-neg: #d92d20;
+  --chart-partial: #a6e3c8;
+  --chart-rest: #cbd5e1;
+  --chart-uncategorized: #dc6803;
   --chart-zero: #cbd5e1;
+  --chart-warn: #dc6803;
+  /* Otros */
   --focus: #1d4ed8;
+  --theme-color: #0f766e;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.08);
+  --shadow-pop: 0 6px 20px rgb(16 24 40 / 0.08);
+  /* Tipografía */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-title: 26px;
+  --fs-kpi: 28px;
+  --fs-section: 16px;
+  --fs-body: 14px;
+  --fs-caption: 13px;
+  --fs-small: 12px;
+  /* Forma y espacio */
   --radius: 14px;
+  --radius-control: 10px;
+  --radius-button: 8px;
+  --radius-tile: 9px;
+  --radius-tile-lg: 11px;
+  --gutter: 40px;
+  --content-max: 1160px;
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 14px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
   color: var(--text);
   background: var(--bg);
 }
 
-/* Modo oscuro (OF-805): sigue al sistema salvo que se elija «Claro» u «Oscuro» en Ajustes. */
+/* Modo oscuro (OF-805): sigue al sistema salvo que se elija «Claro» u «Oscuro» en Ajustes. OF-1818 lo rehace. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --bg: #0e1520;
     --surface: #162130;
+    --surface-2: #1b2738;
     --border: #28364a;
+    --border-strong: #3a4a60;
+    --row: #1f2b3b;
+    --track: #263445;
     --text: #e8eef5;
+    --text-2: #c8d3df;
     --muted: #9fb0c3;
+    --disabled: #4b5a6e;
     --accent: #2dd4bf;
-    --on-accent: #052e2b;
+    --accent-strong: #5eead4;
     --accent-soft: #12332f;
+    --accent-tint: #13302d;
+    --accent-border: #1f4d47;
+    --on-accent: #052e2b;
     --pos: #4ade80;
     --pos-soft: #12331f;
     --neg: #fb923c;
-    --on-neg: #2a1204;
     --neg-soft: #3a1f12;
+    --on-neg: #2a1204;
     --warn: #fbbf24;
     --warn-soft: #3a2c0f;
+    --warn-tint: #2e2410;
     --warn-border: #5c4515;
-    --track: #263445;
+    --inverse: #e8eef5;
+    --on-inverse: #0e1520;
+    --on-inverse-muted: #475569;
+    --on-inverse-accent: #0f766e;
+    --hero: #12332f;
+    --on-hero: #e8eef5;
+    --on-hero-muted: #9fd8cf;
+    --person-1: #0f766e;
+    --person-2: #9d174d;
+    --person-3: #3b5bc7;
+    --on-person: #fff;
+    --chart-accent: #2dd4bf;
+    --chart-prev: #64748b;
+    --chart-ref: #64748b;
+    --chart-pos: #4ade80;
+    --chart-neg: #f87171;
+    --chart-partial: #1f5f4a;
+    --chart-rest: #475569;
+    --chart-uncategorized: #f59e0b;
     --chart-zero: #475569;
+    --chart-warn: #f59e0b;
     --focus: #93c5fd;
+    --theme-color: #162130;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-pop: 0 6px 20px rgb(0 0 0 / 0.4);
     color-scheme: dark;
   }
 }
@@ -55,23 +170,55 @@
 :root[data-theme='dark'] {
   --bg: #0e1520;
   --surface: #162130;
+  --surface-2: #1b2738;
   --border: #28364a;
+  --border-strong: #3a4a60;
+  --row: #1f2b3b;
+  --track: #263445;
   --text: #e8eef5;
+  --text-2: #c8d3df;
   --muted: #9fb0c3;
+  --disabled: #4b5a6e;
   --accent: #2dd4bf;
-  --on-accent: #052e2b;
+  --accent-strong: #5eead4;
   --accent-soft: #12332f;
+  --accent-tint: #13302d;
+  --accent-border: #1f4d47;
+  --on-accent: #052e2b;
   --pos: #4ade80;
   --pos-soft: #12331f;
   --neg: #fb923c;
-  --on-neg: #2a1204;
   --neg-soft: #3a1f12;
+  --on-neg: #2a1204;
   --warn: #fbbf24;
   --warn-soft: #3a2c0f;
+  --warn-tint: #2e2410;
   --warn-border: #5c4515;
-  --track: #263445;
+  --inverse: #e8eef5;
+  --on-inverse: #0e1520;
+  --on-inverse-muted: #475569;
+  --on-inverse-accent: #0f766e;
+  --hero: #12332f;
+  --on-hero: #e8eef5;
+  --on-hero-muted: #9fd8cf;
+  --person-1: #0f766e;
+  --person-2: #9d174d;
+  --person-3: #3b5bc7;
+  --on-person: #fff;
+  --chart-accent: #2dd4bf;
+  --chart-prev: #64748b;
+  --chart-ref: #64748b;
+  --chart-pos: #4ade80;
+  --chart-neg: #f87171;
+  --chart-partial: #1f5f4a;
+  --chart-rest: #475569;
+  --chart-uncategorized: #f59e0b;
   --chart-zero: #475569;
+  --chart-warn: #f59e0b;
   --focus: #93c5fd;
+  --theme-color: #162130;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-pop: 0 6px 20px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
@@ -94,12 +241,15 @@ a {
 }
 
 h1 {
-  font-size: 24px;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin: 0 0 4px;
 }
 
 h2 {
-  font-size: 16px;
+  font-size: var(--fs-section);
+  font-weight: 600;
   margin: 0 0 12px;
 }
 
@@ -394,7 +544,7 @@ h2 {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.08);
+  box-shadow: var(--shadow-pop);
 }
 
 .export-panel p {
@@ -773,8 +923,8 @@ tr.dim {
   bottom: 20px;
   right: 20px;
   max-width: min(420px, calc(100vw - 40px));
-  background: #1f2937;
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   border: 1px solid var(--border);
   padding: 10px 14px;
   border-radius: 10px;
@@ -794,7 +944,7 @@ tr.dim {
   margin-left: 12px;
   background: none;
   border: 0;
-  color: #93c5fd;
+  color: var(--on-inverse-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -844,7 +994,7 @@ table.stale {
 }
 
 .chart .ref {
-  stroke: #94a3b8;
+  stroke: var(--chart-ref);
   stroke-dasharray: 5 4;
   stroke-width: 1.5;
 }
@@ -894,14 +1044,14 @@ table.stale {
 }
 
 .card.hero {
-  background: linear-gradient(135deg, #0f766e, #115e59);
-  color: #fff;
+  background: var(--hero);
+  color: var(--on-hero);
   border: 0;
 }
 
 .card.hero .label,
 .card.hero .muted {
-  color: #c9ece6;
+  color: var(--on-hero-muted);
 }
 
 .kpi .value.medium {
@@ -940,8 +1090,8 @@ table.stale {
 
 .hero .pill.up,
 .hero .pill.down {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  background: color-mix(in srgb, var(--on-hero) 18%, transparent);
+  color: var(--on-hero);
 }
 
 .catlist {
@@ -1072,7 +1222,7 @@ ul.plain {
 }
 
 .budget-warning .track > i {
-  background: #d97706;
+  background: var(--chart-warn);
 }
 
 .budget-over .track > i {
@@ -1399,7 +1549,7 @@ ul.plain {
 }
 
 .detail-row > td {
-  background: var(--surface-2, rgba(0, 0, 0, 0.03));
+  background: var(--surface-2);
 }
 .tx-detail .toolbar.wrap {
   flex-wrap: wrap;
@@ -1426,7 +1576,7 @@ ul.plain {
   padding: 8px 10px;
   margin-bottom: 8px;
   border-radius: 8px;
-  background: var(--surface-2, rgba(37, 99, 235, 0.06));
+  background: var(--accent-tint);
   flex-wrap: wrap;
 }
 .btn.danger {

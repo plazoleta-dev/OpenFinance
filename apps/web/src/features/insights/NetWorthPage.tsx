@@ -50,7 +50,7 @@ export function NetWorthPage() {
                 id: 'net',
                 label: 'Patrimonio neto',
                 points: values,
-                color: 'var(--accent, #2563eb)',
+                color: 'var(--chart-accent)',
                 area: true,
                 summary: `${formatMoney(data.history[0].net)} → ${formatMoney(data.today.net)}`,
               },

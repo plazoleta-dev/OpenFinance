@@ -16,8 +16,9 @@ export function applyTheme(theme: Theme) {
   const root = document.documentElement
   if (theme === 'auto') root.removeAttribute('data-theme')
   else root.setAttribute('data-theme', theme)
-  const dark = theme === 'dark' || (theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#162130' : '#0f766e')
+  // El color de la barra del navegador sale del token `--theme-color` del tema activo (OF-1801).
+  const color = getComputedStyle(root).getPropertyValue('--theme-color').trim()
+  if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
 }
 
 export function setTheme(theme: Theme) {

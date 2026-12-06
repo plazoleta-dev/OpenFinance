@@ -22,8 +22,8 @@ describe('gráficos (ADR-0014)', () => {
         title="2.247 €"
         subtitle="3 categorías"
         segments={[
-          { id: 'a', label: 'Vivienda', value: 785, valueText: '785 €', color: '#0f766e' },
-          { id: 'b', label: 'Super', value: 520, valueText: '520 €', color: '#16a34a' },
+          { id: 'a', label: 'Vivienda', value: 785, valueText: '785 €', color: 'var(--chart-accent)' },
+          { id: 'b', label: 'Super', value: 520, valueText: '520 €', color: 'var(--chart-pos)' },
           { id: 'c', label: 'Devoluciones', value: -20, valueText: '-20 €', color: '#999' },
         ]}
         active="b"
@@ -56,7 +56,7 @@ describe('gráficos (ADR-0014)', () => {
     )
     const bars = container.querySelectorAll('[data-bar] rect')
     expect(bars).toHaveLength(3)
-    expect(bars[1]).toHaveAttribute('fill', '#c2410c')
+    expect((bars[1] as SVGElement).style.fill).toBe('var(--chart-neg)')
     expect(container.querySelector('[data-bar="0"]')).toHaveClass('dim')
     expect(container.querySelector('[data-bar="2"]')).not.toHaveClass('dim')
     expect(container.querySelector('line.zero')).not.toBeNull()
@@ -108,8 +108,8 @@ describe('gráficos (ADR-0014)', () => {
       <LineChart
         label="Ritmo de gasto"
         series={[
-          { id: 'now', label: 'Este mes', points: [10, 20, null, null], color: '#0f766e', area: true, summary: '20 €' },
-          { id: 'prev', label: 'Anterior', points: [5, 15, 25, 30], color: '#94a3b8', dashed: true, summary: '30 €' },
+          { id: 'now', label: 'Este mes', points: [10, 20, null, null], color: 'var(--chart-accent)', area: true, summary: '20 €' },
+          { id: 'prev', label: 'Anterior', points: [5, 15, 25, 30], color: 'var(--chart-prev)', dashed: true, summary: '30 €' },
         ]}
         xLabels={[[0, '1'], [3, '4']]}
       />,

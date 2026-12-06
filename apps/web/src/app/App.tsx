@@ -32,7 +32,7 @@ import { ROUTES, type RouteId, TITLES, routeHref, useRoute, useSharedParamsKey }
 
 type Session = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'error' } | { kind: 'ready'; me: Me }
 
-const COLORS = ['#0f766e', '#db2777', '#2563eb']
+const COLORS = ['var(--person-1)', 'var(--person-2)', 'var(--person-3)']
 
 function Page({ route }: { route: RouteId }) {
   switch (route) {

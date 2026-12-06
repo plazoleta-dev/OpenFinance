@@ -8,7 +8,7 @@ import { MonthPicker, NoData } from './common'
 import { useCategoryMeta } from './meta'
 
 const MAIN_CATEGORIES = 6
-const REST_COLOR = '#cbd5e1'
+const REST_COLOR = 'var(--chart-rest)'
 
 export function TrendsPage() {
   const { month } = useHousehold()
@@ -122,7 +122,7 @@ export function TrendsPage() {
             label: shortMonth(m.month),
             value: geometry(toCents(m.saved.amount)),
             valueText: m.has_data ? formatMoney(m.saved) : 'sin datos',
-            color: '#16a34a',
+            color: 'var(--chart-pos)',
           }))}
           reference={
             averageSaved

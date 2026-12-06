@@ -29,7 +29,7 @@ export function StackedBars({ rows, label, height = 240 }: { rows: StackRow[]; l
                   const h = p.value * scale
                   y -= h
                   return (
-                    <rect key={p.id} x={x} y={y} width={bw * 0.7} height={h} fill={p.color}>
+                    <rect key={p.id} x={x} y={y} width={bw * 0.7} height={h} style={{ fill: p.color }}>
                       <title>{`${r.label} · ${p.label}: ${p.valueText}`}</title>
                     </rect>
                   )

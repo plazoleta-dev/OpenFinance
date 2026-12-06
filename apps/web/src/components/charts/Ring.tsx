@@ -1,4 +1,4 @@
-export function Ring({ percent, label, size = 84, color = '#0f766e' }: { percent: number; label: string; size?: number; color?: string }) {
+export function Ring({ percent, label, size = 84, color = 'var(--chart-accent)' }: { percent: number; label: string; size?: number; color?: string }) {
   const r = size / 2 - 7
   const c = size / 2
   const circ = 2 * Math.PI * r
@@ -11,7 +11,7 @@ export function Ring({ percent, label, size = 84, color = '#0f766e' }: { percent
         cx={c}
         cy={c}
         fill="none"
-        stroke={color}
+        style={{ stroke: color }}
         strokeWidth={9}
         strokeLinecap="round"
         strokeDasharray={`${(p / 100) * circ} ${circ}`}

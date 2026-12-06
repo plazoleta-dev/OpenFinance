@@ -59,14 +59,14 @@ export function LineChart({
               {s.area && (
                 <polygon
                   points={`${X(pts[0][0])},${height - pad.b} ${path} ${X(lastI)},${height - pad.b}`}
-                  fill={s.color}
+                  style={{ fill: s.color }}
                   opacity={0.1}
                 />
               )}
               <polyline
                 points={path}
                 fill="none"
-                stroke={s.color}
+                style={{ stroke: s.color }}
                 strokeWidth={s.dashed ? 2 : 3}
                 strokeDasharray={s.dashed ? '6 5' : undefined}
                 strokeLinejoin="round"
@@ -74,7 +74,7 @@ export function LineChart({
               >
                 <title>{`${s.label}: ${s.summary}`}</title>
               </polyline>
-              <circle cx={X(lastI)} cy={Y(lastV)} r={4.5} fill={s.color}>
+              <circle cx={X(lastI)} cy={Y(lastV)} r={4.5} style={{ fill: s.color }}>
                 <title>{`${s.label}: ${s.summary}`}</title>
               </circle>
             </g>

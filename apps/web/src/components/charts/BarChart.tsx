@@ -10,8 +10,8 @@ export function BarChart({
   height = 200,
   reference,
   highlight,
-  color = '#0f766e',
-  negativeColor = '#c2410c',
+  color = 'var(--chart-accent)',
+  negativeColor = 'var(--chart-neg)',
 }: {
   data: Bar[]
   label: string
@@ -49,7 +49,7 @@ export function BarChart({
                 width={bw * 0.64}
                 height={h}
                 rx={4}
-                fill={d.value < 0 ? negativeColor : (d.color ?? color)}
+                style={{ fill: d.value < 0 ? negativeColor : (d.color ?? color) }}
                 opacity={dim ? 0.45 : 1}
               >
                 <title>{`${d.label}: ${d.valueText}`}</title>

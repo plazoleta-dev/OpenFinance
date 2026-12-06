@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(join(import.meta.dirname, '../index.css'), 'utf8')
 
 /**
- * OF-804/OF-805: el texto de cada par de colores del tema claro y del oscuro llega a 4,5:1
+ * OF-804/OF-805/OF-1801: el texto de cada par de colores del tema claro y del oscuro llega a 4,5:1
  * (WCAG 2.1 AA). axe no puede medirlo en jsdom, así que se calcula aquí desde el propio CSS.
  */
 function tokens(selector: RegExp): Record<string, string> {
@@ -36,14 +36,27 @@ export function ratio(a: string, b: string) {
 
 /** [texto, fondo]: lo que de verdad se pinta una sobre otra en index.css. */
 const PAIRS: Array<[string, string]> = [
+  // Texto general
   ['text', 'bg'],
   ['text', 'surface'],
+  ['text', 'surface-2'],
+  ['text', 'accent-tint'],
+  ['text', 'warn-soft'],
+  ['text-2', 'bg'],
+  ['text-2', 'surface'],
+  ['text-2', 'accent-tint'],
   ['muted', 'bg'],
   ['muted', 'surface'],
+  ['muted', 'surface-2'],
+  ['muted', 'track'],
+  // Acento: enlaces, menú activo, botón principal
   ['accent', 'surface'],
   ['accent', 'bg'],
   ['accent', 'accent-soft'],
+  ['accent-strong', 'accent-soft'],
+  ['accent-strong', 'accent-tint'],
   ['on-accent', 'accent'],
+  // Estados
   ['pos', 'surface'],
   ['pos', 'bg'],
   ['pos', 'pos-soft'],
@@ -52,8 +65,17 @@ const PAIRS: Array<[string, string]> = [
   ['neg', 'neg-soft'],
   ['on-neg', 'neg'],
   ['warn', 'warn-soft'],
+  ['warn', 'warn-tint'],
   ['warn', 'surface'],
-  ['text', 'warn-soft'],
+  // Inverso, bloque destacado e iniciales de las personas
+  ['on-inverse', 'inverse'],
+  ['on-inverse-muted', 'inverse'],
+  ['on-inverse-accent', 'inverse'],
+  ['on-hero', 'hero'],
+  ['on-hero-muted', 'hero'],
+  ['on-person', 'person-1'],
+  ['on-person', 'person-2'],
+  ['on-person', 'person-3'],
 ]
 
 describe.each([
@@ -63,6 +85,12 @@ describe.each([
 ])('contraste del tema %s', (_name, theme) => {
   it.each(PAIRS)('%s sobre %s llega a 4,5:1', (fg, bg) => {
     expect(ratio(theme[fg], theme[bg]), `${fg} ${theme[fg]} sobre ${bg} ${theme[bg]}`).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('los tokens de cada tema', () => {
+  it('el oscuro redefine todos los colores del claro', () => {
+    expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort())
   })
 })
 

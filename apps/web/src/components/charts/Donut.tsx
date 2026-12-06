@@ -41,7 +41,7 @@ export function Donut({
                   cx={c}
                   cy={c}
                   fill="none"
-                  stroke={s.color}
+                  style={{ stroke: s.color }}
                   strokeWidth={thickness}
                   strokeDasharray={`${len} ${circ - len}`}
                   strokeDashoffset={-offset}

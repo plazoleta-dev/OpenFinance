@@ -225,7 +225,7 @@ export function MonthPage() {
                       id: 'prev',
                       label: 'Mes anterior',
                       points: pad(o.previous_daily),
-                      color: '#94a3b8',
+                      color: 'var(--chart-prev)',
                       dashed: true,
                       summary: formatMoney(money(o.previous_daily[o.previous_daily.length - 1])),
                     },
@@ -235,7 +235,7 @@ export function MonthPage() {
                 id: 'now',
                 label: 'Este mes',
                 points: pad(o.daily),
-                color: '#0f766e',
+                color: 'var(--chart-accent)',
                 area: true,
                 summary: formatMoney(o.spent),
               },
@@ -257,12 +257,12 @@ export function MonthPage() {
           />
           <div className="legend">
             <span>
-              <i style={{ background: '#0f766e' }} />
+              <i style={{ background: 'var(--chart-accent)' }} />
               Este mes
             </span>
             {o.previous_daily.length > 0 && (
               <span>
-                <i className="dash" style={{ borderColor: '#94a3b8' }} />
+                <i className="dash" style={{ borderColor: 'var(--chart-prev)' }} />
                 Mes anterior
               </span>
             )}

@@ -37,10 +37,11 @@ UI screens in the diagram (the app UI is in Spanish): "Este mes" (This month), "
 | budgeting | Monthly budgets per category |
 | imports | Reading bank CSVs, normalization and deduplication |
 | insights | Aggregates for charts, savings goals, ideas and simulator |
+| manager | Tool Gateway: typed read tools over the use cases, run with the caller's identity and logged ([ADR-0027](../adr/0027-plataforma-api-mcp-asistente.md)) |
 
 The list lives in `openfinance.domain.BOUNDED_CONTEXTS` and is exposed at `GET /api/v1/meta`.
 
-Deferred (ADR-0012): `manager`, `approvals`, `modules`, `sharing` and advanced `audit`.
+Deferred (ADR-0012): `modules` and advanced `audit`. `approvals` arrives with the assistant (OF-1704, ADR-0027).
 
 ## Dependency rules
 

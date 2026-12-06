@@ -47,6 +47,7 @@ from openfinance.domain.sharing import Event, Guest, Settlement, SharedExpense
 from openfinance.domain.splits import SplitPart
 from openfinance.domain.templates import TransactionTemplate
 from openfinance.domain.tokens import ApiToken
+from openfinance.domain.tools import ToolCall
 from openfinance.domain.workspaces import Household, Invitation, Role
 
 
@@ -69,6 +70,14 @@ class TransactionQuery:
     limit: int = 1000
     after: tuple[datetime, UUID] | None = None
     """Cursor (OF-803): solo los movimientos posteriores a este en el orden del listado."""
+    date_from: date | None = None
+    """Desde este día, incluido (OF-1702)."""
+    date_to: date | None = None
+    """Hasta este día, incluido (OF-1702)."""
+    min_amount: Decimal | None = None
+    """Importe mínimo en valor absoluto, sin signo (OF-1702)."""
+    max_amount: Decimal | None = None
+    """Importe máximo en valor absoluto, sin signo (OF-1702)."""
 
     def __post_init__(self) -> None:
         if (self.year is None) != (self.month is None):
@@ -79,6 +88,17 @@ class TransactionQuery:
             raise ValueError("Mes no válido")
         if not 1 <= self.limit <= 5000:
             raise ValueError("Límite no válido")
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("La fecha de inicio va después de la de fin")
+        for bound in (self.min_amount, self.max_amount):
+            if bound is not None and bound < 0:
+                raise ValueError("Los importes del filtro van sin signo")
+        if (
+            self.min_amount is not None
+            and self.max_amount is not None
+            and self.min_amount > self.max_amount
+        ):
+            raise ValueError("El importe mínimo es mayor que el máximo")
 
 
 @dataclass(frozen=True, slots=True)
@@ -660,6 +680,17 @@ class ApiTokenRepository(Protocol):
     def revoke_all(self, now: datetime) -> int: ...
 
 
+class ToolCallRepository(Protocol):
+    """Registro de llamadas a herramientas (OF-1702). Sin resultados."""
+
+    def add(self, call: ToolCall) -> None: ...
+    def for_user(self, household_id: WorkspaceId, user_id: UserId, limit: int) -> list[ToolCall]:
+        """Las de esa persona, de la más reciente a la más antigua."""
+        ...
+
+    def purge_before(self, cutoff: datetime) -> int: ...
+
+
 class ChangeRepository(Protocol):
     def add(self, operation: Operation) -> None: ...
     def get(self, household_id: WorkspaceId, operation_id: UUID) -> Operation | None: ...
@@ -703,6 +734,8 @@ class UnitOfWork(Protocol):
     def sessions(self) -> SessionRepository: ...
     @property
     def tokens(self) -> ApiTokenRepository: ...
+    @property
+    def tool_calls(self) -> ToolCallRepository: ...
     @property
     def imports(self) -> ImportBatchRepository: ...
     @property

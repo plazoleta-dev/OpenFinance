@@ -781,6 +781,28 @@ class SessionRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ToolCallRow(Base):
+    """Llamada a una herramienta del Tool Gateway (ADR-0027). Sin su resultado."""
+
+    __tablename__ = "tool_calls"
+    __table_args__ = (
+        CheckConstraint("channel IN ('mcp', 'assistant')", name="channel_valid"),
+        Index("ix_tool_calls_created_at", "created_at"),
+        Index("ix_tool_calls_household_user", "household_id", "user_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("households.id"))
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    channel: Mapped[str] = mapped_column(String(10))
+    tool: Mapped[str] = mapped_column(String(40))
+    arguments: Mapped[str] = mapped_column(Text)
+    outcome: Mapped[str] = mapped_column(String(10))
+    rows: Mapped[int] = mapped_column(Integer)
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class ApiTokenRow(Base):
     """Token personal para la API (ADR-0027). Solo se guarda el hash del valor."""
 

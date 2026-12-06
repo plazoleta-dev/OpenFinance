@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import calendar
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -169,6 +169,16 @@ class SqlTransactionRepository:
             stmt = stmt.where(
                 TransactionRow.description.icontains(query.text.strip(), autoescape=True)
             )
+        if query.date_from is not None:
+            start = datetime.combine(query.date_from, time.min)  # hora local del banco
+            stmt = stmt.where(TransactionRow.booked_at >= start)
+        if query.date_to is not None:
+            end = datetime.combine(query.date_to, time.max)
+            stmt = stmt.where(TransactionRow.booked_at <= end)
+        if query.min_amount is not None:
+            stmt = stmt.where(func.abs(TransactionRow.amount) >= query.min_amount)
+        if query.max_amount is not None:
+            stmt = stmt.where(func.abs(TransactionRow.amount) <= query.max_amount)
         if query.category_id is not None:
             stmt = stmt.where(
                 or_(

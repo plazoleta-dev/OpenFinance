@@ -9,8 +9,8 @@ Format: context → decision → consequences. An accepted ADR is not edited; it
 | [0001](0001-monolito-modular.md) | Modular monolith as the initial architecture | Accepted |
 | [0002](0002-workspace-frontera-aislamiento.md) | Workspace as the isolation boundary | Accepted (simplified by 0012) |
 | [0003](0003-postgresql.md) | PostgreSQL as the main storage | Accepted |
-| [0004](0004-separacion-core-manager.md) | Separation between Core and Manager | Deferred (0012) |
-| [0005](0005-aprobacion-humana.md) | Human approval for operations prepared by agents | Deferred (0012) |
+| [0004](0004-separacion-core-manager.md) | Separation between Core and Manager | Deferred (0012); reactivated by 0027 if it is accepted |
+| [0005](0005-aprobacion-humana.md) | Human approval for operations prepared by agents | Deferred (0012); reactivated by 0027 if it is accepted |
 | [0006](0006-modulos-oficiales-primero.md) | Official modules first; public SDK later | Deferred (0012) |
 | [0007](0007-local-first-self-hosted.md) | Local-first and self-hosted with optional external services | Accepted |
 | [0008](0008-licencia-agpl.md) | AGPL-3.0 as the distribution license | Accepted |
@@ -32,3 +32,4 @@ Format: context → decision → consequences. An accepted ADR is not edited; it
 | [0024](0024-conexion-con-el-banco.md) | Bank connection through a PSD2 aggregator | Accepted |
 | [0025](0025-informes-y-patrimonio.md) | Net worth, cash flow, custom reports and export v2 | Accepted |
 | [0026](0026-hogar-ampliado.md) | Extended household: more people with roles, expense splitting and events | Accepted |
+| [0027](0027-plataforma-api-mcp-asistente.md) | Platform 1.0: API tokens, read-only MCP server and assistant with approval | Proposed |

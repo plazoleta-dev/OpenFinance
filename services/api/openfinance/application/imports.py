@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from openfinance.application.automation import rules_for_account as automation_rules_for_account
@@ -68,6 +68,8 @@ class PreviewRow:
     tags: tuple[str, ...] = ()
     note: str = ""
     merchant: str | None = None
+    rule_applied: bool = False
+    """Alguna regla (aprendida o con condiciones) decide algo que se guardará (OF-1814)."""
 
     @property
     def kind(self) -> TransactionKind:
@@ -100,6 +102,31 @@ class ImportPreview:
     @property
     def duplicate_count(self) -> int:
         return sum(1 for r in self.rows if r.duplicate)
+
+    @property
+    def uncategorized_count(self) -> int:
+        """Gastos nuevos que entrarán sin categoría: los que hay que revisar (OF-1814)."""
+        return sum(
+            1
+            for r in self.rows
+            if not r.duplicate and r.kind is TransactionKind.EXPENSE and r.category_id is None
+        )
+
+    @property
+    def categorized_count(self) -> int:
+        """Filas nuevas que entran clasificadas: gastos con categoría de una regla y filas cuyo
+        tipo (ingreso, aportación, traspaso…) ya es su categoría. Con ``uncategorized_count``
+        suma ``new_count``; un duplicado no cuenta nunca (OF-1814)."""
+        return self.new_count - self.uncategorized_count
+
+    @property
+    def period_start(self) -> date | None:
+        """Primer día con movimientos en el extracto, duplicados incluidos (OF-1814)."""
+        return min((r.row.booked_at.date() for r in self.rows), default=None)
+
+    @property
+    def period_end(self) -> date | None:
+        return max((r.row.booked_at.date() for r in self.rows), default=None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,6 +264,9 @@ def preview_rows(
         category = decision.category_id if kind is TransactionKind.EXPENSE else None
         if category in hidden:
             category = None
+        applied = category is not None or bool(
+            decision.kind or decision.tags or decision.note or decision.merchant
+        )
         rows.append(
             PreviewRow(
                 r,
@@ -247,6 +277,7 @@ def preview_rows(
                 decision.tags,
                 decision.note or "",
                 decision.merchant,
+                applied,
             )
         )
     return rows

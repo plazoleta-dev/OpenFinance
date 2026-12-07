@@ -4104,6 +4104,11 @@
               }
             ]
           },
+          "categorized_count": {
+            "description": "Filas nuevas que entran clasificadas: gastos con categoría de una regla y filas cuyo tipo ya es su categoría (ingreso, aportación, traspaso…). Con uncategorized_count suma new_count; un duplicado no cuenta",
+            "title": "Categorized Count",
+            "type": "integer"
+          },
           "duplicate_count": {
             "title": "Duplicate Count",
             "type": "integer"
@@ -4117,6 +4122,10 @@
             "title": "Id",
             "type": "string"
           },
+          "institution": {
+            "$ref": "#/components/schemas/Institution",
+            "description": "Banco de la cuenta, cuyo lector se ha usado"
+          },
           "members_without_recharge": {
             "description": "Quién no tiene guardada su tarjeta de recarga: sus recargas entrarían como ingreso. La web pide confirmación antes de importar.",
             "items": {
@@ -4129,6 +4138,32 @@
           "new_count": {
             "title": "New Count",
             "type": "integer"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Último día con movimientos en el extracto",
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Primer día con movimientos en el extracto (duplicados incluidos)",
+            "title": "Period Start"
           },
           "rows": {
             "items": {
@@ -4147,15 +4182,25 @@
           "skipped_count": {
             "title": "Skipped Count",
             "type": "integer"
+          },
+          "uncategorized_count": {
+            "description": "Gastos nuevos que entrarán sin categoría",
+            "title": "Uncategorized Count",
+            "type": "integer"
           }
         },
         "required": [
           "id",
           "account_id",
           "filename",
+          "institution",
+          "period_start",
+          "period_end",
           "new_count",
           "duplicate_count",
           "skipped_count",
+          "categorized_count",
+          "uncategorized_count",
           "rows",
           "skipped",
           "balance_mismatches",
@@ -5699,6 +5744,11 @@
             ],
             "title": "Member Id"
           },
+          "rule_applied": {
+            "description": "Alguna regla (aprendida o con condiciones) decide la categoría, el tipo, las etiquetas, la nota o el comercio de esta fila",
+            "title": "Rule Applied",
+            "type": "boolean"
+          },
           "tags": {
             "description": "Etiquetas que pondrán las reglas",
             "items": {
@@ -5717,7 +5767,8 @@
           "member_id",
           "category_id",
           "tags",
-          "duplicate"
+          "duplicate",
+          "rule_applied"
         ],
         "title": "PreviewRowOut",
         "type": "object"

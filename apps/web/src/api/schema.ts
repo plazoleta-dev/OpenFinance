@@ -3758,6 +3758,11 @@ export interface components {
             /** Balance Mismatches */
             balance_mismatches: components["schemas"]["BalanceMismatchOut"][];
             bank_balance: components["schemas"]["MoneyOut"] | null;
+            /**
+             * Categorized Count
+             * @description Filas nuevas que entran clasificadas: gastos con categoría de una regla y filas cuyo tipo ya es su categoría (ingreso, aportación, traspaso…). Con uncategorized_count suma new_count; un duplicado no cuenta
+             */
+            categorized_count: number;
             /** Duplicate Count */
             duplicate_count: number;
             /** Filename */
@@ -3767,6 +3772,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** @description Banco de la cuenta, cuyo lector se ha usado */
+            institution: components["schemas"]["Institution"];
             /**
              * Members Without Recharge
              * @description Quién no tiene guardada su tarjeta de recarga: sus recargas entrarían como ingreso. La web pide confirmación antes de importar.
@@ -3774,12 +3781,27 @@ export interface components {
             members_without_recharge: string[];
             /** New Count */
             new_count: number;
+            /**
+             * Period End
+             * @description Último día con movimientos en el extracto
+             */
+            period_end: string | null;
+            /**
+             * Period Start
+             * @description Primer día con movimientos en el extracto (duplicados incluidos)
+             */
+            period_start: string | null;
             /** Rows */
             rows: components["schemas"]["PreviewRowOut"][];
             /** Skipped */
             skipped: components["schemas"]["SkippedRowOut"][];
             /** Skipped Count */
             skipped_count: number;
+            /**
+             * Uncategorized Count
+             * @description Gastos nuevos que entrarán sin categoría
+             */
+            uncategorized_count: number;
         };
         /** ImportResultOut */
         ImportResultOut: {
@@ -4440,6 +4462,11 @@ export interface components {
             line: number;
             /** Member Id */
             member_id: string | null;
+            /**
+             * Rule Applied
+             * @description Alguna regla (aprendida o con condiciones) decide la categoría, el tipo, las etiquetas, la nota o el comercio de esta fila
+             */
+            rule_applied: boolean;
             /**
              * Tags
              * @description Etiquetas que pondrán las reglas

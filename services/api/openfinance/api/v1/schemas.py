@@ -210,6 +210,10 @@ class PreviewRowOut(BaseModel):
     category_id: UUID | None = Field(description="Categoría propuesta por una regla")
     tags: list[str] = Field(description="Etiquetas que pondrán las reglas")
     duplicate: bool
+    rule_applied: bool = Field(
+        description="Alguna regla (aprendida o con condiciones) decide la categoría, el tipo, "
+        "las etiquetas, la nota o el comercio de esta fila"
+    )
 
 
 class SkippedRowOut(BaseModel):
@@ -228,9 +232,20 @@ class ImportPreviewOut(BaseModel):
     id: UUID
     account_id: UUID
     filename: str
+    institution: Institution = Field(description="Banco de la cuenta, cuyo lector se ha usado")
+    period_start: date | None = Field(
+        description="Primer día con movimientos en el extracto (duplicados incluidos)"
+    )
+    period_end: date | None = Field(description="Último día con movimientos en el extracto")
     new_count: int
     duplicate_count: int
     skipped_count: int
+    categorized_count: int = Field(
+        description="Filas nuevas que entran clasificadas: gastos con categoría de una regla y "
+        "filas cuyo tipo ya es su categoría (ingreso, aportación, traspaso…). Con "
+        "uncategorized_count suma new_count; un duplicado no cuenta"
+    )
+    uncategorized_count: int = Field(description="Gastos nuevos que entrarán sin categoría")
     rows: list[PreviewRowOut]
     skipped: list[SkippedRowOut]
     balance_mismatches: list[BalanceMismatchOut]
@@ -247,9 +262,14 @@ class ImportPreviewOut(BaseModel):
             id=p.batch.id,
             account_id=p.account.id,
             filename=p.batch.filename,
+            institution=p.account.institution,
+            period_start=p.period_start,
+            period_end=p.period_end,
             new_count=p.new_count,
             duplicate_count=p.duplicate_count,
             skipped_count=len(p.skipped),
+            categorized_count=p.categorized_count,
+            uncategorized_count=p.uncategorized_count,
             rows=[
                 PreviewRowOut(
                     line=r.row.line,
@@ -261,6 +281,7 @@ class ImportPreviewOut(BaseModel):
                     category_id=r.category_id,
                     tags=list(r.tags),
                     duplicate=r.duplicate,
+                    rule_applied=r.rule_applied,
                 )
                 for r in p.rows
             ],

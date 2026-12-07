@@ -1,12 +1,13 @@
 from collections.abc import Iterator
 from datetime import timedelta
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session, sessionmaker
 
 from openfinance.application.assistant import LanguageModel
+from openfinance.application.errors import ModuleDisabledError
 from openfinance.application.identity import resolve_session
 from openfinance.application.tokens import resolve_token
 from openfinance.domain.modules import ModuleManifest
@@ -232,3 +233,14 @@ def get_modules(request: Request) -> tuple[ModuleManifest, ...]:
 
 
 ModulesDep = Annotated[tuple[ModuleManifest, ...], Depends(get_modules)]
+
+
+def requires_module(module_id: str) -> Any:
+    """Dependencia de las rutas de un módulo: si está desactivado en el hogar de quien llama,
+    404 con ``module_disabled`` (OF-1906). Sus datos siguen ahí."""
+
+    def check(actor: ActorDep, uow: UowDep) -> None:
+        if module_id in uow.modules.disabled(actor.household_id):
+            raise ModuleDisabledError(module_id)
+
+    return Depends(check)

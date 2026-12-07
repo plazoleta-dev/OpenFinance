@@ -1450,10 +1450,71 @@ export interface paths {
         };
         /**
          * List Modules
-         * @description Los módulos de esta instalación, con lo que piden; cualquier persona del hogar.
+         * @description Los módulos de esta instalación, con lo que piden y si están activados en el hogar.
          */
         get: operations["list_modules_api_v1_modules_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modules/stuck-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Stuck Events
+         * @description Las entregas a un módulo que agotaron sus intentos en este hogar (solo quien
+         *     administra). No llevan el contenido del evento: solo qué, a quién y por qué falló.
+         */
+        get: operations["list_stuck_events_api_v1_modules_stuck_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modules/stuck-events/{event_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Stuck Event
+         * @description Vuelve a poner en cola una entrega parada; sale en el siguiente reparto.
+         */
+        post: operations["retry_stuck_event_api_v1_modules_stuck_events__event_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modules/{module_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Module
+         * @description Activa o desactiva un módulo en el hogar. Solo quien administra; no borra nada.
+         */
+        put: operations["set_module_api_v1_modules__module_id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4201,6 +4262,11 @@ export interface components {
             /** Description */
             description: string;
             /**
+             * Enabled
+             * @description Si está activado en el hogar de quien pregunta
+             */
+            enabled: boolean;
+            /**
              * Events
              * @description Eventos del Core que recibe
              */
@@ -4216,8 +4282,32 @@ export interface components {
              * @description Lo que puede ver y hacer, del catálogo cerrado
              */
             permissions: string[];
+            /**
+             * Tools
+             * @description Herramientas que añade al asistente y a MCP
+             */
+            tools: string[];
             /** Version */
             version: string;
+            /**
+             * Web Routes
+             * @description Pantallas de la web que son suyas
+             */
+            web_routes: string[];
+        };
+        /** ModuleToggleIn */
+        ModuleToggleIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** ModuleToggleOut */
+        ModuleToggleOut: {
+            module: components["schemas"]["ModuleOut"];
+            /**
+             * Operation Id
+             * @description Para deshacerlo; vacío si ya estaba así
+             */
+            operation_id: string | null;
         };
         /** MoneyOut */
         MoneyOut: {
@@ -5359,6 +5449,27 @@ export interface components {
          * @enum {string}
          */
         Status: "ok" | "no_balance" | "no_schedule";
+        /** StuckEventOut */
+        StuckEventOut: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Event */
+            event: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Error */
+            last_error: string | null;
+            /** Module */
+            module: string;
+        };
         /** TagOut */
         TagOut: {
             /**
@@ -8602,6 +8713,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModuleOut"][];
+                };
+            };
+        };
+    };
+    list_stuck_events_api_v1_modules_stuck_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StuckEventOut"][];
+                };
+            };
+        };
+    };
+    retry_stuck_event_api_v1_modules_stuck_events__event_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_module_api_v1_modules__module_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                module_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleToggleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleToggleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

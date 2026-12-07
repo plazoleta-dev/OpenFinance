@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from openfinance.api.deps import ActorDep, UowDep
+from openfinance.api.deps import ActorDep, UowDep, requires_module
 from openfinance.api.v1.schemas import (
     AutomationRuleChangeOut,
     AutomationRuleIn,
@@ -21,7 +21,8 @@ from openfinance.application.decorate import decorate
 from openfinance.domain.automation import sort_key
 from openfinance.infrastructure.time import utc_now
 
-router = APIRouter(tags=["automation"])
+# Rutas del módulo de categorización: 404 si está desactivado en el hogar (OF-1906).
+router = APIRouter(tags=["automation"], dependencies=[requires_module("categorization")])
 
 
 def _draft(body: AutomationRuleIn) -> automation.RuleDraft:

@@ -28,6 +28,7 @@ MANIFEST = ModuleManifest(
     extension_points=frozenset(
         {ExtensionPoint.BUDGET_SOURCE.value, ExtensionPoint.ALERT_SOURCE.value}
     ),
+    tools=("budgets.status",),
     web_routes=("presupuestos",),
 )
 

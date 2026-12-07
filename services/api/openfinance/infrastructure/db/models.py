@@ -856,7 +856,7 @@ class ChangeEntryRow(Base):
         CheckConstraint(
             "entity IN ('transaction', 'rule', 'import', 'merchant', 'tag', 'split', 'link', "
             "'account', 'attachment', 'reconciliation', 'rate', 'automation', 'csv_profile', "
-            "'schedule', 'template', 'goal_contribution', 'budget')",
+            "'schedule', 'template', 'goal_contribution', 'budget', 'module')",
             name="entity_valid",
         ),
     )
@@ -999,3 +999,13 @@ class DomainEventRow(Base):
     attempts: Mapped[int] = mapped_column(Integer)
     last_error: Mapped[str | None] = mapped_column(String(500))
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class HouseholdModuleRow(Base):
+    """Si un módulo está activado en un hogar (OF-1906); sin fila, lo está."""
+
+    __tablename__ = "household_modules"
+
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("households.id"), primary_key=True)
+    module_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean)

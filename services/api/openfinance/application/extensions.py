@@ -74,16 +74,22 @@ class EventHandler(Protocol):
 
 
 class ExtensionHost(Protocol):
-    def categorizer(self, household_id: WorkspaceId) -> Categorizer | None: ...
-    def category_suggester(self, household_id: WorkspaceId) -> CategorySuggester | None: ...
-    def budget_source(self, household_id: WorkspaceId) -> BudgetSource | None: ...
-    def alert_sources(self, household_id: WorkspaceId) -> list[AlertSource]: ...
-    def seeders(self, household_id: WorkspaceId) -> list[HouseholdSeeder]: ...
-    def consumers(self, name: EventName, household_id: WorkspaceId) -> list[str]:
+    def categorizer(self, uow: UnitOfWork, household_id: WorkspaceId) -> Categorizer | None: ...
+    def category_suggester(
+        self, uow: UnitOfWork, household_id: WorkspaceId
+    ) -> CategorySuggester | None: ...
+    def budget_source(self, uow: UnitOfWork, household_id: WorkspaceId) -> BudgetSource | None: ...
+    def alert_sources(self, uow: UnitOfWork, household_id: WorkspaceId) -> list[AlertSource]: ...
+    def seeders(self, uow: UnitOfWork, household_id: WorkspaceId) -> list[HouseholdSeeder]: ...
+    def consumers(self, uow: UnitOfWork, name: EventName, household_id: WorkspaceId) -> list[str]:
         """Los módulos que reciben ese evento en ese hogar."""
         ...
 
     def handler(self, consumer: str) -> EventHandler | None: ...
+    def hidden_tools(self, uow: UnitOfWork, household_id: WorkspaceId) -> frozenset[str]:
+        """Las herramientas de los módulos desactivados en ese hogar (OF-1906)."""
+        ...
+
     def listens(self) -> bool:
         """Si algún módulo recibe eventos: si no, no hace falta repartir nada."""
         ...
@@ -104,27 +110,32 @@ class StaticHost:
     handlers: dict[str, tuple[frozenset[EventName], EventHandler]] = field(default_factory=dict)
     """Por módulo: los eventos que recibe y quién los atiende."""
 
-    def categorizer(self, household_id: WorkspaceId) -> Categorizer | None:
+    def categorizer(self, uow: UnitOfWork, household_id: WorkspaceId) -> Categorizer | None:
         return self.categorizer_
 
-    def category_suggester(self, household_id: WorkspaceId) -> CategorySuggester | None:
+    def category_suggester(
+        self, uow: UnitOfWork, household_id: WorkspaceId
+    ) -> CategorySuggester | None:
         return self.suggester_
 
-    def budget_source(self, household_id: WorkspaceId) -> BudgetSource | None:
+    def budget_source(self, uow: UnitOfWork, household_id: WorkspaceId) -> BudgetSource | None:
         return self.budgets_
 
-    def alert_sources(self, household_id: WorkspaceId) -> list[AlertSource]:
+    def alert_sources(self, uow: UnitOfWork, household_id: WorkspaceId) -> list[AlertSource]:
         return list(self.alert_sources_)
 
-    def seeders(self, household_id: WorkspaceId) -> list[HouseholdSeeder]:
+    def seeders(self, uow: UnitOfWork, household_id: WorkspaceId) -> list[HouseholdSeeder]:
         return list(self.seeders_)
 
-    def consumers(self, name: EventName, household_id: WorkspaceId) -> list[str]:
+    def consumers(self, uow: UnitOfWork, name: EventName, household_id: WorkspaceId) -> list[str]:
         return sorted(c for c, (names, _) in self.handlers.items() if name in names)
 
     def handler(self, consumer: str) -> EventHandler | None:
         found = self.handlers.get(consumer)
         return found[1] if found else None
+
+    def hidden_tools(self, uow: UnitOfWork, household_id: WorkspaceId) -> frozenset[str]:
+        return frozenset()
 
     def listens(self) -> bool:
         return bool(self.handlers)
@@ -154,7 +165,7 @@ def use_host(new: ExtensionHost) -> ExtensionHost:
 def decide_rows(
     uow: UnitOfWork, actor: Actor, account: Account, rows: Sequence[RowToCategorize]
 ) -> list[Decision]:
-    categorizer = host().categorizer(actor.household_id)
+    categorizer = host().categorizer(uow, actor.household_id)
     if categorizer is None:
         return [Decision() for _ in rows]
     return categorizer.decide(uow, actor, account, rows)
@@ -163,7 +174,7 @@ def decide_rows(
 def suggest_category(
     uow: UnitOfWork, actor: Actor, transaction_id: TransactionId
 ) -> CategorySuggestion | None:
-    suggester = host().category_suggester(actor.household_id)
+    suggester = host().category_suggester(uow, actor.household_id)
     if suggester is None:
         suggestions.visible_transaction(uow, actor, transaction_id)  # un 404 sigue siendo un 404
         return None
@@ -171,18 +182,22 @@ def suggest_category(
 
 
 def budgets_for(uow: UnitOfWork, actor: Actor, month: Month, today: date) -> list[BudgetView]:
-    source = host().budget_source(actor.household_id)
+    source = host().budget_source(uow, actor.household_id)
     return [] if source is None else source.budgets(uow, actor, month, today)
 
 
 def seed_household(uow: UnitOfWork, actor: Actor) -> None:
-    for seeder in host().seeders(actor.household_id):
+    for seeder in host().seeders(uow, actor.household_id):
         seeder.seed(uow, actor)
 
 
 def module_alerts(uow: UnitOfWork, actor: Actor, today: date) -> list[Alert]:
     return [
         a
-        for source in host().alert_sources(actor.household_id)
+        for source in host().alert_sources(uow, actor.household_id)
         for a in source.alerts(uow, actor, today)
     ]
+
+
+def hidden_tools(uow: UnitOfWork, household_id: WorkspaceId) -> frozenset[str]:
+    return host().hidden_tools(uow, household_id)

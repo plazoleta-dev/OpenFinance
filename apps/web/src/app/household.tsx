@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, type Category, type InsightsView, type Me } from '../api/client'
+import { api, type Category, type HouseholdModule, type InsightsView, type Me } from '../api/client'
 import type { Notify } from '../components/useToast'
 import { currentMonth } from '../lib/format'
 import { HouseholdContext } from './household-context'
@@ -21,6 +21,8 @@ export function HouseholdProvider({
   const [uncategorized, setUncategorized] = useState(0)
   const [categoriesVersion, setCategoriesVersion] = useState(0)
   const [countVersion, setCountVersion] = useState(0)
+  const [modules, setModules] = useState<HouseholdModule[]>([])
+  const [modulesVersion, setModulesVersion] = useState(0)
   // Mes, vista y categoría viven en la URL (OF-801): se pueden compartir y sobreviven a recargar.
   const [monthParam, setMonthParam] = useHashParam('mes')
   const [viewParam, setViewParam] = useHashParam('vista')
@@ -56,6 +58,18 @@ export function HouseholdProvider({
     return () => controller.abort()
   }, [countVersion])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    // Si falla, no se esconde nada: las rutas de un módulo desactivado ya responden que lo está.
+    api.modules(controller.signal).then(setModules, () => undefined)
+    return () => controller.abort()
+  }, [modulesVersion])
+
+  const reloadModules = useCallback(() => setModulesVersion((v) => v + 1), [])
+  const hiddenRoutes = useMemo(
+    () => new Set(modules.filter((m) => !m.enabled).flatMap((m) => m.web_routes)),
+    [modules],
+  )
   const reloadCategories = useCallback(() => setCategoriesVersion((v) => v + 1), [])
   const refreshUncategorized = useCallback(() => setCountVersion((v) => v + 1), [])
 
@@ -69,6 +83,9 @@ export function HouseholdProvider({
       reloadCategories,
       refreshUncategorized,
       notify,
+      modules,
+      hiddenRoutes,
+      reloadModules,
       month,
       setMonth,
       view,
@@ -84,6 +101,9 @@ export function HouseholdProvider({
       reloadCategories,
       refreshUncategorized,
       notify,
+      modules,
+      hiddenRoutes,
+      reloadModules,
       month,
       setMonth,
       view,

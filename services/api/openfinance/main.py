@@ -57,7 +57,10 @@ _STATUS = {
 
 async def _application_error(_: Request, exc: Exception) -> JSONResponse:
     code = next((c for t, c in _STATUS.items() if isinstance(exc, t)), 400)
-    return JSONResponse({"detail": str(exc)}, status_code=code)
+    body = {"detail": str(exc)}
+    if isinstance(reason := getattr(exc, "code", None), str):
+        body["code"] = reason  # para que la web distinga, p. ej., un módulo desactivado
+    return JSONResponse(body, status_code=code)
 
 
 _MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024

@@ -48,6 +48,8 @@ class Entity(StrEnum):
     MERCHANT = "merchant"
     """Comercio con nombre propio (OF-1001). Campos: ``name`` y ``keys`` (variantes con «|»);
     ``None`` en ``name`` significa que el comercio no existe."""
+    MODULE = "module"
+    """Un módulo en el hogar (OF-1906). Su identificador es el del módulo; campo ``enabled``."""
 
 
 TRANSACTION_FIELDS = ("kind", "member_id", "category_id", "note", "voided", "reviewed", "merchant")

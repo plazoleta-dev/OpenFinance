@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Category, InsightsView, Me } from '../api/client'
+import type { Category, HouseholdModule, InsightsView, Me } from '../api/client'
 import type { Notify } from '../components/useToast'
 
 export type HouseholdState = {
@@ -12,6 +12,11 @@ export type HouseholdState = {
   reloadCategories: () => void
   refreshUncategorized: () => void
   notify: Notify
+  /** Módulos de la instalación y si están activados en el hogar (OF-1906). */
+  modules: HouseholdModule[]
+  /** Pantallas de los módulos desactivados: no se enseñan ni se enlazan. */
+  hiddenRoutes: ReadonlySet<string>
+  reloadModules: () => void
   /** Mes elegido (AAAA-MM), compartido entre pantallas. */
   month: string
   setMonth: (month: string) => void

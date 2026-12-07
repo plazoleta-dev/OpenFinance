@@ -205,49 +205,62 @@ class ModuleHost:
     def modules(self) -> tuple[Module, ...]:
         return self._modules
 
-    def categorizer(self, household_id: WorkspaceId) -> core.Categorizer | None:
-        for m in self._modules:
+    def _on(self, uow: UnitOfWork, household_id: WorkspaceId) -> list[Module]:
+        """Los módulos activados en ese hogar (OF-1906)."""
+        disabled = uow.modules.disabled(household_id)
+        return [m for m in self._modules if m.manifest.id not in disabled]
+
+    def categorizer(self, uow: UnitOfWork, household_id: WorkspaceId) -> core.Categorizer | None:
+        for m in self._on(uow, household_id):
             if m.categorizer is not None:
                 return _Categorizer(m, m.categorizer, self._clock)
-        return self._fallback.categorizer(household_id)
+        return self._fallback.categorizer(uow, household_id)
 
-    def category_suggester(self, household_id: WorkspaceId) -> core.CategorySuggester | None:
-        for m in self._modules:
+    def category_suggester(
+        self, uow: UnitOfWork, household_id: WorkspaceId
+    ) -> core.CategorySuggester | None:
+        for m in self._on(uow, household_id):
             if m.category_suggester is not None:
                 return _Suggester(m, m.category_suggester, self._clock)
-        return self._fallback.category_suggester(household_id)
+        return self._fallback.category_suggester(uow, household_id)
 
-    def budget_source(self, household_id: WorkspaceId) -> core.BudgetSource | None:
-        for m in self._modules:
+    def budget_source(self, uow: UnitOfWork, household_id: WorkspaceId) -> core.BudgetSource | None:
+        for m in self._on(uow, household_id):
             if m.budget_source is not None:
                 return _Budgets(m, m.budget_source, self._clock)
-        return self._fallback.budget_source(household_id)
+        return self._fallback.budget_source(uow, household_id)
 
-    def alert_sources(self, household_id: WorkspaceId) -> list[core.AlertSource]:
+    def alert_sources(self, uow: UnitOfWork, household_id: WorkspaceId) -> list[core.AlertSource]:
         own: list[core.AlertSource] = [
             _Alerts(m, m.alert_source, self._clock)
-            for m in self._modules
+            for m in self._on(uow, household_id)
             if m.alert_source is not None
         ]
-        return own + self._fallback.alert_sources(household_id)
+        return own + self._fallback.alert_sources(uow, household_id)
 
-    def seeders(self, household_id: WorkspaceId) -> list[core.HouseholdSeeder]:
+    def seeders(self, uow: UnitOfWork, household_id: WorkspaceId) -> list[core.HouseholdSeeder]:
         own: list[core.HouseholdSeeder] = [
             _Seeder(m, m.household_seeder, self._clock)
-            for m in self._modules
+            for m in self._on(uow, household_id)
             if m.household_seeder is not None
         ]
-        return own + self._fallback.seeders(household_id)
+        return own + self._fallback.seeders(uow, household_id)
 
-    def consumers(self, name: EventName, household_id: WorkspaceId) -> list[str]:
-        own = [m.manifest.id for m in self._modules if name.value in m.manifest.events]
-        return sorted(own + self._fallback.consumers(name, household_id))
+    def consumers(self, uow: UnitOfWork, name: EventName, household_id: WorkspaceId) -> list[str]:
+        on = self._on(uow, household_id)
+        own = [m.manifest.id for m in on if name.value in m.manifest.events]
+        return sorted(own + self._fallback.consumers(uow, name, household_id))
 
     def handler(self, consumer: str) -> core.EventHandler | None:
         for m in self._modules:
             if m.manifest.id == consumer and m.events is not None:
                 return _Handler(m, m.events, self._clock)
         return self._fallback.handler(consumer)
+
+    def hidden_tools(self, uow: UnitOfWork, household_id: WorkspaceId) -> frozenset[str]:
+        disabled = uow.modules.disabled(household_id)
+        own = {t for m in self._modules if m.manifest.id in disabled for t in m.manifest.tools}
+        return frozenset(own) | self._fallback.hidden_tools(uow, household_id)
 
     def listens(self) -> bool:
         return any(m.events is not None for m in self._modules) or self._fallback.listens()

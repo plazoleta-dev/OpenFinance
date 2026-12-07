@@ -41,7 +41,7 @@ def publish(
     now: datetime,
 ) -> UUID | None:
     """Anota el evento para cada módulo que lo recibe; quien llama hace ``commit``."""
-    consumers = extensions.host().consumers(name, household_id)
+    consumers = extensions.host().consumers(uow, name, household_id)
     if not consumers:
         return None
     event_id = uuid4()
@@ -119,9 +119,12 @@ def stuck(uow: UnitOfWork, household_id: WorkspaceId | None = None) -> list[Doma
     return uow.events.stuck(household_id)
 
 
-def retry(uow: UnitOfWork, event_id: UUID) -> DomainEvent:
-    """Vuelve a poner en cola una entrega parada (``openfinance events retry``)."""
+def retry(uow: UnitOfWork, event_id: UUID, household_id: WorkspaceId | None = None) -> DomainEvent:
+    """Vuelve a poner en cola una entrega parada (``openfinance events retry``, o quien
+    administra el hogar desde Ajustes, Módulos: solo las de su hogar)."""
     event = uow.events.get(event_id)
+    if event is not None and household_id is not None and event.household_id != household_id:
+        event = None
     if event is None or not event.stuck:
         raise NotFoundError("No hay ninguna entrega parada con ese identificador")
     retried = event.retried()

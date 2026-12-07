@@ -50,6 +50,9 @@ def test_lists_the_official_modules(as_raul) -> None:
             "permissions": ["categories.read", "merchants.read", "transactions.read"],
             "extension_points": ["categorizer", "category_suggester"],
             "events": [],
+            "tools": [],
+            "web_routes": ["reglas", "condiciones", "comercios"],
+            "enabled": True,
         },
         {
             "id": "budgeting",
@@ -64,6 +67,9 @@ def test_lists_the_official_modules(as_raul) -> None:
             ],
             "extension_points": ["alert_source", "budget_source"],
             "events": [],
+            "tools": ["budgets.status"],
+            "web_routes": ["presupuestos"],
+            "enabled": True,
         },
     ]
 
@@ -83,6 +89,9 @@ def test_lists_each_module_with_what_it_asks_for(app, seed, monkeypatch) -> None
             "permissions": ["categories.read", "transactions.read"],
             "extension_points": ["category_suggester"],
             "events": ["transactions.imported"],
+            "tools": [],
+            "web_routes": [],
+            "enabled": True,
         }
     ]
 

@@ -28,6 +28,7 @@ MANIFEST = ModuleManifest(
     extension_points=frozenset(
         {ExtensionPoint.CATEGORIZER.value, ExtensionPoint.CATEGORY_SUGGESTER.value}
     ),
+    web_routes=("reglas", "condiciones", "comercios"),
 )
 
 MODULE = Module(MANIFEST, categorizer=RuleCategorizer(), category_suggester=MerchantSuggester())

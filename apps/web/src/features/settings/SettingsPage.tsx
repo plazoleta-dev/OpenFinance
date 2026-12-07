@@ -7,6 +7,7 @@ import { ErrorState, Loading } from '../../components/LoadState'
 import { formatMoney } from '../../lib/format'
 import { ExchangeRates } from './ExchangeRates'
 import { BankSettings } from './BankSettings'
+import { ModulesSettings } from './ModulesSettings'
 import { MembersSettings } from './MembersSettings'
 import { TokenSettings } from './TokenSettings'
 import { NotificationSettings } from './NotificationSettings'
@@ -373,6 +374,7 @@ const SETTINGS_SECTIONS = [
   { id: 'banco', label: 'Banco', icon: 'sync' },
   { id: 'notificaciones', label: 'Notificaciones', icon: 'notifications' },
   { id: 'integraciones', label: 'Integraciones', icon: 'key' },
+  { id: 'modulos', label: 'Módulos', icon: 'category' },
   { id: 'apariencia', label: 'Apariencia', icon: 'contrast' },
   { id: 'version', label: 'Versión', icon: 'info' },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; icon: IconName }>
@@ -451,6 +453,8 @@ function Section({ id }: { id: SectionId }) {
       return <NotificationSettings />
     case 'integraciones':
       return <TokenSettings />
+    case 'modulos':
+      return <ModulesSettings />
     case 'apariencia':
       return <Appearance />
     case 'version':
@@ -460,7 +464,7 @@ function Section({ id }: { id: SectionId }) {
 
 /**
  * Ajustes (OF-704) por secciones (OF-1816): Tu cuenta, Hogar, Cuentas, Banco, Notificaciones,
- * Integraciones, Apariencia y Versión. Cada sección tiene su dirección: `#ajustes?seccion=banco`.
+ * Integraciones, Módulos, Apariencia y Versión. Cada sección tiene su dirección: `#ajustes?seccion=banco`.
  */
 export function SettingsPage() {
   const { me } = useHousehold()

@@ -62,8 +62,8 @@ def run_as(session_factory, seed):
             uow = SqlUnitOfWork(s)
             household = uow.households.households_of(seed.raul.id)[0]
             actor = Actor(seed.raul.id, household, Role.OWNER)
-            host.budget_source(household).budgets(uow, actor, Month.of(TODAY), TODAY)  # type: ignore[union-attr]
-            for source in host.alert_sources(household):
+            host.budget_source(uow, household).budgets(uow, actor, Month.of(TODAY), TODAY)  # type: ignore[union-attr]
+            for source in host.alert_sources(uow, household):
                 source.alerts(uow, actor, TODAY)
 
     return run

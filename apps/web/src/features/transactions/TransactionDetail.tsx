@@ -7,6 +7,7 @@ import { ErrorState, Loading } from '../../components/LoadState'
 import { formatDate, formatMoney, toCents } from '../../lib/format'
 import { useLoad } from '../../lib/useLoad'
 import { Attachments } from './Attachments'
+import { CategorySuggestion } from './CategorySuggestion'
 import { kindLabel, transactionTile } from './labels'
 import { SplitEditor } from './SplitEditor'
 import { CategorySelect } from './TransactionRows'
@@ -55,9 +56,9 @@ type Props = {
 }
 
 /**
- * Panel de detalle de un movimiento (OF-1809, antes OF-701): la categoría con «Aplicar siempre»,
- * los datos del banco, tipo, persona y nota, etiquetas, división, traspaso, adjuntos, revisado y
- * el historial. Al abrirse recibe el foco; Escape o «Cerrar» lo cierran.
+ * Panel de detalle de un movimiento (OF-1809, antes OF-701): la categoría con su sugerencia
+ * (OF-1821) y «Aplicar siempre», los datos del banco, tipo, persona y nota, etiquetas, división,
+ * traspaso, adjuntos, revisado y el historial. Al abrirse recibe el foco; Escape o «Cerrar» lo cierran.
  */
 export function TransactionDetail({ t, version, accounts, modal, locked, onCategory, onSaved, onClose, onDelete, onTagsSaved, onChanged }: Props) {
   const { me, notify, categoryById } = useHousehold()
@@ -165,6 +166,9 @@ export function TransactionDetail({ t, version, accounts, modal, locked, onCateg
             Categoría
           </label>
           <CategorySelect t={t} id={`tx-cat-${t.id}`} label={null} disabled={locked} onChange={(id) => onCategory(t, id, learn)} />
+          {!t.category_id && t.parts.length === 0 && !locked && (
+            <CategorySuggestion t={t} selectId={`tx-cat-${t.id}`} onUse={(id) => onCategory(t, id, learn)} />
+          )}
           <label className="learn small">
             <input type="checkbox" checked={learn} onChange={(e) => setLearn(e.target.checked)} />
             <span>

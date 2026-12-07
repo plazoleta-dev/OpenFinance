@@ -3,6 +3,7 @@ import type { components, operations } from './schema'
 type Schemas = components['schemas']
 export type Me = Schemas['MeOut']
 export type CsvProfile = Schemas['CsvProfileOut']
+export type CategorySuggestion = Schemas['CategorySuggestionOut']
 export type CsvProfileInput = Schemas['CsvProfileIn']
 export type CsvSample = Schemas['CsvSampleOut']
 export type CsvTest = Schemas['CsvTestOut']
@@ -413,6 +414,9 @@ export const api = {
     }),
   reconciliations: (accountId: string, signal?: AbortSignal) =>
     request<Reconciliation[]>('GET', `/api/v1/accounts/${encodeURIComponent(accountId)}/reconciliations`, { signal }),
+  /** Categoría que más se repite en los otros gastos del comercio, o `null` (OF-1821). */
+  categorySuggestion: (transactionId: string, signal?: AbortSignal) =>
+    request<CategorySuggestion | null>('GET', `/api/v1/transactions/${encodeURIComponent(transactionId)}/category-suggestion`, { signal }),
   /** Traspasos entre cuentas propias: candidatos, enlazar y desenlazar (OF-1004). */
   transferCandidates: (transactionId: string, signal?: AbortSignal) =>
     request<Transaction[]>('GET', `/api/v1/transactions/${encodeURIComponent(transactionId)}/transfer-candidates`, { signal }),

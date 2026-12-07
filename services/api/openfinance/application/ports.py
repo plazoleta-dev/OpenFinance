@@ -29,7 +29,7 @@ from openfinance.domain.imports import (
 )
 from openfinance.domain.imports.batch import ImportBatch, ImportStatus
 from openfinance.domain.insights import Month
-from openfinance.domain.ledger import Account, Institution, KindGroup, Transaction
+from openfinance.domain.ledger import Account, Institution, KindGroup, Transaction, TransactionKind
 from openfinance.domain.merchants import Merchant, MerchantId
 from openfinance.domain.notifications import (
     NotificationPrefs,
@@ -360,6 +360,18 @@ class TransactionRepository(Protocol):
         self, household_id: WorkspaceId, account_ids: list[AccountId], key: str
     ) -> list[Transaction]:
         """Gastos sin categoría de exactamente esa variante."""
+        ...
+
+    def category_counts(
+        self,
+        household_id: WorkspaceId,
+        account_ids: list[AccountId],
+        merchants: list[str],
+        kind: TransactionKind,
+        exclude: TransactionId,
+    ) -> list[tuple[CategoryId, int, datetime]]:
+        """(categoría, cuántos movimientos, el más reciente) entre los de esos comercios y ese
+        tipo que tienen categoría, solo de esas cuentas y sin contar ``exclude`` (OF-1821)."""
         ...
 
     def uncategorized_with_merchant_word(

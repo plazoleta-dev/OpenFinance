@@ -96,5 +96,6 @@ Decided while building it (details in the roadmap, Phase 18):
 - **Chart colours in light mode.** The colours of the table above that did not reach 3:1 against white (amber, yellow, mint, green, orange, sky, violet, purple, gray, and the positive, previous, reference and rest marks) are darkened just enough to reach it, keeping their hue: for example Restaurantes `#F2A541` → `#BF8233`. The values in `apps/web/src/index.css` are the ones in force; `styles/contrast.test.ts` checks them (OF-1818).
 - **Dark mode** is derived from these tokens, keeping the slate surfaces of the earlier dark palette; negative amounts stay red as in light (OF-1818).
 - **Touch targets** are 44 px on phones and touch screens, a little larger than drawn (OF-1819).
+- **Category suggestion** speaks of the same merchant («otros 2 movimientos de Ferretería Pepe»), not of a kind of shop («de ferreterías»): the API has no merchant types, and the suggestion only counts what you can see (OF-1821).
 - **Screens that were not drawn** (Configuración, Ajustes, Reparto y viajes, Asistente, Resumen de la semana, Mis cambios, login) follow the same components: page header, cards with a titled head, KPI cards, status chips, tables and empty states (OF-1816, OF-1817).
 

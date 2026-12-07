@@ -10,13 +10,14 @@ from openfinance.api.v1.schemas import (
     CategoryIn,
     CategoryOut,
     CategoryPatch,
+    CategorySuggestionOut,
     CountOut,
     OperationRefOut,
     RuleOut,
     RuleViewOut,
     TransactionOut,
 )
-from openfinance.application import categories
+from openfinance.application import categories, suggestions
 from openfinance.application.decorate import decorate
 from openfinance.domain.categories import CategoryId, merchant_label
 from openfinance.domain.shared.ids import TransactionId, UserId
@@ -56,6 +57,26 @@ def update_category(
 @router.get("/transactions/uncategorized-count", response_model=CountOut)
 def uncategorized_count(actor: ActorDep, uow: UowDep) -> CountOut:
     return CountOut(count=categories.uncategorized_count(uow, actor))
+
+
+@router.get(
+    "/transactions/{transaction_id}/category-suggestion",
+    response_model=CategorySuggestionOut | None,
+)
+def category_suggestion(
+    transaction_id: UUID, actor: ActorDep, uow: UowDep
+) -> CategorySuggestionOut | None:
+    """Categoría que más se repite en los otros gastos del mismo comercio que ves (OF-1821).
+
+    ``null`` si el movimiento ya tiene categoría, no es un gasto, está dividido o ningún otro
+    movimiento la respalda. Nunca cuenta la cuenta personal de otra persona.
+    """
+    found = suggestions.suggest_category(uow, actor, TransactionId(transaction_id))
+    if found is None:
+        return None
+    return CategorySuggestionOut(
+        category_id=found.category_id, count=found.count, merchant=found.merchant
+    )
 
 
 @router.patch("/transactions/{transaction_id}", response_model=CategorizeOut)

@@ -2201,6 +2201,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/{transaction_id}/category-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Category Suggestion
+         * @description Categoría que más se repite en los otros gastos del mismo comercio que ves (OF-1821).
+         *
+         *     ``null`` si el movimiento ya tiene categoría, no es un gasto, está dividido o ningún otro
+         *     movimiento la respalda. Nunca cuenta la cuenta personal de otra persona.
+         */
+        get: operations["category_suggestion_api_v1_transactions__transaction_id__category_suggestion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/{transaction_id}/history": {
         parameters: {
             query?: never;
@@ -3093,6 +3116,24 @@ export interface components {
             icon?: ("home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change") | null;
             /** Name */
             name?: string | null;
+        };
+        /** CategorySuggestionOut */
+        CategorySuggestionOut: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Count
+             * @description Otros movimientos del comercio, de los que ves, que están en esa categoría
+             */
+            count: number;
+            /**
+             * Merchant
+             * @description Nombre legible del comercio
+             */
+            merchant: string;
         };
         /** ChangeOut */
         ChangeOut: {
@@ -10181,6 +10222,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttachmentAddedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    category_suggestion_api_v1_transactions__transaction_id__category_suggestion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorySuggestionOut"] | null;
                 };
             };
             /** @description Validation Error */

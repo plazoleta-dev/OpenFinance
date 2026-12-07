@@ -442,6 +442,32 @@ class SqlTransactionRepository:
         )
         return [(m, int(n), Decimal(str(t or 0)).quantize(_AMOUNT_QUANTUM)) for m, n, t in rows]
 
+    def category_counts(
+        self,
+        household_id: WorkspaceId,
+        account_ids: list[AccountId],
+        merchants: list[str],
+        kind: TransactionKind,
+        exclude: TransactionId,
+    ) -> list[tuple[CategoryId, int, datetime]]:
+        if not account_ids or not merchants:
+            return []
+        rows = self._s.execute(
+            select(TransactionRow.category_id, func.count(), func.max(TransactionRow.booked_at))
+            .where(
+                TransactionRow.household_id == household_id,
+                TransactionRow.account_id.in_(account_ids),
+                TransactionRow.merchant.in_(merchants),
+                TransactionRow.kind == kind.value,
+                TransactionRow.category_id.is_not(None),
+                TransactionRow.id != exclude,
+                _ACTIVE,
+                _NOT_SPLIT,
+            )
+            .group_by(TransactionRow.category_id)
+        )
+        return [(CategoryId(c), int(n), last) for c, n, last in rows if c is not None]
+
     def uncategorized_with_merchant(
         self, household_id: WorkspaceId, account_ids: list[AccountId], key: str
     ) -> list[Transaction]:

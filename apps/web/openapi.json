@@ -2091,6 +2091,32 @@
         "title": "CategoryPatch",
         "type": "object"
       },
+      "CategorySuggestionOut": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "count": {
+            "description": "Otros movimientos del comercio, de los que ves, que están en esa categoría",
+            "title": "Count",
+            "type": "integer"
+          },
+          "merchant": {
+            "description": "Nombre legible del comercio",
+            "title": "Merchant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "count",
+          "merchant"
+        ],
+        "title": "CategorySuggestionOut",
+        "type": "object"
+      },
       "ChangeOut": {
         "properties": {
           "after": {
@@ -14975,6 +15001,58 @@
         "summary": "Add Attachment",
         "tags": [
           "attachments"
+        ]
+      }
+    },
+    "/api/v1/transactions/{transaction_id}/category-suggestion": {
+      "get": {
+        "description": "Categoría que más se repite en los otros gastos del mismo comercio que ves (OF-1821).\n\n``null`` si el movimiento ya tiene categoría, no es un gasto, está dividido o ningún otro\nmovimiento la respalda. Nunca cuenta la cuenta personal de otra persona.",
+        "operationId": "category_suggestion_api_v1_transactions__transaction_id__category_suggestion_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transaction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Transaction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CategorySuggestionOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Category Suggestion Api V1 Transactions  Transaction Id  Category Suggestion Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Category Suggestion",
+        "tags": [
+          "categories"
         ]
       }
     },

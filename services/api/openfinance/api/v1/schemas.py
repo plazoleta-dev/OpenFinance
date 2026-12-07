@@ -459,6 +459,14 @@ class CategorizeOut(BaseModel):
     operation_id: UUID | None = Field(description="Para deshacer la corrección (ADR-0017)")
 
 
+class CategorySuggestionOut(BaseModel):
+    category_id: UUID
+    count: int = Field(
+        description="Otros movimientos del comercio, de los que ves, que están en esa categoría"
+    )
+    merchant: str = Field(description="Nombre legible del comercio")
+
+
 AMOUNT_PATTERN = r"^\d{1,9}([.,]\d{1,2})?$"
 AMOUNT_PATTERN_SIGNED = r"^-?\d{1,9}([.,]\d{1,2})?$"
 

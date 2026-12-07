@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACCOUNTS, CATEGORIES, ME, PREVIEW, TRANSACTIONS, mockApi, page } from '../test/api'
@@ -1718,6 +1718,52 @@ describe('Movimientos rediseñados (OF-1809)', () => {
     await userEvent.selectOptions(within(panel).getByLabelText('Categoría'), 'c-rest')
     const patch = calls.find((c) => c.method === 'PATCH')!
     expect(JSON.parse(String(patch.body))).toEqual({ category_id: 'c-rest', learn: false })
+  })
+
+  it('el detalle sugiere la categoría del comercio y «Usar» la aplica con la regla (OF-1821)', async () => {
+    const calls = loggedIn({
+      'GET /api/v1/tags': { body: [] },
+      'GET /api/v1/transactions/t4/category-suggestion': { body: { category_id: 'c-rest', count: 2, merchant: 'Glovo' } },
+      'PATCH /api/v1/transactions/t4': {
+        body: { transaction: { ...TRANSACTIONS[3], category_id: 'c-rest' }, rule: null, also_categorized: 0, operation_id: 'op-1' },
+      },
+    })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    const panel = await screen.findByRole('complementary', { name: /Glovo/ })
+    const box = await within(panel).findByRole('region', { name: 'Sugerencia' })
+    expect(box).toHaveTextContent('Parece Restaurantes: otros 2 movimientos de Glovo están en esa categoría.')
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(within(box).getByRole('button', { name: 'Elegir otra' }))
+    expect(within(panel).getByLabelText('Categoría')).toHaveFocus()
+    await userEvent.click(within(box).getByRole('button', { name: 'Usar Restaurantes' }))
+    const patch = calls.find((c) => c.method === 'PATCH')!
+    expect(JSON.parse(String(patch.body))).toEqual({ category_id: 'c-rest', learn: true })
+  })
+
+  it('sin movimientos que la respalden no hay sugerencia; con uno, en singular (OF-1821)', async () => {
+    const calls = loggedIn({ 'GET /api/v1/transactions/t4/category-suggestion': { body: null } })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    const panel = await screen.findByRole('complementary', { name: /Glovo/ })
+    await waitFor(() => expect(calls.some((c) => c.url.pathname.endsWith('/category-suggestion'))).toBe(true))
+    expect(within(panel).queryByRole('region', { name: 'Sugerencia' })).toBeNull()
+    cleanup()
+
+    loggedIn({ 'GET /api/v1/transactions/t4/category-suggestion': { body: { category_id: 'c-rest', count: 1, merchant: 'Glovo' } } })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    const again = await screen.findByRole('complementary', { name: /Glovo/ })
+    expect(await within(again).findByRole('region', { name: 'Sugerencia' })).toHaveTextContent('otro movimiento de Glovo está en esa categoría')
+  })
+
+  it('un movimiento con categoría no pide sugerencia (OF-1821)', async () => {
+    const calls = loggedIn()
+    render(<App />)
+    const categorized = TRANSACTIONS.find((t) => t.category_id && t.kind === 'expense')!
+    await userEvent.click(await screen.findByRole('button', { name: `Detalle de ${categorized.merchant}` }))
+    await screen.findByRole('complementary', { name: new RegExp(categorized.merchant) })
+    expect(calls.some((c) => c.url.pathname.endsWith('/category-suggestion'))).toBe(false)
   })
 
   it('la cuenta y la categoría van en la URL; con una cuenta se ve su saldo', async () => {

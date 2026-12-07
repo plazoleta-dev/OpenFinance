@@ -637,6 +637,15 @@ class MonthSavedOut(BaseModel):
     saved: MoneyOut
 
 
+class PeriodCategoryOut(BaseModel):
+    category_id: UUID | None
+    total: MoneyOut = Field(description="Gastado en el periodo, el mes en curso incluido")
+    average: MoneyOut | None = Field(
+        description="Media mensual de los meses completos (los mismos que `average_spent`)"
+    )
+    share: int = Field(description="% del gasto del periodo, redondeado")
+
+
 class TrendsOut(BaseModel):
     months: list[TrendMonthOut]
     total_saved: MoneyOut
@@ -647,6 +656,9 @@ class TrendsOut(BaseModel):
     saving_rate: int | None
     best: MonthSavedOut | None
     worst: MonthSavedOut | None
+    categories: list[PeriodCategoryOut] = Field(
+        description="Por categoría, de más a menos gasto en el periodo"
+    )
 
 
 class BudgetIn(BaseModel):

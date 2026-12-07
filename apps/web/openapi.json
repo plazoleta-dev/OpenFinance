@@ -5583,6 +5583,50 @@
         "title": "PendingChargeOut",
         "type": "object"
       },
+      "PeriodCategoryOut": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Media mensual de los meses completos (los mismos que `average_spent`)"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "share": {
+            "description": "% del gasto del periodo, redondeado",
+            "title": "Share",
+            "type": "integer"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Gastado en el periodo, el mes en curso incluido"
+          }
+        },
+        "required": [
+          "category_id",
+          "total",
+          "average",
+          "share"
+        ],
+        "title": "PeriodCategoryOut",
+        "type": "object"
+      },
       "Phase": {
         "enum": [
           "before",
@@ -8109,6 +8153,14 @@
               }
             ]
           },
+          "categories": {
+            "description": "Por categoría, de más a menos gasto en el periodo",
+            "items": {
+              "$ref": "#/components/schemas/PeriodCategoryOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "months": {
             "items": {
               "$ref": "#/components/schemas/TrendMonthOut"
@@ -8156,7 +8208,8 @@
           "average_saved",
           "saving_rate",
           "best",
-          "worst"
+          "worst",
+          "categories"
         ],
         "title": "TrendsOut",
         "type": "object"
@@ -11772,7 +11825,7 @@
     },
     "/api/v1/insights/trends": {
       "get": {
-        "description": "Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría.",
+        "description": "Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría, del\nhogar o de tus cuentas personales (``view``), con el resumen de cada categoría (OF-1810).",
         "operationId": "trends_api_v1_insights_trends_get",
         "parameters": [
           {
@@ -11804,6 +11857,17 @@
               "minimum": 2,
               "title": "Months",
               "type": "integer"
+            }
+          },
+          {
+            "description": "household = conjunta y huchas; mine = tus cuentas personales",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/View",
+              "default": "household",
+              "description": "household = conjunta y huchas; mine = tus cuentas personales"
             }
           }
         ],

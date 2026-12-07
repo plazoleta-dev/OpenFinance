@@ -13,7 +13,7 @@ const REST_COLOR = 'var(--chart-rest)'
 export function TrendsPage() {
   const { month } = useHousehold()
   const meta = useCategoryMeta()
-  const trends = useLoad<Trends>(month, (s) => api.insightsTrends(month, s))
+  const trends = useLoad<Trends>(month, (s) => api.insightsTrends(month, 'household', s))
   if (trends.error) return <ErrorState message={trends.error} onRetry={trends.reload} />
   if (!trends.data) return <Loading />
   const t = trends.data

@@ -1613,6 +1613,10 @@ const TRENDS = {
   saving_rate: 60,
   best: { month: '2026-01', saved: eur('2000.00') },
   worst: { month: '2026-08', saved: eur('-500.00') },
+  categories: [
+    { category_id: 'c-super', total: eur('7200.00'), average: eur('600.00'), share: 60 },
+    { category_id: null, total: eur('4800.00'), average: eur('400.00'), share: 40 },
+  ],
 }
 
 describe('Gráficos (fase 3)', () => {

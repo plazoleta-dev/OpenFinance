@@ -444,8 +444,9 @@ export const api = {
       query: { month, category_id: categoryId ?? undefined, view },
       signal,
     }),
-  insightsTrends: (month: string, signal?: AbortSignal) =>
-    request<Trends>('GET', '/api/v1/insights/trends', { query: { month, months: 12 }, signal }),
+  /** Evolución de `months` meses hasta `month`, del hogar o de tus cuentas, con el resumen de cada categoría (OF-1810). */
+  insightsTrends: (month: string, view: InsightsView, signal?: AbortSignal, months = 12) =>
+    request<Trends>('GET', '/api/v1/insights/trends', { query: { month, months, view }, signal }),
   budgets: (month: string, signal?: AbortSignal) =>
     request<Budgets>('GET', '/api/v1/budgets', { query: { month }, signal }),
   /** `mode` solo viaja si es un sobre: un límite es lo de siempre (OF-1203). */

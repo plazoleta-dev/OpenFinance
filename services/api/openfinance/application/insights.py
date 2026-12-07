@@ -7,8 +7,9 @@ personales de quien pregunta, nunca las de otra persona.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from openfinance.application.conversion import report_transactions
@@ -307,6 +308,19 @@ class TrendMonth:
 
 
 @dataclass(frozen=True, slots=True)
+class PeriodCategory:
+    """Gasto de una categoría en el periodo (OF-1810)."""
+
+    category_id: CategoryId | None
+    total: Money
+    """Lo gastado en los meses del periodo con datos, el mes en curso incluido."""
+    average: Money | None
+    """Media mensual de los meses completos, los mismos que ``Trends.average_spent``."""
+    share: int
+    """% del gasto del periodo, redondeado; 0 si no hay gasto."""
+
+
+@dataclass(frozen=True, slots=True)
 class Trends:
     currency: Currency
     months: list[TrendMonth]
@@ -319,17 +333,24 @@ class Trends:
     """% de lo que entró que se ahorró en el periodo, redondeado como en el resumen mensual."""
     best: TrendMonth | None
     worst: TrendMonth | None
+    categories: list[PeriodCategory] = field(default_factory=list)
+    """Por categoría, de más a menos gasto en el periodo (OF-1810)."""
 
 
 def trends(
-    uow: UnitOfWork, actor: Actor, month: Month, today: date, count: int = HISTORY_MONTHS
+    uow: UnitOfWork,
+    actor: Actor,
+    month: Month,
+    today: date,
+    count: int = HISTORY_MONTHS,
+    view: View = View.HOUSEHOLD,
 ) -> Trends:
     """Evolución de ``count`` meses hasta ``month``.
 
     Las medias son de meses completos: si el periodo llega al mes en curso, se toman los
     ``count`` meses anteriores a él, como en «Este mes», para que las dos den la misma media.
     """
-    scope = shared_scope(uow, actor)
+    scope = scope_of(uow, actor, view)
     cur = scope.currency
     current = Month.of(today)
     first = month.shift(-(count - 1))
@@ -379,4 +400,27 @@ def trends(
         ),
         best=max(complete, key=lambda i: i.summary.saved.amount) if complete else None,
         worst=min(complete, key=lambda i: i.summary.saved.amount) if complete else None,
+        categories=_period_categories(with_data, averaged, total_spent, cur),
     )
+
+
+def _period_categories(
+    period: list[TrendMonth], averaged: list[TrendMonth], spent: Money, cur: Currency
+) -> list[PeriodCategory]:
+    """Total, media de meses completos y parte del gasto de cada categoría del periodo."""
+    zero = Money.zero(cur)
+    keys = {k for m in [*period, *averaged] for k in m.categories}
+    out: list[PeriodCategory] = []
+    for key in keys:
+        total = sum((m.categories.get(key, zero) for m in period), zero)
+        avg = average([m.categories.get(key, zero) for m in averaged], cur)
+        if total.amount == 0 and (avg is None or avg.amount == 0):
+            continue
+        share = (
+            int((total.amount * 100 / spent.amount).quantize(Decimal(1), ROUND_HALF_UP))
+            if spent.amount > 0
+            else 0
+        )
+        out.append(PeriodCategory(key, total, avg, share))
+    out.sort(key=lambda c: (-c.total.amount, str(c.category_id)))
+    return out

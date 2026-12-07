@@ -1201,7 +1201,8 @@ export interface paths {
         };
         /**
          * Trends
-         * @description Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría.
+         * @description Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría, del
+         *     hogar o de tus cuentas personales (``view``), con el resumen de cada categoría (OF-1810).
          */
         get: operations["trends_api_v1_insights_trends_get"];
         put?: never;
@@ -4393,6 +4394,20 @@ export interface components {
             /** @description Cuota de antes si la última vez cambió de precio (OF-1806) */
             previous_amount?: components["schemas"]["MoneyOut"] | null;
         };
+        /** PeriodCategoryOut */
+        PeriodCategoryOut: {
+            /** @description Media mensual de los meses completos (los mismos que `average_spent`) */
+            average: components["schemas"]["MoneyOut"] | null;
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Share
+             * @description % del gasto del periodo, redondeado
+             */
+            share: number;
+            /** @description Gastado en el periodo, el mes en curso incluido */
+            total: components["schemas"]["MoneyOut"];
+        };
         /**
          * Phase
          * @enum {string}
@@ -5501,6 +5516,11 @@ export interface components {
             average_saved: components["schemas"]["MoneyOut"] | null;
             average_spent: components["schemas"]["MoneyOut"] | null;
             best: components["schemas"]["MonthSavedOut"] | null;
+            /**
+             * Categories
+             * @description Por categoría, de más a menos gasto en el periodo
+             */
+            categories: components["schemas"]["PeriodCategoryOut"][];
             /** Months */
             months: components["schemas"]["TrendMonthOut"][];
             /** Saving Rate */
@@ -8027,6 +8047,8 @@ export interface operations {
                 /** @description AAAA-MM; por defecto, el actual */
                 month?: string | null;
                 months?: number;
+                /** @description household = conjunta y huchas; mine = tus cuentas personales */
+                view?: components["schemas"]["View"];
             };
             header?: never;
             path?: never;

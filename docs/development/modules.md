@@ -7,7 +7,7 @@ OpenFinance has **official modules**: parts of the product that live behind a ve
 | `categorization` (`openfinance.modules.categorization`) | Decides category, kind, tags, note and merchant of the rows of an import (rules with conditions, then the learned rule), and suggests the category of an uncategorized expense | `categorizer`, `category_suggester` | `categories.read`, `transactions.read`, `merchants.read` |
 | `budgeting` (`openfinance.modules.budgeting`) | Computes what each budget has spent in a month (limits and envelopes with carry-over, fixed charges) and gives the «budget exceeded» alert | `budget_source`, `alert_source` | `categories.read`, `transactions.read`, `budgets.read`, `alerts.publish` |
 
-This page is the contract those modules implement, **contract `1`**. It is also the starting point of a public SDK. **Third-party code does not run in OpenFinance yet**: [ADR-0029](../adr/0029-extensiones-de-terceros-aisladas.md) proposes how it would run, isolated.
+This page is the contract those modules implement, **contract `1`**. It is also the starting point of a public SDK. **Third-party code does not run in OpenFinance yet**: [ADR-0029](../adr/0029-extensiones-de-terceros-aisladas.md) decides how it would run, isolated.
 
 ## The rules
 

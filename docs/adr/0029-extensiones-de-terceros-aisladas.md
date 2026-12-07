@@ -1,6 +1,6 @@
 # ADR-0029: Third-party extensions run out of process, through the API and the Tool Gateway
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 
 ## Context
@@ -27,7 +27,7 @@ What must not change for any third party:
 2. **In-process runtime with limited capabilities**: WebAssembly (e.g. Wasmtime with WASI) or a restricted Python interpreter, with the SDK facades as host functions. It could implement the synchronous extension points.
 3. **Separate process implementing the extension points remotely**: the Core calls the extension over HTTP or gRPC on each import preview or budget read, with timeouts and fallback to the neutral answer.
 
-## Decision (proposed)
+## Decision
 
 **Option 1.** When third-party extensions arrive, they run **outside the OpenFinance process** and use only the public platform:
 

@@ -54,6 +54,9 @@ const PAIRS: Array<[string, string]> = [
   ['muted', 'surface'],
   ['muted', 'surface-2'],
   ['muted', 'track'],
+  ['muted', 'accent-soft'],
+  ['text', 'track'],
+  ['text', 'accent-soft'],
   // Acento: enlaces, menú activo, botón principal
   ['accent', 'surface'],
   ['accent', 'bg'],
@@ -72,6 +75,7 @@ const PAIRS: Array<[string, string]> = [
   ['warn', 'warn-soft'],
   ['warn', 'warn-tint'],
   ['warn', 'surface'],
+  ['warn', 'bg'],
   // Inverso, bloque destacado e iniciales de las personas
   ['on-inverse', 'inverse'],
   ['on-inverse-muted', 'inverse'],
@@ -95,6 +99,31 @@ describe.each([
   })
 })
 
+/**
+ * Marcas de los gráficos (OF-1818): una barra, una línea o un punto que dice algo llega a 3:1 frente
+ * a la tarjeta y al fondo de la página (WCAG 2.1, 1.4.11). Quedan fuera `chart-zero`, que es la
+ * línea del eje, y `chart-partial`, el mes en curso, que además se nombra en el texto y en la tabla.
+ */
+const MARKS = [
+  'chart-accent',
+  'chart-prev',
+  'chart-ref',
+  'chart-pos',
+  'chart-neg',
+  'chart-rest',
+  'chart-warn',
+  ...TONES.map((t) => `cat-${t}-chart`),
+]
+
+describe.each([
+  ['claro', light],
+  ['oscuro', { ...light, ...dark }],
+])('marcas de los gráficos del tema %s', (_name, theme) => {
+  it.each(MARKS.flatMap((m) => [[m, 'surface'], [m, 'bg']]))('%s sobre %s llega a 3:1', (mark, bg) => {
+    expect(ratio(theme[mark], theme[bg]), `${mark} ${theme[mark]} sobre ${bg} ${theme[bg]}`).toBeGreaterThanOrEqual(3)
+  })
+})
+
 describe('los tokens de cada tema', () => {
   it('cada clave de la paleta de la API tiene fondo, icono y gráfico', () => {
     for (const t of TONES) for (const part of ['bg', 'fg', 'chart']) expect(light).toHaveProperty(`cat-${t}-${part}`)
@@ -108,5 +137,14 @@ describe('los tokens de cada tema', () => {
 describe('los dos temas oscuros son el mismo', () => {
   it('el de Ajustes y el del sistema definen los mismos colores', () => {
     expect(darkAuto).toEqual(dark)
+  })
+
+  it('también las sombras y el velo, que no son hexadecimales', () => {
+    const all = (selector: RegExp) =>
+      Object.fromEntries([...(selector.exec(css)?.[1] ?? '').matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
+    const settings = all(/^:root\[data-theme='dark'\] \{([^}]*)\}/m)
+    const system = all(/prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme='light'\]\) \{([^}]*)\}/)
+    expect(system).toEqual(settings)
+    expect(settings).toHaveProperty('scrim')
   })
 })

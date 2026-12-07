@@ -71,12 +71,12 @@
   --on-person: #fff;
   /* Gráficos */
   --chart-accent: #0f766e;
-  --chart-prev: #98a2b3;
-  --chart-ref: #98a2b3;
-  --chart-pos: #12b76a;
+  --chart-prev: #87909f;
+  --chart-ref: #87909f;
+  --chart-pos: #10a35e;
   --chart-neg: #d92d20;
   --chart-partial: #a6e3c8;
-  --chart-rest: #cbd5e1;
+  --chart-rest: #888f97;
   --chart-zero: #cbd5e1;
   --chart-warn: #dc6803;
   /* Paleta de categorías (OF-1803): fondo de ficha, icono y gráfico */
@@ -85,43 +85,43 @@
   --cat-teal-chart: #115e59;
   --cat-mint-bg: #ddf4f0;
   --cat-mint-fg: #0d7568;
-  --cat-mint-chart: #2db3a0;
+  --cat-mint-chart: #289f8e;
   --cat-amber-bg: #fdf0dc;
   --cat-amber-fg: #ad4f08;
-  --cat-amber-chart: #f2a541;
+  --cat-amber-chart: #bf8233;
   --cat-blue-bg: #e4eafb;
   --cat-blue-fg: #3b5bc7;
   --cat-blue-chart: #5b7be0;
   --cat-yellow-bg: #fef7d6;
   --cat-yellow-fg: #a16207;
-  --cat-yellow-chart: #eab308;
+  --cat-yellow-chart: #b28806;
   --cat-orange-bg: #fce9df;
   --cat-orange-fg: #b83d0b;
-  --cat-orange-chart: #e5793b;
+  --cat-orange-chart: #da7338;
   --cat-violet-bg: #eee8fd;
   --cat-violet-fg: #6d28d9;
-  --cat-violet-chart: #a78bfa;
+  --cat-violet-chart: #987ee3;
   --cat-slate-bg: #eef1f5;
   --cat-slate-fg: #475569;
   --cat-slate-chart: #64748b;
   --cat-gray-bg: #eef1f5;
   --cat-gray-fg: #475569;
-  --cat-gray-chart: #cbd5e1;
+  --cat-gray-chart: #888f97;
   --cat-sky-bg: #e0f2fe;
   --cat-sky-fg: #0369a1;
-  --cat-sky-chart: #38bdf8;
+  --cat-sky-chart: #2d99c9;
   --cat-pink-bg: #fce7f3;
   --cat-pink-fg: #be185d;
   --cat-pink-chart: #ec4899;
   --cat-purple-bg: #f3e8ff;
   --cat-purple-fg: #7e22ce;
-  --cat-purple-chart: #c084fc;
+  --cat-purple-chart: #ad77e3;
   --cat-red-bg: #fef3f2;
   --cat-red-fg: #b42318;
   --cat-red-chart: #f04438;
   --cat-green-bg: #e7f8ef;
   --cat-green-fg: #067647;
-  --cat-green-chart: #12b76a;
+  --cat-green-chart: #10a35e;
   --cat-uncategorized-bg: #fff1e3;
   --cat-uncategorized-fg: #b54708;
   --cat-uncategorized-chart: #dc6803;
@@ -155,7 +155,12 @@
   background: var(--bg);
 }
 
-/* Modo oscuro (OF-805): sigue al sistema salvo que se elija «Claro» u «Oscuro» en Ajustes. OF-1818 lo rehace. */
+/*
+ * Modo oscuro (OF-805, rehecho en OF-1818): sigue al sistema salvo que se elija «Claro» u «Oscuro»
+ * en Ajustes. Mismos papeles que el claro con superficies azul pizarra; negativo en rojo como en
+ * claro. Los dos bloques son el mismo (lo comprueba styles/contrast.test.ts), con el texto a 4,5:1
+ * y las marcas de los gráficos a 3:1 sobre su fondo.
+ */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --bg: #0e1520;
@@ -177,8 +182,8 @@
     --on-accent: #052e2b;
     --pos: #4ade80;
     --pos-soft: #12331f;
-    --neg: #fb923c;
-    --neg-soft: #3a1f12;
+    --neg: #f97066;
+    --neg-soft: #3a1716;
     --on-neg: #2a1204;
     --warn: #fbbf24;
     --warn-soft: #3a2c0f;
@@ -201,7 +206,7 @@
     --chart-pos: #4ade80;
     --chart-neg: #f87171;
     --chart-partial: #1f5f4a;
-    --chart-rest: #475569;
+    --chart-rest: #616d7e;
     --chart-zero: #475569;
     --chart-warn: #f59e0b;
     /* Paleta de categorías (OF-1803): fondo de ficha, icono y gráfico */
@@ -254,7 +259,6 @@
     --theme-color: #162130;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-pop: 0 6px 20px rgb(0 0 0 / 0.4);
-  --scrim: rgb(0 0 0 / 0.6);
     --scrim: rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
@@ -280,8 +284,8 @@
   --on-accent: #052e2b;
   --pos: #4ade80;
   --pos-soft: #12331f;
-  --neg: #fb923c;
-  --neg-soft: #3a1f12;
+  --neg: #f97066;
+  --neg-soft: #3a1716;
   --on-neg: #2a1204;
   --warn: #fbbf24;
   --warn-soft: #3a2c0f;
@@ -304,7 +308,7 @@
   --chart-pos: #4ade80;
   --chart-neg: #f87171;
   --chart-partial: #1f5f4a;
-  --chart-rest: #475569;
+  --chart-rest: #616d7e;
   --chart-zero: #475569;
   --chart-warn: #f59e0b;
   /* Paleta de categorías (OF-1803): fondo de ficha, icono y gráfico */
@@ -357,6 +361,7 @@
   --theme-color: #162130;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-pop: 0 6px 20px rgb(0 0 0 / 0.4);
+  --scrim: rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 

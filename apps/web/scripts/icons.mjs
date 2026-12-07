@@ -78,6 +78,16 @@ export const ICONS = {
   arrow_back: 'arrow_back',
   leaderboard: 'leaderboard',
   calendar_month: 'calendar_month',
+  // Objetivos y ahorro (OF-1813)
+  schedule: 'schedule',
+  remove: 'remove',
+  lightbulb: 'lightbulb',
+  tune: 'tune',
+  rocket_launch: 'rocket_launch',
+  autorenew: 'autorenew',
+  edit: 'edit',
+  delete: 'delete',
+  event: 'event',
   // Catálogo cerrado de la API (IconName en openfinance/domain/shared/appearance.py, OF-1803).
   // Un test comprueba que cada icono del contrato OpenAPI está aquí.
   home: 'home',

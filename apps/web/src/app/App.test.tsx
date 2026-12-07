@@ -1968,12 +1968,13 @@ describe('Ahorro (fase 4)', () => {
     render(<App />)
     expect(await screen.findByText(/Ahorráis de media/)).toHaveTextContent('588 €')
     const fund = screen.getByRole('article', { name: 'Fondo de emergencia' })
-    expect(within(fund).getByRole('img', { name: 'Fondo de emergencia: 68 %' })).toBeInTheDocument()
+    expect(within(fund).getByRole('progressbar', { name: 'Progreso de Fondo de emergencia' })).toHaveAttribute('aria-valuetext', '68 % de la meta')
     expect(fund).toHaveTextContent('lo alcanzáis en enero de 2028')
     const holidays = screen.getByRole('article', { name: 'Vacaciones' })
-    expect(holidays).toHaveTextContent('haría falta apartar 180 €/mes')
+    expect(holidays).toHaveTextContent('Para julio de 2027 necesitáis 180 €/mes')
     expect(screen.getByText('648 €/año')).toBeInTheDocument()
-    expect(screen.getByText(/13,99 € → 17,99 € en julio de 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/\+4,00 € desde jul/)).toBeInTheDocument()
+    expect(screen.getByText(/13,99 € → 17,99 €/)).toBeInTheDocument()
   })
 
   it('anota una aportación a un objetivo, la lista y la borra con «Deshacer»', async () => {
@@ -1994,6 +1995,8 @@ describe('Ahorro (fase 4)', () => {
     })
     render(<App />)
     const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
+    await userEvent.click(within(fund).getByRole('button', { name: 'Aportar' }))
+    expect(within(fund).getByLabelText('Cantidad para Fondo de emergencia')).toHaveFocus()
     await userEvent.type(within(fund).getByLabelText('Cantidad para Fondo de emergencia'), '150')
     await userEvent.type(within(fund).getByLabelText('Nota para Fondo de emergencia'), 'Paga extra')
     await userEvent.click(within(fund).getByRole('button', { name: 'Aportar a Fondo de emergencia' }))
@@ -2001,7 +2004,8 @@ describe('Ahorro (fase 4)', () => {
     expect(JSON.parse(String(post.body))).toEqual({ amount: '150', note: 'Paga extra' })
     expect(await screen.findByText('Aportación anotada')).toBeInTheDocument()
 
-    await userEvent.click(within(fund).getByRole('button', { name: 'Ver aportaciones' }))
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Historial' }))
     const list = await within(fund).findByRole('list', { name: 'Aportaciones a Fondo de emergencia' })
     expect(list).toHaveTextContent('+150,00 €')
     expect(list).toHaveTextContent('Paga extra')
@@ -2021,6 +2025,8 @@ describe('Ahorro (fase 4)', () => {
     })
     render(<App />)
     const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Retirar' }))
     await userEvent.type(within(fund).getByLabelText('Cantidad para Fondo de emergencia'), '40')
     await userEvent.click(within(fund).getByRole('button', { name: 'Retirar de Fondo de emergencia' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
@@ -2032,7 +2038,12 @@ describe('Ahorro (fase 4)', () => {
     loggedIn({ 'GET /api/v1/savings/overview': { body: { ...SAVINGS, goals: [{ ...GOAL, account_id: 'a-pocket' }] } } })
     render(<App />)
     const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
-    expect(within(fund).queryByRole('button', { name: /Aportar a/ })).toBeNull()
+    expect(within(fund).queryByRole('button', { name: 'Aportar' })).toBeNull()
+    expect(fund).toHaveTextContent('saldo de la hucha vinculada')
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    const items = screen.getAllByRole('menuitem').map((m) => m.textContent)
+    expect(items).not.toContain('Retirar')
+    expect(items).not.toContain('Historial')
   })
 
   it('propone repartir una cantidad por prioridad y enlaza el recordatorio mensual', async () => {
@@ -2048,13 +2059,16 @@ describe('Ahorro (fase 4)', () => {
     })
     render(<App />)
     const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
-    const reminder = within(fund).getByRole('link', { name: 'Programar la aportación mensual a Fondo de emergencia' })
-    const href = new URLSearchParams(reminder.getAttribute('href')!.split('?')[1])
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Programar la aportación mensual' }))
+    const href = new URLSearchParams(window.location.hash.split('?')[1])
+    expect(window.location.hash).toMatch(/^#pagos\?/)
     expect(href.get('nombre')).toBe('Aportación a Fondo de emergencia')
     expect(href.get('importe')).toBe('-200.00')
     expect(href.get('fecha')).toBe('2026-11-01')
+    window.location.hash = '#objetivos'
 
-    await userEvent.type(screen.getByLabelText('Cantidad a repartir'), '300')
+    await userEvent.type(await screen.findByLabelText('Cantidad a repartir'), '300')
     await userEvent.click(screen.getByRole('button', { name: 'Sugerir reparto' }))
     const shares = await screen.findByRole('list', { name: 'Reparto sugerido' })
     expect(shares).toHaveTextContent('Fondo de emergencia: 200,00 €')
@@ -2103,13 +2117,14 @@ describe('Ahorro (fase 4)', () => {
       'PATCH /api/v1/goals/g1': { body: GOAL },
     })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Nuevo objetivo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo objetivo' }))
     await userEvent.type(screen.getByLabelText('Nombre del objetivo'), 'Coche')
     await userEvent.type(screen.getByLabelText('Meta'), '12000')
     await userEvent.type(screen.getByLabelText('Al mes'), '250,50')
     await userEvent.click(screen.getByRole('button', { name: 'Crear objetivo' }))
     const fund = screen.getByRole('article', { name: 'Fondo de emergencia' })
-    await userEvent.click(within(fund).getByRole('button', { name: 'Actualizar' }))
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Editar' }))
     const monthly = within(fund).getByDisplayValue('200.00')
     await userEvent.clear(monthly)
     await userEvent.type(monthly, '300')
@@ -4012,6 +4027,167 @@ describe('Análisis (OF-1811)', () => {
     render(<App />)
     await screen.findByRole('heading', { level: 1, name: title })
     await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('Objetivos y ahorro (OF-1813)', () => {
+  const LATE = SAVINGS.goals[1]
+  const status = (card: HTMLElement) => card.querySelector('.status-chip')?.textContent?.trim()
+
+  it('cada objetivo dice si va en camino, con retraso o sin fecha, con la marca de dónde debería ir', async () => {
+    window.location.hash = '#objetivos'
+    const reached = { ...GOAL, id: 'g4', name: 'Bici', saved: eur('9000.00'), remaining: eur('0.00'), progress: 100, months_to_go: 0 }
+    const idle = { ...GOAL, id: 'g5', name: 'Piano', monthly: eur('0.00'), months_to_go: null, eta: null }
+    loggedIn({ 'GET /api/v1/savings/overview': { body: { ...SAVINGS, goals: [GOAL, LATE, reached, idle] } } })
+    render(<App />)
+    const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
+    // Sin fecha límite: va en camino y no hay marca.
+    expect(status(fund)).toBe('En camino')
+    expect(within(fund).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '68 % de la meta')
+    expect(fund).toHaveTextContent('200 €/mes programados · lo alcanzáis en enero de 2028')
+
+    const late = screen.getByRole('article', { name: 'Vacaciones' })
+    expect(status(late)).toBe('Va con retraso · objetivo julio 2027')
+    expect(within(late).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '35 % de la meta · donde debería ir hoy: 40 %')
+    expect(late).toHaveTextContent('Con 100 €/mes llegáis en marzo de 2028. Para julio de 2027 necesitáis 180 €/mes.')
+
+    expect(status(screen.getByRole('article', { name: 'Bici' }))).toBe('Conseguido')
+    expect(screen.getByRole('article', { name: 'Bici' })).toHaveTextContent('Habéis llegado a la meta.')
+    expect(status(screen.getByRole('article', { name: 'Piano' }))).toBe('Sin aportación mensual')
+  })
+
+  it('el menú de un objetivo va con teclado y «Subir a» guarda lo que hace falta', async () => {
+    window.location.hash = '#objetivos'
+    const calls = loggedIn({
+      'GET /api/v1/savings/overview': { body: SAVINGS },
+      'PATCH /api/v1/goals/g2': { body: LATE },
+    })
+    render(<App />)
+    const late = await screen.findByRole('article', { name: 'Vacaciones' })
+    const button = within(late).getByRole('button', { name: 'Más acciones de Vacaciones' })
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    const menu = screen.getByRole('menu', { name: 'Más acciones de Vacaciones' })
+    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent?.replace(/\s/g, ' '))).toEqual([
+      'Retirar',
+      'Subir a 180 €/mes',
+      'Editar',
+      'Historial',
+      'Programar la aportación mensual',
+      'Borrar',
+    ])
+    await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Retirar' })).toHaveFocus())
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(button).toHaveFocus()
+
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Retirar' })).toHaveFocus())
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
+    expect(JSON.parse(String(calls.find((c) => c.method === 'PATCH')!.body))).toEqual({ clear_account: false, monthly: '180.00' })
+    expect(await screen.findByText('Ahora apartáis 180 €/mes para «Vacaciones»')).toBeInTheDocument()
+    // Un objetivo en camino no ofrece subir la aportación.
+    await userEvent.click(within(screen.getByRole('article', { name: 'Fondo de emergencia' })).getByRole('button', { name: /Más acciones/ }))
+    expect(screen.queryByRole('menuitem', { name: /Subir a/ })).toBeNull()
+  })
+
+  it('ideas en una línea con lo que suman y cuotas fijas con día y aviso de precio', async () => {
+    window.location.hash = '#objetivos'
+    loggedIn({ 'GET /api/v1/savings/overview': { body: SAVINGS } })
+    render(<App />)
+    const ideas = await screen.findByRole('region', { name: 'Ideas para ahorrar' })
+    expect(ideas).toHaveTextContent('Hasta 648 €/año')
+    expect(within(ideas).getByRole('button', { name: /Descartar: Restaurantes/ })).toBeInTheDocument()
+
+    const fixed = screen.getByRole('region', { name: 'Cuotas fijas' })
+    expect(fixed).toHaveTextContent('17,99 €/mes')
+    const row = within(fixed).getByRole('row', { name: /Netflix/ })
+    expect(row).toHaveTextContent('día 12')
+    expect(row).toHaveTextContent('+4,00 € desde jul')
+    expect(within(row).getByRole('link', { name: 'Programar el pago de Netflix' }).getAttribute('href')).toMatch(/^#pagos\?nombre=Netflix/)
+  })
+
+  it('sin objetivos invita a crear uno', async () => {
+    window.location.hash = '#objetivos'
+    loggedIn({ 'GET /api/v1/savings/overview': { body: { ...SAVINGS, goals: [] } } })
+    render(<App />)
+    expect(await screen.findByText(/Aún no tenéis objetivos/)).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Repartir entre objetivos' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo objetivo' }))
+    expect(screen.getByLabelText('Nombre del objetivo')).toHaveFocus()
+  })
+
+  it('con un objetivo con retraso y su menú abierto no tiene violaciones de axe', async () => {
+    window.location.hash = '#objetivos'
+    loggedIn({ 'GET /api/v1/categories': { body: CATS_WITH_SLUGS }, 'GET /api/v1/savings/overview': { body: SAVINGS } })
+    render(<App />)
+    const late = await screen.findByRole('article', { name: 'Vacaciones' })
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(within(late).getByRole('button', { name: 'Más acciones de Vacaciones' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Editar' }))
+    await userEvent.click(within(late).getByRole('button', { name: 'Aportar' }))
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('Pagos programados: calendario (OF-1813)', () => {
+  const pay = (id: string, name: string, amount: string) => ({
+    id,
+    name,
+    amount: eur(amount),
+    account_id: 'a-joint',
+    frequency: 'monthly',
+    interval: 1,
+    first_due: '2026-10-01',
+    ends_on: null,
+    category_id: null,
+    merchant: '',
+    variable: false,
+    active: true,
+  })
+  const ITEMS = [
+    {
+      payment: pay('s1', 'Alquiler', '-900.00'),
+      occurrences: [
+        { due: '2026-10-01', amount: eur('-900.00'), status: 'paid', transaction_id: 't9' },
+        { due: '2026-11-01', amount: eur('-900.00'), status: 'pending', transaction_id: null },
+      ],
+    },
+    {
+      payment: pay('s2', 'Nómina', '2100.00'),
+      occurrences: [
+        { due: '2026-10-28', amount: eur('2100.00'), status: 'pending', transaction_id: null },
+        { due: '2026-10-10', amount: eur('2100.00'), status: 'late', transaction_id: null },
+      ],
+    },
+  ]
+
+  it('ordena las fechas pendientes por mes y no enseña lo ya cobrado', async () => {
+    window.location.hash = '#pagos'
+    loggedIn({ 'GET /api/v1/schedule': { body: ITEMS } })
+    render(<App />)
+    const calendar = await screen.findByRole('region', { name: 'Calendario' })
+    const october = within(calendar).getByRole('list', { name: 'Fechas de octubre de 2026' })
+    const rows = within(october).getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent(/^10.*Nómina.*Atrasado.*\+2\.100,00/)
+    expect(rows[1]).toHaveTextContent(/^28.*Nómina.*Pendiente/)
+    const november = within(calendar).getByRole('list', { name: 'Fechas de noviembre de 2026' })
+    expect(november).toHaveTextContent(/Alquiler.*Pendiente.*−900,00/)
+    expect(calendar).not.toHaveTextContent('Cobrado')
+    expect(screen.getByRole('heading', { level: 1, name: 'Pagos programados' })).toBeInTheDocument()
+  })
+
+  it('no tiene violaciones de axe con pagos y el formulario abierto', async () => {
+    window.location.hash = '#pagos'
+    loggedIn({ 'GET /api/v1/schedule': { body: ITEMS } })
+    render(<App />)
+    await screen.findByRole('region', { name: 'Calendario' })
+    await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Editar el pago Alquiler' }))
     expect(await axeViolations()).toEqual([])
   })
 })

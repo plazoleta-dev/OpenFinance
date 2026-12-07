@@ -74,8 +74,8 @@ describe('Movimientos', () => {
   it('lista los movimientos con su tipo y su importe', async () => {
     loggedIn()
     render(<App />)
-    const table = await screen.findByRole('table')
-    const row = (text: string) => within(table).getByText(text).closest('tr')!
+    const table = await screen.findByRole('region', { name: 'Lista de movimientos' })
+    const row = (text: string) => within(table).getByText(new RegExp(`^${text} ·`)).closest('li')!
     expect(row('Payment from Raul')).toHaveTextContent('Aportación de Raúl')
     expect(row('Payment from Raul')).toHaveTextContent(/\+1600,00\s€|\+1\.600,00\s€/)
     expect(row('To pocket Ahorro')).toHaveTextContent('A la hucha')
@@ -88,17 +88,19 @@ describe('Movimientos', () => {
   it('filtra por mes y por «sin categoría»', async () => {
     const calls = loggedIn()
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     const month = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(month.url.searchParams.get('month')).toMatch(/^\d{4}-\d{2}$/)
 
-    await userEvent.click(screen.getByLabelText(/Solo sin categoría/))
+    const views = screen.getByRole('navigation', { name: 'Vistas' })
+    await userEvent.click(within(views).getByRole('link', { name: /Por revisar/ }))
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
       expect(last.url.searchParams.get('uncategorized')).toBe('true')
     })
+    expect(within(views).getByRole('link', { name: /Por revisar/ })).toHaveAttribute('aria-current', 'page')
 
-    await userEvent.click(screen.getByLabelText(/Solo sin categoría/))
+    await userEvent.click(within(views).getByRole('link', { name: /Todos/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
@@ -132,6 +134,7 @@ describe('Corregir un movimiento (OF-701)', () => {
     })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ver historial de cambios' }))
     expect(await screen.findByText(/Glovo: Ingreso → Gasto/)).toHaveTextContent('Elena')
     await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'contribution')
     await userEvent.selectOptions(screen.getByLabelText('De'), 'u-elena')
@@ -150,6 +153,7 @@ describe('Corregir un movimiento (OF-701)', () => {
     loggedIn({ 'GET /api/v1/transactions/t4/history': { body: [] } })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ver historial de cambios' }))
     expect(await screen.findByText('Sin correcciones.')).toBeInTheDocument()
     expect(screen.getByText(/no se cambian/)).toBeInTheDocument()
     expect(screen.queryByLabelText(/Importe/)).toBeNull()
@@ -168,6 +172,7 @@ describe('Etiquetas y notas largas (OF-1002)', () => {
     })
     render(<App />)
     expect(await screen.findByText('#Cena')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Filtro/ }))
     await userEvent.selectOptions(await screen.findByLabelText('Etiqueta'), 'Cena')
     await waitFor(() =>
       expect(calls.some((c) => c.url.pathname === '/api/v1/transactions/page' && c.url.searchParams.get('tag') === 'Cena')).toBe(true),
@@ -308,7 +313,7 @@ describe('Dividir un gasto (OF-1003)', () => {
     loggedIn({ 'GET /api/v1/transactions/t1/history': { body: [] } })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Payment from Raul' }))
-    await screen.findByText('Sin correcciones.')
+    await screen.findByRole('complementary', { name: /Payment from Raul/ })
     expect(screen.queryByRole('button', { name: 'Dividir en partes' })).toBeNull()
   })
 })
@@ -424,7 +429,8 @@ describe('Revisado y conciliación (OF-1006)', () => {
     window.location.hash = '#movimientos'
     const calls = loggedIn()
     render(<App />)
-    await userEvent.click(await screen.findByLabelText('Solo sin revisar'))
+    await userEvent.click(await screen.findByRole('button', { name: /Filtro/ }))
+    await userEvent.click(screen.getByLabelText('Solo sin revisar con el banco'))
     await waitFor(() =>
       expect(calls.some((c) => c.url.pathname === '/api/v1/transactions/page' && c.url.searchParams.get('reviewed') === 'false')).toBe(true),
     )
@@ -449,7 +455,7 @@ describe('Revisado y conciliación (OF-1006)', () => {
       'POST /api/v1/accounts/a-joint/reconciliations': { status: 201, body: RECON(false, '72.74') },
     })
     render(<App />)
-    await userEvent.click(await screen.findByText(/Comprobar el saldo de «Cuenta conjunta»/))
+    await userEvent.click(await screen.findByText('Comprobar saldo con el banco'))
     await userEvent.type(screen.getByLabelText('Saldo según el banco'), '1300')
     await userEvent.click(screen.getByRole('button', { name: 'Comprobar' }))
     const post = calls.find((c) => c.method === 'POST')!
@@ -461,7 +467,7 @@ describe('Revisado y conciliación (OF-1006)', () => {
     window.location.hash = '#movimientos?cuenta=a-joint'
     loggedIn({ 'GET /api/v1/accounts/a-joint/reconciliations': { body: [] } })
     render(<App />)
-    await userEvent.click(await screen.findByText(/Comprobar el saldo de «Cuenta conjunta»/))
+    await userEvent.click(await screen.findByText('Comprobar saldo con el banco'))
     await userEvent.type(screen.getByLabelText('Saldo según el banco'), 'mucho')
     await userEvent.click(screen.getByRole('button', { name: 'Comprobar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Escribe el saldo del banco')
@@ -602,7 +608,7 @@ describe('Varias monedas (OF-1008)', () => {
     window.location.hash = '#movimientos'
     loggedIn({ 'GET /api/v1/transactions/page': { body: { ...page(TRANSACTIONS), other_currencies: ['USD'] } } })
     render(<App />)
-    expect(await screen.findByText(/sin contar USD/)).toBeInTheDocument()
+    expect(await screen.findByText(/los totales no cuentan USD/)).toBeInTheDocument()
   })
 })
 
@@ -828,12 +834,12 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
       },
     })
     render(<App />)
-    await userEvent.click(await screen.findByLabelText(/Solo sin categoría/))
+    window.location.hash = '#movimientos?sin=1'
     await userEvent.click(await screen.findByLabelText('Seleccionar Glovo'))
     await userEvent.click(screen.getByLabelText('Seleccionar Amazon'))
-    expect(screen.getByText('2 seleccionados')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Acciones sobre la selección' })).toHaveTextContent('2 seleccionados')
     await userEvent.selectOptions(screen.getByLabelText('Categoría para los seleccionados'), 'c-rest')
-    await userEvent.click(screen.getByRole('button', { name: 'Poner categoría' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Asignar categoría' }))
     const bulk = calls.find((c) => c.url.pathname === '/api/v1/transactions/categorize')!
     expect(JSON.parse(String(bulk.body))).toEqual({ ids: ['t4', 't5'], category_id: 'c-rest' })
     expect(await screen.findByText('2 gastos → Restaurantes')).toBeInTheDocument()
@@ -849,7 +855,7 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
       },
     })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Añadir a mano' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Añadir a mano' }))
     const form = screen.getByRole('form', { name: 'Añadir a mano' })
     expect(within(form).getByText(/su saldo dejará de cuadrar/)).toBeInTheDocument()
     await userEvent.type(within(form).getByLabelText('Concepto'), 'Churrería')
@@ -881,7 +887,7 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
       },
     })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Añadir a mano' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Añadir a mano' }))
     const form = screen.getByRole('form', { name: 'Añadir a mano' })
     fireEvent.change(within(form).getByLabelText('Fecha'), { target: { value: '2026-10-12' } })
     await userEvent.click(await within(form).findByRole('button', { name: /Café de la oficina · 1,80/ }))
@@ -916,7 +922,7 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
       },
     })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Añadir a mano' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Añadir a mano' }))
     const form = screen.getByRole('form', { name: 'Añadir a mano' })
     await userEvent.type(within(form).getByLabelText('Concepto'), 'Churrería')
     await userEvent.type(within(form).getByLabelText('Importe'), '7,50')
@@ -949,7 +955,7 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
     })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Mercadona' }))
-    expect(await screen.findByText('Sin correcciones.')).toBeInTheDocument()
+    expect(await screen.findByRole('complementary', { name: /Mercadona/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Borrar' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Detalle de Glovo' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Borrar' }))
@@ -1167,13 +1173,13 @@ describe('Búsqueda', () => {
   it.each(['#1', '%', '"comillas"', "l'oreal"])('busca «%s» sin romper la pantalla', async (text) => {
     const calls = loggedIn()
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     await userEvent.type(within(screen.getByRole('main')).getByRole('searchbox'), text)
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
       expect(last.url.searchParams.get('q')).toBe(text)
     })
-    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Lista de movimientos' })).toBeInTheDocument()
   })
 })
 
@@ -1287,13 +1293,14 @@ describe('Sesión caducada', () => {
     })
     render(<App />)
     expect(await screen.findByText(/Mostrando 50 de 70 movimientos/)).toBeInTheDocument()
-    expect(screen.getByText(/Suma del filtro/)).toHaveTextContent('−700,00')
+    expect(screen.getByLabelText('Totales del filtro')).toHaveTextContent('Neto −700,00')
     await userEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     expect(await screen.findByText(/70 movimientos/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull()
     const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(last.url.searchParams.get('cursor')).toBe('c1')
-    expect(screen.getAllByRole('row')).toHaveLength(71)
+    const list = await screen.findByRole('region', { name: 'Lista de movimientos' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(70)
   })
 
   it('al cambiar un filtro vuelve a la primera página', async () => {
@@ -1330,13 +1337,146 @@ describe('Sesión caducada', () => {
   })
 })
 
+describe('Movimientos rediseñados (OF-1809)', () => {
+  const list = () => screen.findByRole('region', { name: 'Lista de movimientos' })
+  const lastPage = (calls: { url: URL }[]) => calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
+
+  it('las pestañas filtran por tipo y la activa lleva su recuento', async () => {
+    const calls = loggedIn({ 'GET /api/v1/transactions/page': { body: page(TRANSACTIONS, { count: 14 }) } })
+    render(<App />)
+    await list()
+    const views = screen.getByRole('navigation', { name: 'Vistas' })
+    expect(within(views).getByRole('link', { name: 'Todos 14' })).toHaveAttribute('aria-current', 'page')
+    expect(within(views).getByRole('link', { name: 'Ingresos' })).toHaveAttribute('href', '#movimientos?tipo=ingresos')
+    expect(within(views).getByRole('link', { name: 'Traspasos y hucha' })).toHaveAttribute('href', '#movimientos?tipo=traspasos')
+    await userEvent.click(within(views).getByRole('link', { name: 'Ingresos' }))
+    await waitFor(() => expect(lastPage(calls).url.searchParams.get('kind')).toBe('income'))
+    expect(within(views).getByRole('link', { name: /Ingresos/ })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('enseña entradas, salidas y neto, y el total de cada día lo da la API', async () => {
+    loggedIn({
+      'GET /api/v1/transactions/page': {
+        body: {
+          ...page(TRANSACTIONS, { total: '1212.25' }),
+          inflow: { amount: '1623.99', currency: 'EUR' },
+          outflow: { amount: '-411.74', currency: 'EUR' },
+          // El día sigue en la página siguiente: su total es el del filtro, no el de lo que se ve.
+          days: [{ date: '2026-10-05', total: { amount: '1150.00', currency: 'EUR' } }],
+        },
+      },
+    })
+    render(<App />)
+    const totals = await screen.findByLabelText('Totales del filtro')
+    expect(totals).toHaveTextContent('Entradas +1.623,99 €')
+    expect(totals).toHaveTextContent('Salidas −411,74 €')
+    expect(totals).toHaveTextContent('Neto +1.212,25 €')
+    const day = within(await list()).getByRole('region', { name: '5 oct · lunes' })
+    expect(within(day).getByRole('heading', { level: 2 })).toHaveTextContent('Total del día: +1.150,00 €')
+  })
+
+  it('selecciona con el teclado y marca los elegidos como revisados', async () => {
+    const calls = loggedIn({ 'POST /api/v1/transactions/review': { body: { changed: 2, operation_id: 'op-r' } } })
+    render(<App />)
+    await list()
+    const glovo = screen.getByLabelText('Seleccionar Glovo')
+    glovo.focus()
+    await userEvent.keyboard(' ')
+    expect(glovo).toBeChecked()
+    await userEvent.click(screen.getByLabelText('Seleccionar To pocket Ahorro'))
+    const bar = screen.getByRole('region', { name: 'Acciones sobre la selección' })
+    expect(bar).toHaveTextContent('2 seleccionados')
+    // Un traspaso no lleva categoría: se avisa y solo se clasifican los gastos.
+    expect(screen.getByText(/La categoría solo se pone a los gastos/)).toBeInTheDocument()
+    await userEvent.click(within(bar).getByRole('button', { name: 'Marcar como revisado' }))
+    const post = calls.find((c) => c.url.pathname === '/api/v1/transactions/review')!
+    expect(JSON.parse(String(post.body))).toEqual({ ids: ['t2', 't4'], reviewed: true })
+    expect(await screen.findByText('2 movimientos marcados como revisados')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Acciones sobre la selección' })).toBeNull()
+  })
+
+  it('«Seleccionar todos» marca lo que se ve y la categoría va solo a los gastos', async () => {
+    const calls = loggedIn({ 'POST /api/v1/transactions/categorize': { body: { updated: 3, operation_id: 'op-c' } } })
+    render(<App />)
+    await list()
+    await userEvent.click(screen.getByLabelText('Seleccionar todos los que se ven'))
+    expect(screen.getByRole('region', { name: 'Acciones sobre la selección' })).toHaveTextContent('5 seleccionados')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría para los seleccionados'), 'c-super')
+    await userEvent.click(screen.getByRole('button', { name: 'Asignar categoría' }))
+    const bulk = calls.find((c) => c.url.pathname === '/api/v1/transactions/categorize')!
+    expect(JSON.parse(String(bulk.body))).toEqual({ ids: ['t3', 't4', 't5'], category_id: 'c-super' })
+    expect(await screen.findByText('3 gastos → Supermercado')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Acciones sobre la selección' })).toBeNull()
+  })
+
+  it('el detalle se abre, recibe el foco, se cierra con Escape y devuelve el foco a la fila', async () => {
+    loggedIn()
+    render(<App />)
+    const opener = await screen.findByRole('button', { name: 'Detalle de Glovo' })
+    await userEvent.click(opener)
+    const panel = await screen.findByRole('complementary', { name: /Glovo/ })
+    expect(within(panel).getByRole('heading', { level: 2, name: /Glovo/ })).toHaveFocus()
+    expect(opener).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).toHaveTextContent('Concepto del banco')
+    expect(panel).toHaveTextContent('Extracto revolut.csv')
+    expect(panel).toHaveTextContent('Hogar (compartido)')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('complementary', { name: /Glovo/ })).toBeNull()
+    await waitFor(() => expect(opener).toHaveFocus())
+
+    await userEvent.click(opener)
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar detalle' }))
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it('en el detalle la categoría aprende la regla solo con «Aplicar siempre»', async () => {
+    const calls = loggedIn({
+      'PATCH /api/v1/transactions/t4': {
+        body: { transaction: { ...TRANSACTIONS[3], category_id: 'c-rest' }, rule: null, also_categorized: 0, operation_id: 'op-1' },
+      },
+    })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    const panel = await screen.findByRole('complementary', { name: /Glovo/ })
+    const learn = within(panel).getByRole('checkbox', { name: /Aplicar siempre a Glovo/ })
+    expect(learn).toBeChecked()
+    await userEvent.click(learn)
+    await userEvent.selectOptions(within(panel).getByLabelText('Categoría'), 'c-rest')
+    const patch = calls.find((c) => c.method === 'PATCH')!
+    expect(JSON.parse(String(patch.body))).toEqual({ category_id: 'c-rest', learn: false })
+  })
+
+  it('la cuenta y la categoría van en la URL; con una cuenta se ve su saldo', async () => {
+    window.location.hash = '#movimientos?cuenta=a-joint&categoria=c-super'
+    const calls = loggedIn({ 'GET /api/v1/accounts/a-joint/reconciliations': { body: [] } })
+    render(<App />)
+    await list()
+    expect(lastPage(calls).url.searchParams.get('account_id')).toBe('a-joint')
+    expect(lastPage(calls).url.searchParams.get('category_id')).toBe('c-super')
+    expect(await screen.findByText('Comprobar saldo con el banco')).toBeInTheDocument()
+    expect(screen.getByText(/· saldo/)).toHaveTextContent('1.227,26 €')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría'), '')
+    await waitFor(() => expect(window.location.hash).not.toContain('categoria='))
+  })
+
+  it('con el detalle abierto no hay violaciones de axe', async () => {
+    loggedIn({ 'GET /api/v1/tags': { body: [] } })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    await screen.findByRole('complementary', { name: /Glovo/ })
+    await userEvent.click(screen.getByLabelText('Seleccionar Glovo'))
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
 describe('Categorías', () => {
   it('muestra el número de gastos sin categoría en la pestaña y en el aviso', async () => {
     loggedIn({ 'GET /api/v1/transactions/uncategorized-count': { body: { count: 3 } } })
     render(<App />)
     const nav = await screen.findByRole('navigation', { name: 'Principal' })
     expect(await within(nav).findByRole('link', { name: 'Movimientos 3 por revisar' })).toHaveAttribute('href', '#movimientos')
-    expect(screen.getByText(/3 gastos sin categoría/)).toBeInTheDocument()
+    const views = screen.getByRole('navigation', { name: 'Vistas' })
+    expect(within(views).getByRole('link', { name: 'Por revisar 3' })).toHaveAttribute('href', '#movimientos?sin=1')
   })
 
   it('cambia la categoría desde la tabla y avisa de la regla aprendida', async () => {
@@ -2028,15 +2168,20 @@ describe('Estado en la URL y menú (OF-801)', () => {
     window.location.hash = '#movimientos?q=luz&sin=1&mes=2026-08'
     const calls = loggedIn()
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     const first = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(first.url.searchParams.get('q')).toBe('luz')
     expect(first.url.searchParams.get('uncategorized')).toBe('true')
     expect(within(screen.getByRole('main')).getByRole('searchbox')).toHaveValue('luz')
 
-    await userEvent.click(screen.getByLabelText(/Solo sin categoría/))
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Vistas' })).getByRole('link', { name: /Gastos/ }))
     await waitFor(() => expect(window.location.hash).not.toContain('sin=1'))
     expect(window.location.hash).toContain('q=luz')
+    expect(window.location.hash).toContain('tipo=gastos')
+    await waitFor(() => {
+      const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
+      expect(last.url.searchParams.get('kind')).toBe('expense')
+    })
   })
 
   it('el mes elegido va en la URL y el menú lo conserva al cambiar de pantalla', async () => {
@@ -2053,7 +2198,7 @@ describe('Estado en la URL y menú (OF-801)', () => {
     window.location.hash = '#movimientos?mes=basura'
     const calls = loggedIn()
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(last.url.searchParams.get('month')).toBe('2026-10')
   })
@@ -2234,7 +2379,7 @@ describe('Accesibilidad (OF-804)', () => {
   it('al cambiar de pantalla el foco pasa al contenido y hay un enlace para saltar el menú', async () => {
     loggedIn(mocks())
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveAttribute('href', '#contenido')
     const nav = screen.getByRole('navigation', { name: 'Principal' })
     await userEvent.click(within(nav).getByRole('link', { name: 'Importar extracto' }))
@@ -2245,7 +2390,7 @@ describe('Accesibilidad (OF-804)', () => {
   it('un importe mal escrito se avisa junto al campo y le devuelve el foco', async () => {
     loggedIn(mocks())
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Añadir a mano' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Añadir a mano' }))
     await userEvent.type(screen.getByLabelText(/Concepto/), 'Pan')
     await userEvent.type(screen.getByLabelText(/Importe/), 'abc')
     await userEvent.click(screen.getByRole('button', { name: 'Añadir' }))

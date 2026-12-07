@@ -45,8 +45,8 @@ export function Reconcile({ account }: { account: Account }) {
         : `Sobran ${formatMoney({ ...r.difference, amount: r.difference.amount.replace('-', '') })} en OpenFinance respecto al banco.`
 
   return (
-    <details className="card reconcile">
-      <summary>Comprobar el saldo de «{account.name}» con el banco</summary>
+    <details className="reconcile">
+      <summary>Comprobar saldo con el banco</summary>
       <form className="toolbar wrap" aria-label="Comprobar el saldo" onSubmit={(e) => void check(e)}>
         <label className="small">
           Día{' '}

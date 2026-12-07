@@ -66,6 +66,14 @@ export const ICONS = {
   calculate: 'calculate',
   pending_actions: 'pending_actions',
   notifications: 'notifications',
+  // Movimientos (OF-1809)
+  format_list_bulleted: 'format_list_bulleted',
+  north_east: 'north_east',
+  south_west: 'south_west',
+  swap_horiz: 'swap_horiz',
+  filter_list: 'filter_list',
+  done_all: 'done_all',
+  history: 'history',
   // Catálogo cerrado de la API (IconName en openfinance/domain/shared/appearance.py, OF-1803).
   // Un test comprueba que cada icono del contrato OpenAPI está aquí.
   home: 'home',

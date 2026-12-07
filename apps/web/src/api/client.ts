@@ -177,7 +177,7 @@ export const api = {
   ) => request<Transaction[]>('GET', '/api/v1/transactions', { query, signal }),
   /** Movimientos de 50 en 50 con el total del filtro, lo que entra, lo que sale y el de cada día (OF-803, OF-1808). */
   transactionsPage: (
-    query: { month?: string; q?: string; uncategorized?: boolean; account_id?: string; tag?: string; reviewed?: 'true' | 'false'; kind?: TransactionGroup; cursor?: string },
+    query: { month?: string; q?: string; uncategorized?: boolean; account_id?: string; category_id?: string; tag?: string; reviewed?: 'true' | 'false'; kind?: TransactionGroup; cursor?: string },
     signal?: AbortSignal,
   ) => request<TransactionPage>('GET', '/api/v1/transactions/page', { query, signal }),
   previewImport: (accountId: string, file: File, profileId?: string) => {

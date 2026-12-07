@@ -147,7 +147,7 @@ describe('Búsqueda (OF-1805)', () => {
     window.location.hash = '#movimientos?q=agua'
     loggedIn()
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     const own = within(screen.getByRole('main')).getByRole('searchbox')
     expect(own).toHaveValue('agua')
     await userEvent.type(within(screen.getByRole('search')).getByRole('searchbox'), 'luz{Enter}')

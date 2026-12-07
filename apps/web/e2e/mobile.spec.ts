@@ -94,7 +94,8 @@ async function expectChartsFit(page: Page) {
         const r = el.getBoundingClientRect()
         return r.width > 0 && r.height > 0
       }
-      for (const svg of Array.from(document.querySelectorAll('main svg')).filter(visible)) {
+      // Los gráficos; los iconos no (la tira de pestañas se desplaza en horizontal, OF-1809).
+      for (const svg of Array.from(document.querySelectorAll('main svg:not([data-icon])')).filter(visible)) {
         const r = svg.getBoundingClientRect()
         if (r.left < -1 || r.right > width + 1) out.push(`svg fuera del viewport (${r.left}–${r.right})`)
         const texts = Array.from(svg.querySelectorAll('text')).filter(visible)

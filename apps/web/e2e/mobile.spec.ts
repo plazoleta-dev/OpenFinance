@@ -11,13 +11,14 @@ import { type Page, expect, test } from '@playwright/test'
 const TABS = [
   { id: 'resumen', label: 'Resumen', title: 'Resumen' },
   { id: 'movimientos', label: 'Movimientos', title: 'Movimientos' },
-  { id: 'analisis', label: 'Análisis', title: '¿En qué gastamos?' },
+  { id: 'analisis', label: 'Análisis', title: 'Análisis' },
   { id: 'objetivos', label: 'Objetivos y ahorro', title: 'Objetivos y ahorro' },
   { id: 'importar', label: 'Importar extracto', title: 'Importar extracto' },
 ] as const
 
 const HIDDEN = [
-  { id: 'evolucion', title: 'Evolución' },
+  { id: 'flujo', title: 'Flujo de caja' },
+  { id: 'patrimonio', title: 'Patrimonio neto' },
   { id: 'categorias', title: 'Categorías' },
   { id: 'presupuestos', title: 'Presupuestos' },
 ] as const

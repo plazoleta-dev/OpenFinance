@@ -3391,3 +3391,168 @@ button.cat-pill:hover {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Análisis (OF-1811): periodo, indicadores, gráficos y tabla por categoría. */
+.analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.analysis .page-header {
+  margin-bottom: 0;
+}
+
+.analysis .card > h2 + .small {
+  margin-top: -4px;
+}
+
+.analysis-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.analysis-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-small);
+}
+
+.inline-field input {
+  width: 4.5em;
+}
+
+.analysis-until {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.analysis-table th[scope='row'] {
+  font-weight: 500;
+}
+
+.analysis-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.analysis-cat:hover {
+  text-decoration: underline;
+}
+
+.analysis-cat .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.analysis-table .spark-col {
+  width: 112px;
+}
+
+.sparkline {
+  display: block;
+  overflow: visible;
+}
+
+.analysis-drill {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+}
+
+.analysis-drill .wide {
+  grid-column: 1 / -1;
+}
+
+.title-with-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-link .icon {
+  vertical-align: -4px;
+}
+
+.kpi-value.medium {
+  font-size: 22px;
+}
+
+@media (max-width: 900px) {
+  .analysis-drill {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .analysis-table .spark-col {
+    display: none;
+  }
+}
+
+.analysis-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+/* Etiqueta con su campo debajo (`<label className="field"><span>…</span><input/></label>`):
+   la etiqueta no es la caja, lo es el control (OF-1811). */
+label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--text);
+}
+
+label.field > input,
+label.field > select,
+label.field > textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  font-weight: 400;
+}
+
+.report-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+
+.report-form > .row {
+  grid-column: 1 / -1;
+}
+
+.report-form + .report-form {
+  margin-top: 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}

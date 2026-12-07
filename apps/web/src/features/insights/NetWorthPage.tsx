@@ -1,7 +1,9 @@
 import { api, type NetWorth } from '../../api/client'
 import { LineChart } from '../../components/charts'
 import { ErrorState, Loading } from '../../components/LoadState'
-import { formatDate, formatMoney } from '../../lib/format'
+import { KpiCard } from '../../components/KpiCard'
+import { PageHeader } from '../../components/PageHeader'
+import { formatDate, formatMoney, formatMoneyRounded } from '../../lib/format'
 import { useLoad } from '../../lib/useLoad'
 
 const TYPE_LABEL: Record<NetWorth['by_type'][number]['type'], string> = {
@@ -12,7 +14,10 @@ const TYPE_LABEL: Record<NetWorth['by_type'][number]['type'], string> = {
   investment: 'Inversiones',
 }
 
-/** Patrimonio neto de quien mira: activos menos deudas, hoy y a fin de cada mes (ADR-0025, OF-1501). */
+/**
+ * Patrimonio neto de quien mira: activos menos deudas, hoy y a fin de cada mes (ADR-0025, OF-1501),
+ * con la cabecera, los indicadores y las tarjetas de Análisis (OF-1811).
+ */
 export function NetWorthPage() {
   const { data, error, reload } = useLoad('net-worth', (signal) => api.netWorth(signal), 'No se ha podido cargar el patrimonio')
   if (error) return <ErrorState message={error} onRetry={reload} />
@@ -23,25 +28,26 @@ export function NetWorthPage() {
   const canChart = values.every((v) => v >= 0)
 
   return (
-    <div className="stack">
-      <section className="card" aria-label="Patrimonio neto">
-        <h2>Patrimonio neto</h2>
-        <p>
-          <strong className="num big">{formatMoney(data.today.net)}</strong>
-        </p>
-        <p className="small muted">
-          {formatMoney(data.today.assets)} de activos menos {formatMoney(data.today.debts)} de deudas, a {formatDate(data.today.on)}.
-          Solo cuentas que ves tú.
-        </p>
-        {data.missing_rates.length > 0 && (
-          <p className="small warn">
-            No entran las cuentas en {data.missing_rates.join(', ')}: falta su tipo de cambio en Ajustes.
-          </p>
-        )}
+    <section className="analysis">
+      <PageHeader eyebrow="Análisis · solo cuentas que ves tú" title="Patrimonio neto" />
+      {data.missing_rates.length > 0 && (
+        <p className="small warn">No entran las cuentas en {data.missing_rates.join(', ')}: falta su tipo de cambio en Ajustes.</p>
+      )}
+      <section className="kpi-grid" aria-label="Indicadores del patrimonio">
+        <KpiCard
+          label="Patrimonio neto"
+          icon="account_balance"
+          tone="teal"
+          value={formatMoney(data.today.net)}
+          valueTone={data.today.net.amount.startsWith('-') ? 'neg' : undefined}
+          detail={`${formatMoney(data.today.assets)} de activos menos ${formatMoney(data.today.debts)} de deudas, a ${formatDate(data.today.on)}`}
+        />
+        <KpiCard label="Activos" icon="savings" tone="green" value={formatMoneyRounded(data.today.assets)} detail="Cuentas, efectivo e inversiones" />
+        <KpiCard label="Deudas" icon="credit_card" tone="red" value={formatMoneyRounded(data.today.debts)} detail="Tarjetas y préstamos" />
       </section>
 
-      <section className="card" aria-label="Evolución del patrimonio">
-        <h2>Evolución</h2>
+      <section className="card" aria-labelledby="patrimonio-evolucion">
+        <h2 id="patrimonio-evolucion">Evolución</h2>
         {canChart && (
           <LineChart
             label="Patrimonio neto a fin de cada mes"
@@ -80,6 +86,7 @@ export function NetWorthPage() {
         </table>
       </section>
 
+      <div className="analysis-pair">
       <section className="card" aria-label="Por tipo de cuenta">
         <h2>Por tipo</h2>
         <ul className="plain">
@@ -102,6 +109,7 @@ export function NetWorthPage() {
           ))}
         </ul>
       </section>
-    </div>
+      </div>
+    </section>
   )
 }

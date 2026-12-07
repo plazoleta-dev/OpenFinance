@@ -35,6 +35,7 @@ describe('Rutas antiguas (OF-1805)', () => {
     ['#mes?mes=2026-09&vista=mine', '#resumen?mes=2026-09&vista=mine'],
     ['#gastos?cat=c-super&mes=2026-09', '#analisis?cat=c-super&mes=2026-09'],
     ['#ahorrar', '#objetivos'],
+    ['#evolucion?mes=2026-09', '#analisis?mes=2026-09'],
   ])('%s lleva a %s con sus parámetros', async (from, to) => {
     window.location.hash = from
     loggedIn()
@@ -55,15 +56,16 @@ describe('Rutas antiguas (OF-1805)', () => {
 
 describe('Barra lateral (OF-1805)', () => {
   it('marca la pantalla actual con aria-current y la sección de una subpantalla', async () => {
-    window.location.hash = '#evolucion'
-    loggedIn({ 'GET /api/v1/insights/trends': { status: 500 } })
+    window.location.hash = '#flujo'
+    loggedIn({ 'GET /api/v1/cash-flow': { status: 500 } })
     render(<App />)
     const nav = await sidebar()
     expect(within(nav).getByRole('link', { name: 'Análisis' })).toHaveAttribute('aria-current', 'true')
     expect(within(nav).getByRole('link', { name: 'Resumen' })).not.toHaveAttribute('aria-current')
     const tabs = screen.getByRole('navigation', { name: 'Análisis' })
-    expect(within(tabs).getByRole('link', { name: 'Evolución' })).toHaveAttribute('aria-current', 'page')
-    expect(within(tabs).getByRole('link', { name: 'Flujo de caja' })).toHaveAttribute('href', '#flujo')
+    expect(within(tabs).getByRole('link', { name: 'Flujo de caja' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabs).getByRole('link', { name: 'Gasto y ahorro' })).toHaveAttribute('href', '#analisis')
+    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Gasto y ahorro', 'Flujo de caja', 'Patrimonio', 'Informes'])
   })
 
   it('la pantalla actual lleva aria-current="page" y el icono relleno', async () => {

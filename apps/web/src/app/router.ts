@@ -14,7 +14,6 @@ export const ROUTES = [
 
 const OTHER_ROUTES = [
   'importar',
-  'evolucion',
   'flujo',
   'patrimonio',
   'informes',
@@ -36,18 +35,23 @@ export type RouteId = (typeof ROUTES)[number]['id'] | (typeof OTHER_ROUTES)[numb
  * Direcciones de antes del rediseño (OF-1805): un enlace guardado o compartido sigue llevando a su
  * sitio, con sus parámetros (`#gastos?cat=…` → `#analisis?cat=…`).
  */
-export const REDIRECTS: Readonly<Record<string, RouteId>> = { mes: 'resumen', gastos: 'analisis', ahorrar: 'objetivos' }
+export const REDIRECTS: Readonly<Record<string, RouteId>> = {
+  mes: 'resumen',
+  gastos: 'analisis',
+  // Evolución se fundió con ¿En qué gastamos? en Análisis (OF-1811).
+  evolucion: 'analisis',
+  ahorrar: 'objetivos',
+}
 
 /**
  * Qué elemento de la barra lateral representa cada pantalla: el suyo o el de la sección en la que
- * vive (Evolución está en Análisis; Reglas, en Categorías y reglas).
+ * vive (Flujo de caja está en Análisis; Reglas, en Categorías y reglas).
  */
 export const NAV_OWNER: Record<RouteId, RouteId> = {
   resumen: 'resumen',
   semana: 'resumen',
   movimientos: 'movimientos',
   analisis: 'analisis',
-  evolucion: 'analisis',
   flujo: 'analisis',
   patrimonio: 'analisis',
   informes: 'analisis',
@@ -67,8 +71,7 @@ export const NAV_OWNER: Record<RouteId, RouteId> = {
 /** Pestañas de las secciones con varias pantallas, mientras cada una tiene su propia dirección. */
 export const SECTION_TABS: Partial<Record<RouteId, ReadonlyArray<{ id: RouteId; label: string }>>> = {
   analisis: [
-    { id: 'analisis', label: 'Gasto por categoría' },
-    { id: 'evolucion', label: 'Evolución' },
+    { id: 'analisis', label: 'Gasto y ahorro' },
     { id: 'flujo', label: 'Flujo de caja' },
     { id: 'patrimonio', label: 'Patrimonio' },
     { id: 'informes', label: 'Informes' },
@@ -87,8 +90,7 @@ export const SECTION_TABS: Partial<Record<RouteId, ReadonlyArray<{ id: RouteId; 
 /** Título de la pestaña del navegador y de lectores de pantalla para cada pantalla (OF-804). */
 export const TITLES: Record<RouteId, string> = {
   resumen: 'Resumen',
-  analisis: '¿En qué gastamos?',
-  evolucion: 'Evolución',
+  analisis: 'Análisis',
   objetivos: 'Objetivos y ahorro',
   movimientos: 'Movimientos',
   importar: 'Importar extracto',

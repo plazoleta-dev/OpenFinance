@@ -1651,37 +1651,30 @@ describe('Gráficos (fase 3)', () => {
     expect(req.url.searchParams.get('category_id')).toBe('c-rest')
   })
 
-  it('¿En qué gastamos? enseña 12 meses, media y comercios', async () => {
-    window.location.hash = '#gastos'
-    const calls = loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
-      'GET /api/v1/insights/category': { body: DETAIL },
-    })
+  it('un enlace antiguo de ¿En qué gastamos? abre el detalle: 12 meses, media y comercios', async () => {
+    window.location.hash = '#gastos?cat=c-super'
+    loggedIn({ 'GET /api/v1/insights/category': { body: DETAIL } })
     render(<App />)
     expect(await screen.findByRole('heading', { name: /Supermercado · últimos 12 meses/ })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#analisis?cat=c-super')
+    expect(screen.getByRole('heading', { level: 1, name: 'Supermercado' })).toBeInTheDocument()
     expect(screen.getByText('Media 500 €')).toBeInTheDocument()
     expect(screen.getByText(/20 % más que la media/)).toBeInTheDocument()
     const merchants = screen.getByRole('heading', { name: 'Dónde (últimos 3 meses)' }).parentElement!
     expect(within(merchants).getByText('Mercadona')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Supermercado/ })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: /Sin categoría/ }))
+  })
+
+  it('el detalle de «Sin categoría» pide los movimientos sin categoría', async () => {
+    window.location.hash = '#analisis?cat=none'
+    const calls = loggedIn({ 'GET /api/v1/insights/category': { body: { ...DETAIL, category_id: null } } })
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sin categoría' })).toBeInTheDocument()
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/insights/category').at(-1)!
       expect(last.url.searchParams.has('category_id')).toBe(false)
+      const tx = calls.filter((c) => c.url.pathname === '/api/v1/transactions').at(-1)!
+      expect(tx.url.searchParams.get('uncategorized')).toBe('true')
     })
-    const tx = calls.filter((c) => c.url.pathname === '/api/v1/transactions').at(-1)!
-    expect(tx.url.searchParams.get('uncategorized')).toBe('true')
-  })
-
-  it('Evolución resume 12 meses y marca el peor', async () => {
-    window.location.hash = '#evolucion'
-    loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS } })
-    const { container } = render(<App />)
-    expect(await screen.findByText('(gastasteis más de lo que entró)')).toBeInTheDocument()
-    expect(screen.getByText('60 % de todo lo que entró')).toBeInTheDocument()
-    expect(screen.getByText('Media 1.792 €')).toBeInTheDocument()
-    expect(container.querySelectorAll('[data-stack]')).toHaveLength(12)
-    expect(screen.getByRole('img', { name: /Ahorro mensual/ })).toBeInTheDocument()
   })
 
   it('un mes en curso se compara con los mismos días del anterior', async () => {
@@ -1734,12 +1727,9 @@ describe('Gráficos (fase 3)', () => {
     expect(req.url.searchParams.get('view')).toBe('mine')
   })
 
-  it('«Mío» en ¿En qué gastamos? pide solo tus cuentas', async () => {
-    window.location.hash = '#gastos'
-    const calls = loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
-      'GET /api/v1/insights/category': { body: DETAIL },
-    })
+  it('«Mío» en el detalle de una categoría pide solo tus cuentas', async () => {
+    window.location.hash = '#analisis?cat=c-super'
+    const calls = loggedIn({ 'GET /api/v1/insights/category': { body: DETAIL } })
     render(<App />)
     await screen.findByRole('heading', { name: /Supermercado · últimos 12 meses/ })
     await userEvent.click(screen.getByRole('radio', { name: 'Solo mío' }))
@@ -2133,7 +2123,7 @@ describe('Ahorro (fase 4)', () => {
 
 describe('Errores al cargar (OF-605)', () => {
   it('si fallan los movimientos de una categoría se ve el error con «Reintentar»', async () => {
-    window.location.hash = '#gastos'
+    window.location.hash = '#gastos?cat=c-super'
     let failures = 1
     loggedIn({
       'GET /api/v1/insights/month': { body: OVERVIEW },
@@ -2334,8 +2324,7 @@ describe('Accesibilidad (OF-804)', () => {
 
   const SCREENS: Array<[string, string, string]> = [
     ['resumen', 'Resumen', 'heading'],
-    ['gastos', '¿En qué gastamos?', 'heading'],
-    ['evolucion', 'Evolución', 'heading'],
+    ['analisis', 'Análisis', 'heading'],
     ['objetivos', 'Objetivos y ahorro', 'heading'],
     ['movimientos', 'Movimientos', 'heading'],
     ['importar', 'Importar extracto', 'heading'],
@@ -3152,10 +3141,13 @@ describe('Patrimonio neto (OF-1501)', () => {
     window.location.hash = '#patrimonio'
     loggedIn({ 'GET /api/v1/net-worth': { body: WORTH } })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Patrimonio neto' })
+    const kpis = await screen.findByRole('region', { name: 'Indicadores del patrimonio' })
+    const card = within(kpis).getByRole('article', { name: 'Patrimonio neto' })
     expect(card).toHaveTextContent('1.500,00 €')
     expect(card).toHaveTextContent('2.000,00 € de activos menos 500,00 € de deudas')
-    expect(card).toHaveTextContent('No entran las cuentas en USD')
+    expect(within(kpis).getByRole('article', { name: 'Deudas' })).toHaveTextContent('500 €')
+    expect(screen.getByText(/No entran las cuentas en USD/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Patrimonio neto' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Por tipo de cuenta' })).toHaveTextContent('Tarjetas · −500,00 €')
     expect(screen.getByRole('region', { name: 'Cuentas del patrimonio' })).toHaveTextContent('Viajes USD')
     expect(screen.getByRole('region', { name: 'Cuentas del patrimonio' })).toHaveTextContent('sin tipo de cambio, no entra')
@@ -3172,7 +3164,7 @@ describe('Patrimonio neto (OF-1501)', () => {
       },
     })
     render(<App />)
-    await screen.findByRole('region', { name: 'Patrimonio neto' })
+    await screen.findByRole('region', { name: 'Indicadores del patrimonio' })
     expect(screen.queryByRole('img', { name: 'Patrimonio neto a fin de cada mes' })).toBeNull()
     expect(screen.getByRole('table', { name: 'Patrimonio a fin de cada mes' })).toHaveTextContent('−200,00 €')
   })
@@ -3209,14 +3201,16 @@ describe('Flujo de caja (OF-1502)', () => {
     window.location.hash = '#flujo'
     loggedIn({ 'GET /api/v1/cash-flow': { body: FLOW } })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Flujo de caja' })
-    expect(card).toHaveTextContent('3 cuentas bancarias y de efectivo')
-    const table = within(card).getByRole('table', { name: 'Flujo de caja por mes' })
+    const kpis = await screen.findByRole('region', { name: 'Indicadores del flujo de caja' })
+    expect(within(kpis).getByRole('article', { name: 'Saldo líquido' })).toHaveTextContent('1.150 €3 cuentas bancarias y de efectivo')
+    // La variación es la del último mes completo, no la del que está en curso.
+    expect(within(kpis).getByRole('article', { name: 'Variación de octubre de 2026' })).toHaveTextContent('+200,00 €')
+    const table = screen.getByRole('table', { name: 'Flujo de caja por mes' })
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(4)
     expect(rows[1]).toHaveTextContent('noviembre de 2026 (en curso)')
     expect(rows[1]).toHaveTextContent('−50,00 €')
-    expect(within(card).getByRole('img', { name: 'Saldo líquido a fin de cada mes' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Saldo líquido a fin de cada mes' })).toBeInTheDocument()
   })
 
   it('avisa de las cuentas en otra moneda que no entran', async () => {
@@ -3230,7 +3224,7 @@ describe('Flujo de caja (OF-1502)', () => {
     window.location.hash = '#flujo'
     loggedIn({ 'GET /api/v1/cash-flow': { body: { ...FLOW, months: [month('2026-10', '-300.00', '-100.00'), FLOW.months[2]] } } })
     render(<App />)
-    await screen.findByRole('region', { name: 'Flujo de caja' })
+    await screen.findByRole('heading', { level: 1, name: 'Flujo de caja' })
     expect(screen.queryByRole('img', { name: 'Saldo líquido a fin de cada mes' })).toBeNull()
   })
 })
@@ -3880,8 +3874,8 @@ describe('Sin emoji en pantalla (OF-1803)', () => {
   const EMOJI = /\p{Extended_Pictographic}|️/u
   const SCREENS: Array<[string, string | RegExp, Parameters<typeof mockApi>[0]]> = [
     ['#resumen', /^Resumen de /, { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/budgets': { body: BUDGETS } }],
-    ['#gastos', '¿En qué gastamos?', { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/insights/category': { body: DETAIL } }],
-    ['#evolucion', 'Evolución', { 'GET /api/v1/insights/trends': { body: TRENDS } }],
+    ['#analisis', 'Análisis', { 'GET /api/v1/insights/trends': { body: TRENDS } }],
+    ['#gastos?cat=c-super', 'Supermercado', { 'GET /api/v1/insights/category': { body: DETAIL } }],
     ['#objetivos', 'Objetivos y ahorro', { 'GET /api/v1/categories': { body: CATS_WITH_SLUGS }, 'GET /api/v1/savings/overview': { body: SAVINGS } }],
     ['#movimientos', 'Movimientos', {}],
     ['#categorias', 'Categorías', {}],
@@ -3898,5 +3892,124 @@ describe('Sin emoji en pantalla (OF-1803)', () => {
       (el) => `${el.getAttribute('aria-label') ?? ''}${el.getAttribute('title') ?? ''}`,
     )
     expect(labels.filter((l) => EMOJI.test(l))).toEqual([])
+  })
+})
+
+describe('Análisis (OF-1811)', () => {
+  const PARTIAL = { ...TRENDS, months: TRENDS.months.map((m, i) => (i === 11 ? { ...m, is_partial: true } : m)) }
+  const trendsCalls = (calls: ReturnType<typeof loggedIn>) => calls.filter((c) => c.url.pathname === '/api/v1/insights/trends')
+
+  it('resume el periodo con indicadores, gráficos y la tabla de categorías', async () => {
+    window.location.hash = '#analisis'
+    const calls = loggedIn({ 'GET /api/v1/insights/trends': { body: PARTIAL } })
+    const { container } = render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Análisis' })).toBeInTheDocument()
+    expect(screen.getByText('Hogar · noviembre 2025 – octubre 2026')).toBeInTheDocument()
+    const req = trendsCalls(calls).at(-1)!
+    expect([req.url.searchParams.get('months'), req.url.searchParams.get('view')]).toEqual(['12', 'household'])
+
+    const kpis = screen.getByRole('region', { name: 'Indicadores del periodo' })
+    expect(within(kpis).getByRole('article', { name: 'Ahorrado en el periodo' })).toHaveTextContent('21.500 €60 % de todo lo que entró')
+    expect(within(kpis).getByRole('article', { name: 'Gasto medio mensual' })).toHaveTextContent('1.000 €12.000 € en total · meses completos')
+    expect(within(kpis).getByRole('article', { name: 'Mejor y peor mes' })).toHaveTextContent(
+      'Enero 2.000 €Peor: agosto, −500 €. En agosto el gasto superó a los ingresos',
+    )
+
+    // Barras apiladas: 12 meses, la media y el mes en curso marcado también en la tabla accesible.
+    expect(container.querySelectorAll('[data-stack]')).toHaveLength(12)
+    expect(container.querySelectorAll('[data-partial]')).toHaveLength(1)
+    expect(screen.getByText('Octubre está en curso. Línea discontinua: media mensual.')).toBeInTheDocument()
+    expect(screen.getByText('Media 1.000 €')).toBeInTheDocument()
+    const stacked = screen.getByRole('table', { name: /^Gasto mensual por categoría/ })
+    expect(within(stacked).getByRole('rowheader', { name: 'oct (en curso)' })).toBeInTheDocument()
+    expect(within(stacked).getAllByRole('row')).toHaveLength(12)
+
+    // Ahorro con negativos: el mes de agosto va por debajo de cero.
+    const savings = screen.getByRole('table', { name: /^Ahorro mensual/ })
+    expect(within(savings).getAllByRole('row')[9]).toHaveTextContent('ago−500,00 €')
+
+    const table = screen.getByRole('table', { name: 'Gasto por categoría en el periodo' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('Supermercado600 €60 %')
+    expect(rows[1]).toHaveTextContent('Sin categoría400 €40 %')
+    expect(within(rows[0]).getByRole('img', { name: /^7\.200,00\s€ en el periodo; el mes más alto, nov con 600\s€$/ })).toBeInTheDocument()
+    expect(within(rows[0]).getByRole('link', { name: 'Supermercado' })).toHaveAttribute('href', '#analisis?cat=c-super')
+    expect(within(rows[1]).getByRole('link', { name: 'Sin categoría' })).toHaveAttribute('href', '#analisis?cat=none')
+    expect(screen.getByRole('link', { name: 'Exportar informe' })).toHaveAttribute('href', '#informes')
+  })
+
+  it('el periodo se elige con 3, 6 o 12 meses y va en la URL', async () => {
+    window.location.hash = '#analisis?mes=2026-05'
+    const calls = loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS } })
+    render(<App />)
+    const group = await screen.findByRole('radiogroup', { name: 'Periodo' })
+    expect(within(group).getByRole('radio', { name: '12 meses' })).toBeChecked()
+    await userEvent.click(within(group).getByRole('radio', { name: '6 meses' }))
+    // Un periodo fijo son los últimos meses hasta hoy.
+    expect(window.location.hash).toBe('#analisis?periodo=6')
+    await waitFor(() => expect(trendsCalls(calls).at(-1)!.url.searchParams.get('months')).toBe('6'))
+    expect(trendsCalls(calls).at(-1)!.url.searchParams.get('month')).toBe('2026-10')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(within(group).getByRole('radio', { name: '3 meses' })).toHaveFocus()
+    await waitFor(() => expect(trendsCalls(calls).at(-1)!.url.searchParams.get('months')).toBe('3'))
+  })
+
+  it('el periodo personalizado elige el mes final y hasta 36 meses', async () => {
+    window.location.hash = '#analisis?periodo=personalizado&meses=40&mes=2026-03'
+    const calls = loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS } })
+    render(<App />)
+    const months = await screen.findByRole('spinbutton', { name: 'Meses' })
+    expect(months).toHaveValue(36)
+    const req = trendsCalls(calls).at(-1)!
+    expect([req.url.searchParams.get('months'), req.url.searchParams.get('month')]).toEqual(['36', '2026-03'])
+    fireEvent.change(months, { target: { value: '24' } })
+    await waitFor(() => expect(trendsCalls(calls).at(-1)!.url.searchParams.get('months')).toBe('24'))
+    expect(window.location.hash).toContain('meses=24')
+    expect(screen.getByText('Hogar · abril 2024 – marzo 2026')).toBeInTheDocument()
+  })
+
+  it('una categoría abre su detalle y «Volver a Análisis» regresa con el mismo periodo', async () => {
+    window.location.hash = '#analisis?periodo=6'
+    loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS }, 'GET /api/v1/insights/category': { body: DETAIL } })
+    render(<App />)
+    const table = await screen.findByRole('table', { name: 'Gasto por categoría en el periodo' })
+    await userEvent.click(within(table).getByRole('link', { name: 'Supermercado' }))
+    expect(await screen.findByRole('heading', { name: /Supermercado · últimos 12 meses/ })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveFocus()
+    const back = screen.getByRole('link', { name: 'Volver a Análisis' })
+    expect(back).toHaveAttribute('href', '#analisis?periodo=6')
+    await userEvent.click(back)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Análisis' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '6 meses' })).toBeChecked()
+  })
+
+  it('«Solo mío» pide la evolución de tus cuentas', async () => {
+    window.location.hash = '#analisis?vista=mine'
+    const calls = loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS } })
+    render(<App />)
+    expect(await screen.findByText('Tus cuentas personales · noviembre 2025 – octubre 2026')).toBeInTheDocument()
+    expect(trendsCalls(calls).at(-1)!.url.searchParams.get('view')).toBe('mine')
+  })
+
+  it('sin datos en el periodo invita a importar', async () => {
+    window.location.hash = '#analisis'
+    loggedIn({ 'GET /api/v1/insights/trends': { body: { ...TRENDS, months: TRENDS.months.map((m) => ({ ...m, has_data: false })) } } })
+    render(<App />)
+    expect(await screen.findByText(/No hay movimientos de la cuenta conjunta en este periodo/)).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Periodo' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['#analisis', 'Análisis'],
+    ['#analisis?periodo=personalizado', 'Análisis'],
+    ['#analisis?cat=c-super', 'Supermercado'],
+  ])('%s no tiene violaciones de axe', async (hash, title) => {
+    window.location.hash = hash
+    loggedIn({ 'GET /api/v1/insights/trends': { body: PARTIAL }, 'GET /api/v1/insights/category': { body: DETAIL } })
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: title })
+    await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
+    expect(await axeViolations()).toEqual([])
   })
 })

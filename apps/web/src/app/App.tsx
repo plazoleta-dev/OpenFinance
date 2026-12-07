@@ -11,8 +11,7 @@ import { RulesPage } from '../features/categories/RulesPage'
 import { ImportPage } from '../features/import/ImportPage'
 import { MerchantsPage } from '../features/merchants/MerchantsPage'
 import { MonthPage } from '../features/insights/MonthPage'
-import { SpendingPage } from '../features/insights/SpendingPage'
-import { TrendsPage } from '../features/insights/TrendsPage'
+import { AnalysisPage } from '../features/insights/analysis/AnalysisPage'
 import { BudgetsPage } from '../features/savings/BudgetsPage'
 import { SchedulePage } from '../features/savings/SchedulePage'
 import { JoinPage } from '../features/auth/JoinPage'
@@ -41,9 +40,7 @@ function Page({ route }: { route: RouteId }) {
     case 'resumen':
       return <MonthPage />
     case 'analisis':
-      return <SpendingPage />
-    case 'evolucion':
-      return <TrendsPage />
+      return <AnalysisPage />
     case 'objetivos':
       return <SavingsPage />
     case 'presupuestos':

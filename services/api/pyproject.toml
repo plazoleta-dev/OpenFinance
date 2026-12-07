@@ -114,8 +114,42 @@ forbidden_modules = [
 name = "Capas del Core"
 type = "layers"
 layers = [
+    "openfinance.modules",
     "openfinance.api",
     "openfinance.infrastructure",
     "openfinance.application",
     "openfinance.domain",
 ]
+# El script que escribe openapi.json crea la aplicación entera, módulos incluidos.
+ignore_imports = ["openfinance.api.export_openapi -> openfinance.main"]
+
+[[tool.importlinter.contracts]]
+name = "Un módulo solo importa el SDK y el dominio (ADR-0028)"
+type = "forbidden"
+source_modules = ["openfinance.modules.*"]
+forbidden_modules = [
+    "openfinance.application",
+    "openfinance.infrastructure",
+    "openfinance.api",
+    "openfinance.main",
+    "openfinance.cli",
+]
+allow_indirect_imports = true
+# Mientras no haya módulos, alguna excepción no casa con nada: no es un error.
+unmatched_ignore_imports_alerting = "none"
+ignore_imports = [
+    "openfinance.modules.sdk -> openfinance.**",
+    "openfinance.modules.sdk.** -> openfinance.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "Un módulo no importa otro módulo (ADR-0028)"
+type = "independence"
+modules = ["openfinance.modules.*"]
+unmatched_ignore_imports_alerting = "none"
+ignore_imports = [
+    "openfinance.modules.** -> openfinance.modules.sdk",
+    "openfinance.modules.** -> openfinance.modules.sdk.**",
+    "openfinance.modules.registry -> openfinance.modules.*",
+]
+

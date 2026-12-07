@@ -2,6 +2,8 @@ import type { components, operations } from './schema'
 
 type Schemas = components['schemas']
 export type Me = Schemas['MeOut']
+export type HouseholdModule = Schemas['ModuleOut']
+export type StuckEvent = Schemas['StuckEventOut']
 export type CsvProfile = Schemas['CsvProfileOut']
 export type CategorySuggestion = Schemas['CategorySuggestionOut']
 export type CsvProfileInput = Schemas['CsvProfileIn']
@@ -108,12 +110,23 @@ export const CSRF_HEADER = { 'X-Requested-With': 'OpenFinance' } as const
 
 export class ApiError extends Error {
   readonly status: number
+  /** Motivo concreto, si la API lo da (p. ej. `module_disabled`, OF-1906). */
+  readonly code: string | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code: string | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
+}
+
+function codeOf(body: unknown): string | null {
+  if (body && typeof body === 'object' && 'code' in body) {
+    const code = (body as { code: unknown }).code
+    if (typeof code === 'string') return code
+  }
+  return null
 }
 
 function detailOf(body: unknown, status: number): string {
@@ -158,7 +171,7 @@ async function request<T>(
   if (response.status === 204) return undefined as T
   const data: unknown = await response.json().catch(() => null)
   if (response.status === 401 && path !== '/api/v1/auth/login' && path !== '/api/v1/me') onUnauthorized?.()
-  if (!response.ok) throw new ApiError(response.status, detailOf(data, response.status))
+  if (!response.ok) throw new ApiError(response.status, detailOf(data, response.status), codeOf(data))
   return data as T
 }
 
@@ -228,6 +241,13 @@ export const api = {
   /** Integraciones encendidas en la instalación, p. ej. el servidor MCP (OF-1703). */
   integrations: (signal?: AbortSignal) => request<Integrations>('GET', '/api/v1/integrations', { signal }),
   // Asistente y propuestas (OF-1704)
+  /** Módulos de la instalación y si están activados en el hogar (OF-1901, OF-1906). */
+  modules: (signal?: AbortSignal) => request<HouseholdModule[]>('GET', '/api/v1/modules', { signal }),
+  setModule: (id: string, enabled: boolean) =>
+    request<Schemas['ModuleToggleOut']>('PUT', `/api/v1/modules/${encodeURIComponent(id)}`, { json: { enabled } }),
+  stuckEvents: (signal?: AbortSignal) => request<StuckEvent[]>('GET', '/api/v1/modules/stuck-events', { signal }),
+  retryStuckEvent: (id: string) =>
+    request<void>('POST', `/api/v1/modules/stuck-events/${encodeURIComponent(id)}/retry`),
   assistant: (signal?: AbortSignal) => request<AssistantInfo>('GET', '/api/v1/assistant', { signal }),
   runs: (signal?: AbortSignal) => request<AssistantRunSummary[]>('GET', '/api/v1/assistant/runs', { signal }),
   run: (id: string, signal?: AbortSignal) =>

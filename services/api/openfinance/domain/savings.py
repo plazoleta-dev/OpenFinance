@@ -676,3 +676,33 @@ def build_ideas(
         )
     ideas.sort(key=lambda i: -i.yearly_saving.amount)
     return ideas
+
+
+BUDGET_HISTORY_MONTHS = 12
+"""Meses hacia atrás que mira un presupuesto para detectar las cuotas fijas."""
+
+
+@dataclass(frozen=True, slots=True)
+class BudgetView:
+    """Un presupuesto en un mes: lo gastado, cómo va y de dónde sale su límite (OF-401)."""
+
+    budget: Budget
+    spent: Money
+    percent: int
+    status: BudgetStatus
+    fixed: Money
+    """Cuotas fijas de la categoría este mes (cobradas y por cobrar): no avisan de «cerca»."""
+    allocated: Money
+    """Lo asignado ese mes: el importe propio del mes o el base."""
+    carried: Money
+    """Lo que llega de meses anteriores en un sobre (negativo si se gastó de más)."""
+    has_override: bool
+
+    @property
+    def limit(self) -> Money:
+        """Lo que se puede gastar ese mes: lo asignado más lo arrastrado."""
+        return self.allocated + self.carried
+
+    @property
+    def available(self) -> Money:
+        return self.limit - self.spent

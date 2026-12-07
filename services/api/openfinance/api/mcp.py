@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse, Response
 
 from openfinance import __version__
 from openfinance.api.deps import SettingsDep, ThrottleDep, UowDep, bearer_token
+from openfinance.application import extensions
 from openfinance.application.errors import ApplicationError
 from openfinance.application.tokens import TokenActor, resolve_token
 from openfinance.application.tools import READ_TOOLS, call_tool
@@ -71,7 +72,8 @@ def _rpc_result(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
-def _tools() -> list[dict[str, Any]]:
+def _tools(uow: SqlUnitOfWork, who: TokenActor) -> list[dict[str, Any]]:
+    hidden = extensions.hidden_tools(uow, who.actor.household_id)
     return [
         {
             "name": spec.name,
@@ -81,6 +83,7 @@ def _tools() -> list[dict[str, Any]]:
             "annotations": {"readOnlyHint": True, "openWorldHint": False},
         }
         for spec in READ_TOOLS.specs(TokenScope.READ)
+        if spec.name not in hidden
     ]
 
 
@@ -140,7 +143,7 @@ def _dispatch(uow: SqlUnitOfWork, who: TokenActor, message: dict[str, Any]) -> d
     if method == "ping":
         return _rpc_result(request_id, {})
     if method == "tools/list":
-        return _rpc_result(request_id, {"tools": _tools()})
+        return _rpc_result(request_id, {"tools": _tools(uow, who)})
     if method == "tools/call":
         result = _call(uow, who, params)
         if result is None:

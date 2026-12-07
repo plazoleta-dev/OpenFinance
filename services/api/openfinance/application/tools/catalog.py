@@ -19,6 +19,7 @@ from pydantic import Field, field_validator
 from openfinance.application import (
     alerts,
     cashflow,
+    extensions,
     insights,
     ledger,
     networth,
@@ -441,7 +442,7 @@ def _budgets(ctx: ToolContext, a: BudgetArguments) -> BudgetsResult:
                 status=v.status.value,
                 fixed=Amount.of(v.fixed),
             )
-            for v in savings.list_budgets(ctx.uow, ctx.actor, month, ctx.today)
+            for v in extensions.budgets_for(ctx.uow, ctx.actor, month, ctx.today)
         ],
     )
 

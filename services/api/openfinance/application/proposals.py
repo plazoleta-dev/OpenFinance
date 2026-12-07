@@ -22,6 +22,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from openfinance.application import automation, movements, savings
+from openfinance.application import modules as modules_app
 from openfinance.application import schedule as schedule_app
 from openfinance.application.changes import record
 from openfinance.application.errors import (
@@ -29,6 +30,7 @@ from openfinance.application.errors import (
     ConflictError,
     ForbiddenError,
     InvalidRequestError,
+    ModuleDisabledError,
     NotFoundError,
 )
 from openfinance.application.ledger import visible_accounts
@@ -184,7 +186,19 @@ def _count(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
 
+_KIND_MODULE = {ProposalKind.BUDGET: "budgeting", ProposalKind.RULE: "categorization"}
+"""Lo que propone el asistente y es de un módulo: con el módulo desactivado, ni se propone ni se
+aprueba, y la propuesta pendiente sigue esperando (OF-1906)."""
+
+
+def _module_on(uow: UnitOfWork, actor: Actor, kind: ProposalKind) -> None:
+    module_id = _KIND_MODULE.get(kind)
+    if module_id is not None and not modules_app.is_enabled(uow, actor.household_id, module_id):
+        raise ModuleDisabledError(module_id)
+
+
 def _prepare(uow: UnitOfWork, actor: Actor, kind: ProposalKind, args: _Args) -> _Prepared:
+    _module_on(uow, actor, kind)
     if isinstance(args, CategorizeArgs):
         ids, accounts = _transactions(uow, actor, args.transaction_ids, expense_only=True)
         name = _category_name(uow, actor, args.category_id)
@@ -540,6 +554,7 @@ def approve(
         return proposal
     if proposal.status is not ProposalStatus.PENDING:
         raise ConflictError("Esta propuesta ya está decidida")
+    _module_on(uow, actor, proposal.kind)
     try:
         if not proposal.matches():
             raise ConflictError("La propuesta no coincide con su huella")

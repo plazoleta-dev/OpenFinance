@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Path, Query, status
 
-from openfinance.api.deps import ActorDep, UowDep
+from openfinance.api.deps import ActorDep, UowDep, requires_module
 from openfinance.api.v1.schemas import (
     AMOUNT_PATTERN,
     MONTH_PATTERN,
@@ -26,7 +26,7 @@ from openfinance.api.v1.schemas import (
     SavingsOverviewOut,
     ShareOut,
 )
-from openfinance.application import savings
+from openfinance.application import extensions, savings
 from openfinance.application.savings import GoalInput
 from openfinance.domain.categories import CategoryId, merchant_label
 from openfinance.domain.insights import Month
@@ -35,10 +35,13 @@ from openfinance.domain.shared import Money
 from openfinance.domain.shared.ids import AccountId
 from openfinance.infrastructure.time import local_today, utc_now
 
+MODULE = requires_module("budgeting")
+"""Para las rutas del módulo: 404 si está desactivado en el hogar (OF-1906)."""
+
 router = APIRouter(tags=["savings"])
 
 
-@router.get("/budgets", response_model=BudgetsOut)
+@router.get("/budgets", response_model=BudgetsOut, dependencies=[MODULE])
 def list_budgets(
     actor: ActorDep,
     uow: UowDep,
@@ -46,7 +49,7 @@ def list_budgets(
 ) -> BudgetsOut:
     """Presupuestos mensuales con lo gastado en el mes (conjunta y huchas)."""
     m = Month.parse(month) if month else Month.of(local_today())
-    views = savings.list_budgets(uow, actor, m, local_today())
+    views = extensions.budgets_for(uow, actor, m, local_today())
     total_amount: Money | None = None
     total_spent: Money | None = None
     for v in views:
@@ -60,17 +63,19 @@ def list_budgets(
     )
 
 
-@router.put("/budgets/{category_id}", response_model=BudgetOut)
+@router.put("/budgets/{category_id}", response_model=BudgetOut, dependencies=[MODULE])
 def set_budget(category_id: UUID, body: BudgetIn, actor: ActorDep, uow: UowDep) -> BudgetOut:
     started = Month.parse(body.started) if body.started else None
     savings.set_budget(
         uow, actor, CategoryId(category_id), body.amount, body.mode, local_today(), started
     )
-    views = savings.list_budgets(uow, actor, Month.of(local_today()), local_today())
+    views = extensions.budgets_for(uow, actor, Month.of(local_today()), local_today())
     return BudgetOut.of(next(v for v in views if v.budget.category_id == category_id))
 
 
-@router.put("/budgets/{category_id}/months/{month}", response_model=BudgetOut)
+@router.put(
+    "/budgets/{category_id}/months/{month}", response_model=BudgetOut, dependencies=[MODULE]
+)
 def set_month_amount(
     category_id: UUID,
     body: BudgetMonthIn,
@@ -81,11 +86,15 @@ def set_month_amount(
     """Un importe propio para un mes (OF-1203). Devuelve el presupuesto de ese mes."""
     m = Month.parse(month)
     savings.set_month_amount(uow, actor, CategoryId(category_id), m, body.amount)
-    views = savings.list_budgets(uow, actor, m, local_today())
+    views = extensions.budgets_for(uow, actor, m, local_today())
     return BudgetOut.of(next(v for v in views if v.budget.category_id == category_id))
 
 
-@router.delete("/budgets/{category_id}/months/{month}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/budgets/{category_id}/months/{month}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[MODULE],
+)
 def clear_month_amount(
     category_id: UUID,
     actor: ActorDep,
@@ -95,7 +104,9 @@ def clear_month_amount(
     savings.clear_month_amount(uow, actor, CategoryId(category_id), Month.parse(month))
 
 
-@router.delete("/budgets/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/budgets/{category_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[MODULE]
+)
 def delete_budget(category_id: UUID, actor: ActorDep, uow: UowDep) -> None:
     savings.delete_budget(uow, actor, CategoryId(category_id))
 

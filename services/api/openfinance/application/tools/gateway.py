@@ -20,6 +20,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from openfinance.application import extensions
 from openfinance.application.errors import (
     ForbiddenError,
     InvalidRequestError,
@@ -193,6 +194,8 @@ def call_tool(
     outcome, rows = Outcome.ERROR, 0
     try:
         tool = registry.get(name)
+        if tool is not None and name in extensions.hidden_tools(uow, actor.household_id):
+            tool = None  # de un módulo desactivado en el hogar (OF-1906)
         if tool is None:
             outcome = Outcome.INVALID
             raise InvalidRequestError(f"No existe la herramienta «{name[:40]}»")

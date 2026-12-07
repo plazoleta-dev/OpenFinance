@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from openfinance.api.deps import ActorDep, UowDep
+from openfinance.api.deps import ActorDep, UowDep, requires_module
 from openfinance.api.v1.schemas import (
     MerchantChangeOut,
     MerchantGroupOut,
@@ -16,7 +16,8 @@ from openfinance.domain.shared import Money
 from openfinance.domain.workspaces import Actor
 from openfinance.infrastructure.time import utc_now
 
-router = APIRouter(tags=["merchants"])
+# Rutas del módulo de categorización: 404 si está desactivado en el hogar (OF-1906).
+router = APIRouter(tags=["merchants"], dependencies=[requires_module("categorization")])
 
 
 def _out(uow: UnitOfWork, actor: Actor, view: merchants.MerchantView) -> MerchantGroupOut:

@@ -10,7 +10,7 @@ import { useLoad } from '../../lib/useLoad'
 
 /** Tus últimas correcciones, con deshacer y rehacer (OF-706, ADR-0017, rediseño OF-1817). */
 export function ChangesPage() {
-  const { me, notify, refreshUncategorized } = useHousehold()
+  const { me, notify, refreshUncategorized, reloadModules } = useHousehold()
   const ops = useLoad<Operation[]>('changes', (s) => api.changes(s))
 
   async function revert(o: Operation) {
@@ -19,6 +19,7 @@ export function ChangesPage() {
       notify(revertMessage(r, me, o.undone ? 'Rehecho' : 'Deshecho'))
       ops.reload()
       refreshUncategorized()
+      reloadModules() // deshacer puede volver a activar un módulo, y con él sus pantallas (OF-1906)
     } catch (err) {
       notify(err instanceof ApiError ? err.message : 'No se ha podido completar')
     }

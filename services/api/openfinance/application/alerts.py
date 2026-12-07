@@ -9,13 +9,14 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 
+from openfinance.application import extensions
 from openfinance.application.conversion import report_transactions
 from openfinance.application.errors import NotFoundError
 from openfinance.application.forecast import household_forecast
 from openfinance.application.insights import shared_scope
 from openfinance.application.ledger import visible_accounts
 from openfinance.application.ports import UnitOfWork
-from openfinance.application.savings import HISTORY_MONTHS, list_budgets
+from openfinance.application.savings import HISTORY_MONTHS
 from openfinance.application.schedule import list_schedule
 from openfinance.domain.alerts import (
     DUPLICATE_DAYS,
@@ -32,7 +33,7 @@ from openfinance.domain.alerts import (
     sort_alerts,
 )
 from openfinance.domain.insights import Month
-from openfinance.domain.savings import BudgetStatus, detect_recurring
+from openfinance.domain.savings import detect_recurring
 from openfinance.domain.schedule import OccurrenceStatus
 from openfinance.domain.workspaces import Actor
 
@@ -83,29 +84,6 @@ def _low_balance(uow: UnitOfWork, actor: Actor, today: date) -> list[Alert]:
     return found
 
 
-def _budgets(uow: UnitOfWork, actor: Actor, today: date) -> list[Alert]:
-    month = Month.of(today)
-    found: list[Alert] = []
-    for view in list_budgets(uow, actor, month, today):
-        if view.status is not BudgetStatus.OVER:
-            continue
-        category = uow.categories.get(actor.household_id, view.budget.category_id)
-        name = category.name if category else "Categoría"
-        found.append(
-            Alert(
-                AlertKind.BUDGET_OVER,
-                f"budget_over:{view.budget.category_id}:{month}",
-                Severity.WARNING,
-                f"Presupuesto de {name} superado",
-                f"Gastado {view.spent.amount:.2f} de {view.limit.amount:.2f} "
-                f"{view.limit.currency.code} este mes.",
-                today,
-                view.spent - view.limit,
-            )
-        )
-    return found
-
-
 def _recurring(uow: UnitOfWork, actor: Actor, today: date) -> list[Alert]:
     scope = shared_scope(uow, actor)
     if not scope.accounts:
@@ -138,7 +116,7 @@ def current_alerts(uow: UnitOfWork, actor: Actor, today: date) -> list[Alert]:
         [
             *_low_balance(uow, actor, today),
             *_late_payments(uow, actor, today),
-            *_budgets(uow, actor, today),
+            *extensions.module_alerts(uow, actor, today),
             *_recurring(uow, actor, today),
             *_movements(uow, actor, today),
             *_consents(uow, actor, today),

@@ -4936,6 +4936,123 @@
         "title": "MissingRateOut",
         "type": "object"
       },
+      "ModuleOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Si está activado en el hogar de quien pregunta",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "events": {
+            "description": "Eventos del Core que recibe",
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "extension_points": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Extension Points",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "Lo que puede ver y hacer, del catálogo cerrado",
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "tools": {
+            "description": "Herramientas que añade al asistente y a MCP",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "web_routes": {
+            "description": "Pantallas de la web que son suyas",
+            "items": {
+              "type": "string"
+            },
+            "title": "Web Routes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "description",
+          "permissions",
+          "extension_points",
+          "events",
+          "tools",
+          "web_routes",
+          "enabled"
+        ],
+        "title": "ModuleOut",
+        "type": "object"
+      },
+      "ModuleToggleIn": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "ModuleToggleIn",
+        "type": "object"
+      },
+      "ModuleToggleOut": {
+        "properties": {
+          "module": {
+            "$ref": "#/components/schemas/ModuleOut"
+          },
+          "operation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Para deshacerlo; vacío si ya estaba así",
+            "title": "Operation Id"
+          }
+        },
+        "required": [
+          "module",
+          "operation_id"
+        ],
+        "title": "ModuleToggleOut",
+        "type": "object"
+      },
       "MoneyOut": {
         "properties": {
           "amount": {
@@ -7608,6 +7725,53 @@
         ],
         "title": "Status",
         "type": "string"
+      },
+      "StuckEventOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "module": {
+            "title": "Module",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "module",
+          "event",
+          "created_at",
+          "attempts",
+          "last_error"
+        ],
+        "title": "StuckEventOut",
+        "type": "object"
       },
       "TagOut": {
         "properties": {
@@ -12492,6 +12656,149 @@
         "summary": "Get Meta",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/v1/modules": {
+      "get": {
+        "description": "Los módulos de esta instalación, con lo que piden y si están activados en el hogar.",
+        "operationId": "list_modules_api_v1_modules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModuleOut"
+                  },
+                  "title": "Response List Modules Api V1 Modules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Modules",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
+    "/api/v1/modules/stuck-events": {
+      "get": {
+        "description": "Las entregas a un módulo que agotaron sus intentos en este hogar (solo quien\nadministra). No llevan el contenido del evento: solo qué, a quién y por qué falló.",
+        "operationId": "list_stuck_events_api_v1_modules_stuck_events_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StuckEventOut"
+                  },
+                  "title": "Response List Stuck Events Api V1 Modules Stuck Events Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Stuck Events",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
+    "/api/v1/modules/stuck-events/{event_id}/retry": {
+      "post": {
+        "description": "Vuelve a poner en cola una entrega parada; sale en el siguiente reparto.",
+        "operationId": "retry_stuck_event_api_v1_modules_stuck_events__event_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Stuck Event",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
+    "/api/v1/modules/{module_id}": {
+      "put": {
+        "description": "Activa o desactiva un módulo en el hogar. Solo quien administra; no borra nada.",
+        "operationId": "set_module_api_v1_modules__module_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "module_id",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Module Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleToggleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleToggleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Module",
+        "tags": [
+          "modules"
         ]
       }
     },

@@ -1,4 +1,5 @@
 import type { Budget, Budgets, Money, MonthOverview } from '../../../api/client'
+import { useHousehold } from '../../../app/household-context'
 import { routeHref } from '../../../app/router'
 import { Card } from '../../../components/Card'
 import { CategoryTile } from '../../../components/category/CategoryTile'
@@ -28,7 +29,9 @@ export function CategoryTable({ o, mine, budgets }: { o: MonthOverview; mine: bo
     if (!rows.some((r) => r.id === b.category_id)) rows.push({ id: b.category_id, spent: b.spent, change: null, budget: b })
   }
   rows.sort((a, b) => Number(toCents(b.spent.amount) - toCents(a.spent.amount)))
-  const withBudgets = !mine
+  const { hiddenRoutes } = useHousehold()
+  // Sin el módulo de presupuestos (OF-1906), la tabla es solo de categorías.
+  const withBudgets = !mine && !hiddenRoutes.has('presupuestos')
   const month = monthLabel(o.month).replace(/ de \d{4}$/, '')
 
   function delta(r: Row) {

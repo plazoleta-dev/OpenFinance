@@ -73,7 +73,7 @@ export const Sidebar = forwardRef(function Sidebar(
   },
   ref: Ref<HTMLElement>,
 ) {
-  const { me, uncategorized } = useHousehold()
+  const { me, uncategorized, hiddenRoutes } = useHousehold()
   const people = me.members.length
   const myIndex = Math.max(0, me.members.findIndex((m) => m.id === me.user.id))
   const go = (hash: string) => () => {
@@ -164,7 +164,7 @@ export const Sidebar = forwardRef(function Sidebar(
           Configuración
         </h2>
         <ul className="side-list">
-          {CONFIG.map((c) => (
+          {CONFIG.filter((c) => !hiddenRoutes.has(c.id)).map((c) => (
             <li key={c.id}>
               <a className="side-item small" href={routeHref(c.id)} aria-current={current(route, c.id)}>
                 <Icon name={c.icon} size={18} />

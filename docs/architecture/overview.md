@@ -42,13 +42,13 @@ UI screens in the diagram (the app UI is in Spanish): "Este mes" (This month), "
 
 The list lives in `openfinance.domain.BOUNDED_CONTEXTS` and is exposed at `GET /api/v1/meta`.
 
-Deferred (ADR-0012): `modules` and advanced `audit`.
+`modules` ([ADR-0028](../adr/0028-modulos-y-extensiones.md)): categorization and budgeting are official modules in `openfinance.modules`, behind contract v1 ([docs/development/modules.md](../development/modules.md)); they can be disabled per household. Deferred (ADR-0012): advanced `audit`.
 
 ## Dependency rules
 
 Enforced with `import-linter` (`services/api/pyproject.toml`):
 
-- `api → infrastructure → application → domain` (downward only).
+- `modules → api → infrastructure → application → domain` (downward only). A module imports only `openfinance.modules.sdk` and `openfinance.domain`, never another module, and the Core never imports a module.
 - `domain` has no frameworks; `application` has no HTTP or ORM.
 
 ## Money rules

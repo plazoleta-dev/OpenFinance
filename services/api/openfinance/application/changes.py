@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 
 from openfinance.application.errors import ConflictError, NotFoundError
 from openfinance.application.ledger import visible_accounts
+from openfinance.application.members import require_owner
 from openfinance.application.ports import UnitOfWork
 from openfinance.domain.automation import from_definition
 from openfinance.domain.categories import HOUSEHOLD_SCOPE, CategoryId, CategoryRule
@@ -291,6 +292,8 @@ def _apply(
             done, rest = _apply_merchant(uow, actor, entity_id, changes)
         elif entity is Entity.BUDGET:
             done, rest = _apply_budget(uow, actor, entity_id, changes)
+        elif entity is Entity.MODULE:
+            done, rest = _apply_module(uow, actor, entity_id, changes)
         else:
             done, rest = _apply_import(uow, actor, entity_id, changes)
         applied += done
@@ -692,6 +695,23 @@ def _apply_merchant(
         uow.merchants.set_name(actor.household_id, merchant_id, name)
     if keys is not None and keys != start_keys:
         uow.merchants.set_keys(actor.household_id, merchant_id, split_keys(keys))
+    return applied, kept
+
+
+def _apply_module(
+    uow: UnitOfWork, actor: Actor, entity_id: str, changes: list[Change]
+) -> tuple[int, list[Change]]:
+    """Un módulo activado o no en el hogar (OF-1906); solo lo cambia quien administra."""
+    require_owner(actor)
+    state = entity_id not in uow.modules.disabled(actor.household_id)
+    applied, kept = 0, []
+    for c in changes:
+        if c.field != "enabled" or state != c.before or not isinstance(c.after, bool):
+            kept.append(c)
+            continue
+        uow.modules.set_enabled(actor.household_id, entity_id, c.after)
+        state = c.after
+        applied += 1
     return applied, kept
 
 

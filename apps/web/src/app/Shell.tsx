@@ -21,13 +21,35 @@ const SECTION_LABELS: Partial<Record<RouteId, string>> = {
   categorias: 'Categorías y reglas',
 }
 
+/** Una pantalla de un módulo desactivado en el hogar (OF-1906): sus datos siguen ahí. */
+function ModuleOff({ route }: { route: RouteId }) {
+  const { modules, me } = useHousehold()
+  const module = modules.find((m) => m.web_routes.includes(route))
+  return (
+    <section className="card stack" aria-labelledby="modulo-desactivado">
+      <h1 id="modulo-desactivado">{TITLES[route]}</h1>
+      <p>
+        El módulo <strong>{module?.name ?? route}</strong> está desactivado en este hogar. No se ha borrado nada: al activarlo vuelve
+        todo como estaba.
+      </p>
+      {me.role === 'owner' ? (
+        <p>
+          <a href="#ajustes?seccion=modulos">Ir a Ajustes › Módulos</a>
+        </p>
+      ) : (
+        <p className="small muted">Solo quien administra el hogar puede activarlo, en Ajustes › Módulos.</p>
+      )}
+    </section>
+  )
+}
+
 /**
  * Armazón de la aplicación (OF-1805): barra lateral en el escritorio; en el móvil y la tableta
  * (< 1024 px), barra superior con el botón de menú, la barra lateral como cajón y una barra
  * inferior con las cuatro secciones principales.
  */
 export function Shell({ route, onLogout, children }: { route: RouteId; onLogout: () => void; children: ReactNode }) {
-  const { me, uncategorized, notify } = useHousehold()
+  const { me, uncategorized, notify, hiddenRoutes } = useHousehold()
   useSharedParamsKey() // los enlaces conservan el mes y la vista elegidos
   const main = useRef<HTMLElement>(null)
   // La pantalla en la que ya está el foco: al cargar no se mueve (OF-1819; en desarrollo React
@@ -205,11 +227,11 @@ export function Shell({ route, onLogout, children }: { route: RouteId; onLogout:
         {tabs && (
           <Tabs
             label={SECTION_LABELS[owner] ?? TITLES[owner]}
-            items={tabs.map((t) => ({ id: t.id, label: t.label, href: routeHref(t.id) }))}
+            items={tabs.filter((t) => !hiddenRoutes.has(t.id)).map((t) => ({ id: t.id, label: t.label, href: routeHref(t.id) }))}
             current={route}
           />
         )}
-        {children}
+        {hiddenRoutes.has(route) ? <ModuleOff route={route} /> : children}
       </main>
 
       <nav className="bottom-nav" aria-label="Secciones" inert={open}>

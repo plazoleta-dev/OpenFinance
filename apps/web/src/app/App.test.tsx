@@ -5,6 +5,34 @@ import { ACCOUNTS, CATEGORIES, ME, PREVIEW, TRANSACTIONS, mockApi, page } from '
 import { axeViolations } from '../test/axe'
 import { App } from './App'
 
+const MODULES = [
+  {
+    id: 'categorization',
+    name: 'Categorización',
+    version: '1.0.0',
+    description: 'Pone categoría a lo que importas.',
+    permissions: ['categories.read', 'merchants.read', 'transactions.read'],
+    extension_points: ['categorizer', 'category_suggester'],
+    events: [],
+    tools: [],
+    web_routes: ['reglas', 'condiciones', 'comercios'],
+    enabled: true,
+  },
+  {
+    id: 'budgeting',
+    name: 'Presupuestos',
+    version: '1.0.0',
+    description: 'Calcula lo que lleva cada presupuesto.',
+    permissions: ['alerts.publish', 'budgets.read', 'categories.read', 'transactions.read'],
+    extension_points: ['alert_source', 'budget_source'],
+    events: [],
+    tools: ['budgets.status'],
+    web_routes: ['presupuestos'],
+    enabled: true,
+  },
+]
+
+
 beforeEach(() => {
   window.location.hash = '#movimientos'
   // Fecha fija: las pantallas parten del mes en curso y los datos simulados son de octubre.
@@ -1426,6 +1454,8 @@ describe('Configuración (OF-1816)', () => {
     'GET /api/v1/me/tokens': { body: [] },
     'GET /api/v1/household/members': { body: [] },
     'GET /api/v1/household/invitations': { body: [] },
+    'GET /api/v1/modules': { body: MODULES },
+    'GET /api/v1/modules/stuck-events': { body: [] },
   }
   const sidebar = () => screen.findByRole('navigation', { name: 'Principal' })
 
@@ -1506,6 +1536,7 @@ describe('Configuración (OF-1816)', () => {
     ['banco', 'Banco', 'Conexión con el banco'],
     ['notificaciones', 'Notificaciones', 'Notificaciones'],
     ['integraciones', 'Integraciones', 'Tokens de la API'],
+    ['modulos', 'Módulos', 'Módulos'],
     ['apariencia', 'Apariencia', 'Apariencia'],
     ['version', 'Versión', 'Versión'],
   ]
@@ -4737,5 +4768,121 @@ describe('Otras pantallas (OF-1817)', () => {
     render(<App />)
     expect(await screen.findByText('No hay movimientos con estos filtros.')).toHaveClass('empty-title')
     expect(screen.getByRole('link', { name: 'Importar un extracto' })).toHaveAttribute('href', '#importar')
+  })
+})
+
+describe('Módulos (OF-1906)', () => {
+  const off = (id: string) => MODULES.map((m) => (m.id === id ? { ...m, enabled: false } : m))
+  const sidebar = () => screen.findByRole('navigation', { name: 'Principal' })
+
+  it('un módulo desactivado esconde sus pantallas de la barra lateral y dice que está desactivado', async () => {
+    window.location.hash = '#presupuestos'
+    loggedIn({ 'GET /api/v1/modules': { body: off('budgeting') } })
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Presupuestos' })).toBeInTheDocument()
+    expect(await screen.findByText(/está desactivado en este hogar/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a Ajustes › Módulos' })).toHaveAttribute('href', '#ajustes?seccion=modulos')
+    const nav = await sidebar()
+    await waitFor(() => expect(within(nav).queryByRole('link', { name: 'Presupuestos' })).toBeNull())
+    expect(within(nav).getByRole('link', { name: 'Categorías y reglas' })).toBeInTheDocument()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('sin categorización, Categorías y reglas solo enseña sus categorías', async () => {
+    window.location.hash = '#categorias'
+    loggedIn({ 'GET /api/v1/modules': { body: off('categorization') } })
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: 'Categorías' })
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Categorías y reglas' })).not.toBeNull())
+    const tabs = screen.getByRole('navigation', { name: 'Categorías y reglas' })
+    await waitFor(() => expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Categorías']))
+  })
+
+  it('quien administra lo desactiva tras confirmarlo, y puede deshacerlo', async () => {
+    window.location.hash = '#ajustes?seccion=modulos'
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const calls = loggedIn({
+      'GET /api/v1/modules': { body: MODULES },
+      'GET /api/v1/modules/stuck-events': { body: [] },
+      'PUT /api/v1/modules/budgeting': { body: { module: { ...MODULES[1], enabled: false }, operation_id: 'op-1' } },
+      'POST /api/v1/changes/op-1/undo': { body: { applied: 1, kept: 0, kept_by: [] } },
+    })
+    render(<App />)
+    const list = await screen.findByRole('list', { name: 'Lo que puede hacer Presupuestos' })
+    expect(list).toHaveTextContent('Daros avisos')
+    expect(list).toHaveTextContent('nunca los de una cuenta personal ajena')
+    await userEvent.click(screen.getByRole('button', { name: 'Desactivar Presupuestos' }))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('no se borra nada'))
+    const put = calls.find((c) => c.method === 'PUT')!
+    expect(JSON.parse(String(put.body))).toEqual({ enabled: false })
+    await userEvent.click(await screen.findByRole('button', { name: 'Deshacer' }))
+    await waitFor(() => expect(calls.some((c) => c.url.pathname === '/api/v1/changes/op-1/undo')).toBe(true))
+  })
+
+  it('al deshacerlo en Mis cambios, sus pantallas vuelven sin recargar la página', async () => {
+    window.location.hash = '#cambios'
+    let enabled = false
+    const OP = { id: 'op-m', actor_id: 'u-raul', created_at: '2026-12-07T10:00:00Z', action: 'module.disable', changes: [] }
+    loggedIn({
+      'GET /api/v1/modules': () => ({ body: enabled ? MODULES : off('budgeting') }),
+      'GET /api/v1/changes': () => ({ body: [{ ...OP, summary: 'Desactivado el módulo «Presupuestos»', undone: enabled }] }),
+      'POST /api/v1/changes/op-m/undo': () => {
+        enabled = true
+        return { body: { operation: { ...OP, summary: 'x', undone: true }, applied: 1, kept: 0, kept_by: [] } }
+      },
+    })
+    render(<App />)
+    const nav = await sidebar()
+    await waitFor(() => expect(within(nav).queryByRole('link', { name: 'Presupuestos' })).toBeNull())
+    const list = await screen.findByRole('list', { name: 'Mis cambios' })
+    await userEvent.click(within(list).getByRole('button', { name: 'Deshacer' }))
+    expect(await within(nav).findByRole('link', { name: 'Presupuestos' })).toBeInTheDocument()
+  })
+
+  it('cada módulo dice si está activado con una etiqueta, no dentro de la descripción', async () => {
+    window.location.hash = '#ajustes?seccion=modulos'
+    loggedIn({ 'GET /api/v1/modules': { body: off('budgeting') }, 'GET /api/v1/modules/stuck-events': { body: [] } })
+    render(<App />)
+    const budgets = (await screen.findByRole('heading', { level: 3, name: 'Presupuestos' })).closest('li')!
+    expect(within(budgets).getByText('Desactivado')).toHaveClass('status-chip')
+    const categorization = screen.getByRole('heading', { level: 3, name: 'Categorización' }).closest('li')!
+    expect(within(categorization).getByText('Activado')).toHaveClass('status-chip')
+  })
+
+  it('si no lo confirma, no cambia nada', async () => {
+    window.location.hash = '#ajustes?seccion=modulos'
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const calls = loggedIn({ 'GET /api/v1/modules': { body: MODULES }, 'GET /api/v1/modules/stuck-events': { body: [] } })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Desactivar Categorización' }))
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+  })
+
+  it('quien no administra ve los módulos pero no los toca', async () => {
+    window.location.hash = '#ajustes?seccion=modulos'
+    const calls = loggedIn({ 'GET /api/v1/me': { body: { ...ME, role: 'editor' } }, 'GET /api/v1/modules': { body: MODULES } })
+    render(<App />)
+    await screen.findByRole('list', { name: 'Lo que puede hacer Categorización' })
+    expect(screen.queryByRole('button', { name: /Desactivar/ })).toBeNull()
+    expect(screen.getByText('Solo quien administra el hogar puede activar o desactivar módulos.')).toBeInTheDocument()
+    expect(calls.some((c) => c.url.pathname.includes('stuck-events'))).toBe(false)
+  })
+
+  it('quien administra ve lo que no llegó a un módulo y lo reintenta', async () => {
+    window.location.hash = '#ajustes?seccion=modulos'
+    const calls = loggedIn({
+      'GET /api/v1/modules': { body: MODULES },
+      'GET /api/v1/modules/stuck-events': {
+        body: [{ id: 'ev-1', module: 'budgeting', event: 'import.undone', created_at: '2026-10-01T10:00:00Z', attempts: 5, last_error: 'RuntimeError: se ha caído' }],
+      },
+      'POST /api/v1/modules/stuck-events/ev-1/retry': { status: 204 },
+    })
+    render(<App />)
+    const stuck = await screen.findByRole('region', { name: 'Avisos que no han llegado a un módulo' })
+    expect(stuck).toHaveTextContent('Presupuestos, cuando se deshace una importación')
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(within(stuck).getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname.endsWith('ev-1/retry'))).toBe(true))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Avisos que no han llegado a un módulo' })).toBeNull())
   })
 })

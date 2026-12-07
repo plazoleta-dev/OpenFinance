@@ -11,6 +11,16 @@ class NotFoundError(ApplicationError):
     pass
 
 
+class ModuleDisabledError(NotFoundError):
+    """La ruta es de un módulo desactivado en el hogar (OF-1906): 404 con ``module_disabled``."""
+
+    code = "module_disabled"
+
+    def __init__(self, module_id: str) -> None:
+        super().__init__(f"El módulo «{module_id}» está desactivado en este hogar")
+        self.module_id = module_id
+
+
 class ForbiddenError(ApplicationError):
     """La persona está identificada pero su rol no permite esta acción (ADR-0026)."""
 

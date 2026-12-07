@@ -20,6 +20,7 @@ from openfinance.infrastructure.db.repositories.categories import (
 )
 from openfinance.infrastructure.db.repositories.changes import SqlChangeRepository
 from openfinance.infrastructure.db.repositories.csv_profiles import SqlCsvProfileRepository
+from openfinance.infrastructure.db.repositories.events import SqlDomainEventRepository
 from openfinance.infrastructure.db.repositories.identity import (
     SqlHouseholdRepository,
     SqlSessionRepository,
@@ -36,6 +37,7 @@ from openfinance.infrastructure.db.repositories.ledger import (
 )
 from openfinance.infrastructure.db.repositories.links import SqlLinkRepository
 from openfinance.infrastructure.db.repositories.merchants import SqlMerchantRepository
+from openfinance.infrastructure.db.repositories.modules import SqlHouseholdModuleRepository
 from openfinance.infrastructure.db.repositories.notifications import SqlNotificationRepository
 from openfinance.infrastructure.db.repositories.rates import SqlRateRepository
 from openfinance.infrastructure.db.repositories.reconciliations import (
@@ -66,6 +68,8 @@ class SqlUnitOfWork:
         self.sessions = SqlSessionRepository(session)
         self.tokens = SqlApiTokenRepository(session)
         self.tool_calls = SqlToolCallRepository(session)
+        self.events = SqlDomainEventRepository(session)
+        self.modules = SqlHouseholdModuleRepository(session)
         self.proposals = SqlProposalRepository(session)
         self.runs = SqlAgentRunRepository(session)
         self.imports = SqlImportBatchRepository(session)

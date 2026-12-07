@@ -50,6 +50,17 @@ class Category:
 
 
 @dataclass(frozen=True, slots=True)
+class CategorySuggestion:
+    """La categoría que más se repite en los otros gastos de un comercio (OF-1821)."""
+
+    category_id: CategoryId
+    count: int
+    """Cuántos otros movimientos del comercio, de los que ves, están en esa categoría."""
+    merchant: str
+    """Nombre legible del comercio."""
+
+
+@dataclass(frozen=True, slots=True)
 class DefaultCategory:
     slug: str
     name: str

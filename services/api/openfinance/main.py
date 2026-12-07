@@ -1,17 +1,20 @@
 import logging
 import time
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
 
 from openfinance import __version__
 from openfinance.api import health, mcp, v1
 from openfinance.api.deps import bearer_token, get_attachment_store
+from openfinance.application import events, extensions
 from openfinance.application.attachments import purge_deleted
 from openfinance.application.errors import (
     AggregatorError,
@@ -34,6 +37,7 @@ from openfinance.infrastructure.logs import (
     sanitize_request_id,
 )
 from openfinance.infrastructure.time import utc_now
+from openfinance.modules import registry as module_registry
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +57,10 @@ _STATUS = {
 
 async def _application_error(_: Request, exc: Exception) -> JSONResponse:
     code = next((c for t, c in _STATUS.items() if isinstance(exc, t)), 400)
-    return JSONResponse({"detail": str(exc)}, status_code=code)
+    body = {"detail": str(exc)}
+    if isinstance(reason := getattr(exc, "code", None), str):
+        body["code"] = reason  # para que la web distinga, p. ej., un módulo desactivado
+    return JSONResponse(body, status_code=code)
 
 
 _MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024
@@ -101,6 +108,32 @@ def _csrf_guard(session_cookie_name: str):  # type: ignore[no-untyped-def]
         return await call_next(request)
 
     return _require_csrf_header
+
+
+def _open_uow(factory: sessionmaker[Session]):  # type: ignore[no-untyped-def]
+    @contextmanager
+    def open_uow() -> Iterator[SqlUnitOfWork]:
+        with factory() as session:
+            yield SqlUnitOfWork(session)
+
+    return open_uow
+
+
+async def _dispatch_events(request: Request, call_next):  # type: ignore[no-untyped-def]
+    """Tras una escritura, reparte a los módulos los eventos que dejó (ADR-0028, OF-1903).
+
+    La respuesta ya está decidida: un módulo que falla no la cambia, solo deja su entrega
+    para reintentarla en la siguiente escritura o con ``openfinance events``.
+    """
+    response = await call_next(request)
+    if request.method in _SAFE_METHODS or not extensions.host().listens():
+        return response
+    factory = request.app.dependency_overrides.get(get_session_factory, get_session_factory)()
+    try:
+        await run_in_threadpool(events.dispatch, _open_uow(factory), utc_now())
+    except Exception:  # repartir nunca rompe una respuesta
+        logger.warning("No se han podido repartir los eventos", exc_info=True)
+    return response
 
 
 async def _request_context(request: Request, call_next):  # type: ignore[no-untyped-def]
@@ -164,6 +197,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
+    # Un módulo mal declarado o incompatible para el arranque aquí, con su motivo (OF-1901).
+    # Los puntos de extensión del Core los responden los módulos (ADR-0028).
+    modules = module_registry.install(__version__)
     app = FastAPI(
         title="OpenFinance API",
         version=__version__,
@@ -175,6 +211,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     # El último en añadirse es el más externo: CORS envuelve al resto para que también
     # las respuestas 403/413 lleven sus cabeceras.
+    app.middleware("http")(_dispatch_events)
     app.middleware("http")(_csrf_guard(settings.session_cookie_name))
     app.middleware("http")(_limit_body_size)
     app.middleware("http")(_request_context)
@@ -190,6 +227,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(v1.router)
     app.include_router(mcp.router)
+    app.state.modules = modules
     return app
 
 

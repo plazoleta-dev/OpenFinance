@@ -50,6 +50,7 @@ To install it at home (Docker Compose, phone access, HTTPS and backups): [docs/d
 - [Architecture decisions (ADRs)](docs/adr/README.md)
 - [Changes (CHANGELOG)](CHANGELOG.md)
 - [Prepare a release](docs/development/release.md)
+- [Modules: contract v1](docs/development/modules.md)
 
 ## License
 

@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from openfinance.api.deps import ActorDep, UowDep
+from openfinance.api.deps import ActorDep, UowDep, requires_module
 from openfinance.api.v1.schemas import (
     CategorizeIn,
     CategorizeOut,
@@ -17,11 +17,14 @@ from openfinance.api.v1.schemas import (
     RuleViewOut,
     TransactionOut,
 )
-from openfinance.application import categories, suggestions
+from openfinance.application import categories, extensions
 from openfinance.application.decorate import decorate
 from openfinance.domain.categories import CategoryId, merchant_label
 from openfinance.domain.shared.ids import TransactionId, UserId
 from openfinance.infrastructure.time import utc_now
+
+MODULE = requires_module("categorization")
+"""Para las rutas del módulo: 404 si está desactivado en el hogar (OF-1906)."""
 
 router = APIRouter(tags=["categories"])
 
@@ -62,6 +65,7 @@ def uncategorized_count(actor: ActorDep, uow: UowDep) -> CountOut:
 @router.get(
     "/transactions/{transaction_id}/category-suggestion",
     response_model=CategorySuggestionOut | None,
+    dependencies=[MODULE],
 )
 def category_suggestion(
     transaction_id: UUID, actor: ActorDep, uow: UowDep
@@ -71,7 +75,7 @@ def category_suggestion(
     ``null`` si el movimiento ya tiene categoría, no es un gasto, está dividido o ningún otro
     movimiento la respalda. Nunca cuenta la cuenta personal de otra persona.
     """
-    found = suggestions.suggest_category(uow, actor, TransactionId(transaction_id))
+    found = extensions.suggest_category(uow, actor, TransactionId(transaction_id))
     if found is None:
         return None
     return CategorySuggestionOut(
@@ -112,7 +116,7 @@ def categorize(
     )
 
 
-@router.get("/rules", response_model=list[RuleViewOut])
+@router.get("/rules", response_model=list[RuleViewOut], dependencies=[MODULE])
 def list_rules(actor: ActorDep, uow: UowDep) -> list[RuleViewOut]:
     """Reglas «comercio → categoría» del hogar y tus personales (nunca las de la pareja)."""
     return [
@@ -127,7 +131,7 @@ def list_rules(actor: ActorDep, uow: UowDep) -> list[RuleViewOut]:
     ]
 
 
-@router.delete("/rules/{scope}/{merchant}", response_model=OperationRefOut)
+@router.delete("/rules/{scope}/{merchant}", response_model=OperationRefOut, dependencies=[MODULE])
 def delete_rule(
     scope: Literal["household", "personal"], merchant: str, actor: ActorDep, uow: UowDep
 ) -> OperationRefOut:

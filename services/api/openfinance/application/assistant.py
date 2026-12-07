@@ -21,6 +21,7 @@ from uuid import UUID, uuid4
 
 from pydantic import Field
 
+from openfinance.application import extensions
 from openfinance.application import proposals as proposals_app
 from openfinance.application.errors import (
     ApplicationError,
@@ -158,10 +159,11 @@ def model_name(tool_name: str) -> str:
     return tool_name.replace(".", "_")
 
 
-def model_tools(registry: Registry) -> list[ModelTool]:
+def model_tools(registry: Registry, hidden: frozenset[str] = frozenset()) -> list[ModelTool]:
     return [
         ModelTool(model_name(s.name), s.description, s.input_schema)
         for s in registry.specs(TokenScope.READ)
+        if s.name not in hidden
     ]
 
 
@@ -294,8 +296,10 @@ def _loop(
     budget: int,
 ) -> None:
     registry = assistant_tools(turn.run.id)
-    tools = model_tools(registry)
-    names = {model_name(n): n for n in registry.names()}
+    # Las herramientas de un módulo desactivado ni se ofrecen ni se ejecutan (OF-1906).
+    hidden = extensions.hidden_tools(uow, actor.household_id)
+    tools = model_tools(registry, hidden)
+    names = {model_name(n): n for n in registry.names() if n not in hidden}
     system = system_prompt(actor, today)
     while True:
         remaining = budget - turn.run.tokens

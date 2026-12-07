@@ -13,13 +13,17 @@ export function CategorySelect({
   onChange,
   label,
   id,
+  emptyLabel = 'Sin categoría',
 }: {
-  t: Transaction
+  /** Lo único que mira del movimiento: sirve también para una fila de la vista previa. */
+  t: Pick<Transaction, 'category_id' | 'description'>
   disabled: boolean
   onChange: (categoryId: string | null) => void
   /** Nombre accesible; `null` si el desplegable ya tiene una etiqueta visible (`id`). */
   label?: string | null
   id?: string
+  /** Texto de la opción vacía: «Elegir categoría» donde aún no se ha guardado nada (OF-1815). */
+  emptyLabel?: string
 }) {
   const { categories, categoriesReady } = useHousehold()
   const options = categories.filter((c) => !c.hidden || c.id === t.category_id)
@@ -32,7 +36,7 @@ export function CategorySelect({
         disabled={disabled || !categoriesReady}
         onChange={(e) => onChange(e.target.value || null)}
       >
-        <option value="">Sin categoría</option>
+        <option value="">{emptyLabel}</option>
         {options.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}

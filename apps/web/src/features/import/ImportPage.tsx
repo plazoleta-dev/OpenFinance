@@ -1,54 +1,45 @@
 import { type FormEvent, useEffect, useState } from 'react'
-import {
-  ApiError,
-  api,
-  type Account,
-  type CsvProfile,
-  type ImportPreview,
-  type ImportResult,
-} from '../../api/client'
+import { ApiError, api, type Account, type CsvProfile, type ImportPreview, type ImportResult } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
-import { centsToAmount, formatDate, formatMoney, toCents } from '../../lib/format'
-import { kindLabel } from '../transactions/labels'
+import { Button } from '../../components/Button'
+import { buttonClass } from '../../components/buttonClass'
+import { CategoryTile } from '../../components/category/CategoryTile'
+import { Icon } from '../../components/icons/Icon'
+import { PageHeader } from '../../components/PageHeader'
+import { BankSyncCard } from './BankSyncCard'
 import { CsvProfileWizard } from './CsvProfileWizard'
 import { ImportHistory } from './ImportHistory'
-import { Icon } from '../../components/icons/Icon'
+import { ImportReview } from './ImportReview'
+import { ImportSteps } from './ImportSteps'
+import { plural } from './review'
 
-const FORMATS: Record<string, { accept: string; label: string }> = {
-  revolut: { accept: '.csv,.xlsx', label: 'CSV o Excel' },
-  bankinter: { accept: '.xlsx', label: 'Excel' },
+const FORMATS: Record<string, { accept: string; label: string; hint: string }> = {
+  revolut: { accept: '.csv,.xlsx', label: 'CSV o Excel', hint: 'En Revolut: cuenta → Extracto → formato Excel o CSV.' },
+  bankinter: { accept: '.xlsx', label: 'Excel', hint: 'En Bankinter: Movimientos → descargar en Excel (.xlsx).' },
   // Cuentas sin banco propio (OF-1103): formatos estándar, que se reconocen por el contenido.
-  other: { accept: '.ofx,.qfx,.qif,.xml,.csv,.txt', label: 'OFX, QIF, CAMT.053 o CSV' },
+  other: {
+    accept: '.ofx,.qfx,.qif,.xml,.csv,.txt',
+    label: 'OFX, QIF, CAMT.053 o CSV',
+    hint: 'Un CSV se lee con su perfil; los demás formatos se reconocen solos.',
+  },
 }
 const SUPPORTED = new Set(Object.keys(FORMATS))
 
 type Step = { kind: 'upload' } | { kind: 'review'; preview: ImportPreview } | { kind: 'done'; result: ImportResult }
 
-function Steps({ current }: { current: number }) {
-  return (
-    <div className="steps">
-      {['Subir extracto', 'Revisar', 'Listo'].map((label, i) => (
-        <div
-          key={label}
-          className={`step ${i === current ? 'on' : i < current ? 'done' : ''}`}
-          aria-current={i === current ? 'step' : undefined}
-        >
-          {i < current ? <Icon name="check" size={16} label="Hecho" /> : `${i + 1}.`} {label}
-        </div>
-      ))}
-    </div>
-  )
-}
-
+/**
+ * Importar extracto (OF-105, rediseño OF-1815) en tres pasos: subir el archivo, revisar lo que se
+ * ha detectado y confirmar. Debajo del primer paso, los bancos conectados y las importaciones
+ * anteriores, que se pueden deshacer.
+ */
 export function ImportPage() {
-  const { me, categoryById, refreshUncategorized } = useHousehold()
+  const { refreshUncategorized } = useHousehold()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [accountId, setAccountId] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [step, setStep] = useState<Step>({ kind: 'upload' })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [acceptMissing, setAcceptMissing] = useState(false)
   const [profiles, setProfiles] = useState<CsvProfile[]>([])
   const [profileId, setProfileId] = useState('')
   const [wizard, setWizard] = useState(false)
@@ -89,10 +80,7 @@ export function ImportPage() {
     if (!file || !accountId) return
     void run(
       () => api.previewImport(accountId, file, selected?.institution === 'other' ? profileId || undefined : undefined),
-      (p) => {
-        setAcceptMissing(false)
-        setStep({ kind: 'review', preview: p })
-      },
+      (p) => setStep({ kind: 'review', preview: p }),
     )
   }
 
@@ -102,192 +90,77 @@ export function ImportPage() {
     setStep({ kind: 'upload' })
   }
 
-  const errorBox = error && (
-    <p className="error" role="alert">
-      {error}
-    </p>
+  const header = (
+    <PageHeader
+      eyebrow={
+        <a href="#movimientos" className="back-link">
+          <Icon name="arrow_back" size={16} /> Movimientos
+        </a>
+      }
+      title="Importar extracto"
+    />
   )
 
   if (step.kind === 'done') {
     const r = step.result
     return (
-      <section>
-        <h1>Importar extracto</h1>
-        <Steps current={2} />
-        <div className="card">
-          <h2>
-            <Icon name="check_circle" filled /> {r.created === 1 ? 'Importado 1 movimiento' : `Importados ${r.created} movimientos`}
-          </h2>
+      <div className="import-page">
+        {header}
+        <ImportSteps current={2} finished />
+        <section className="card import-done" aria-labelledby="import-done-title">
+          <CategoryTile icon="check_circle" tone="green" size={40} />
+          <h2 id="import-done-title">{r.created === 1 ? 'Importado 1 movimiento' : `Importados ${r.created} movimientos`}</h2>
           <p className="muted">
-            {r.duplicates} ya estaban en OpenFinance y {r.skipped} filas no se han importado. Volver a subir el mismo
-            extracto no crea duplicados.
+            {plural(r.duplicates, 'ya estaba', 'ya estaban')} en OpenFinance y {plural(r.skipped, 'fila no se ha', 'filas no se han')}{' '}
+            importado. Volver a subir el mismo extracto no crea duplicados, y la importación se puede deshacer.
           </p>
           <div className="toolbar">
-            <a className="btn primary" href="#movimientos">
+            <a className={buttonClass('primary')} href="#movimientos">
               Ver movimientos
             </a>
-            <button className="btn" type="button" onClick={restart}>
-              Importar otro
-            </button>
+            <Button onClick={restart}>Importar otro</Button>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     )
   }
 
   if (step.kind === 'review') {
     const p = step.preview
-    const account = accounts.find((a) => a.id === p.account_id)
-    const missing = p.members_without_recharge
-    const others = missing.filter((id) => id !== me.user.id).map((id) => me.members.find((m) => m.id === id)?.display_name ?? 'Alguien')
-    const iMiss = missing.includes(me.user.id)
-    const who = iMiss
-      ? others.length
-        ? `Ni tú ni ${others.join(' ni ')} tenéis`
-        : 'No tienes'
-      : `${others.join(' y ')} no ${others.length === 1 ? 'tiene' : 'tienen'}`
-    const diff = p.bank_balance ? toCents(p.balance_after_import.amount) - toCents(p.bank_balance.amount) : 0n
     return (
-      <section>
-        <h1>Importar extracto</h1>
-        <Steps current={1} />
-        <div className="grid g3">
-          <div className="card kpi">
-            <div className="label">Nuevos</div>
-            <div className="value pos">{p.new_count}</div>
-          </div>
-          <div className="card kpi">
-            <div className="label">Ya importados</div>
-            <div className="value">{p.duplicate_count}</div>
-          </div>
-          <div className="card kpi">
-            <div className="label">No se importan</div>
-            <div className="value">{p.skipped_count}</div>
-          </div>
-        </div>
-
-        {p.bank_balance &&
-          (diff === 0n ? (
-            <div className="notice ok">
-              <Icon name="check_circle" size={18} /> Tras importar, el saldo de {account?.name ?? 'la cuenta'} coincidirá con el del banco:{' '}
-              <strong>{formatMoney(p.bank_balance)}</strong>
-            </div>
-          ) : (
-            <div className="notice warn" role="status">
-              El saldo no cuadrará con el del banco: OpenFinance tendrá {formatMoney(p.balance_after_import)} y el banco
-              dice {formatMoney(p.bank_balance)} (diferencia{' '}
-              {formatMoney({ amount: centsToAmount(diff), currency: p.bank_balance.currency }, { signed: true })}). Puede
-              faltar un extracto anterior o el saldo inicial no ser correcto.
-            </div>
-          ))}
-        {missing.length > 0 && (
-          <div className="notice warn" role="alert">
-            <p>
-              <strong>{who} guardada la tarjeta con la que se recarga la conjunta.</strong>{' '}
-              Sus «Recarga de *NNNN» entrarán como ingreso y no como su aportación. Guardadla en <a href="#ajustes">Ajustes</a>{' '}
-              antes de importar, o corregidlas después una a una.
-            </p>
-            <label className="small">
-              <input type="checkbox" checked={acceptMissing} onChange={(e) => setAcceptMissing(e.target.checked)} /> Importar
-              igualmente
-            </label>
-          </div>
-        )}
-        {p.balance_mismatches.length > 0 && (
-          <div className="notice warn">
-            El propio extracto no cuadra en {p.balance_mismatches.length} punto(s) (líneas{' '}
-            {p.balance_mismatches.map((m) => m.line).join(', ')}): puede que falten movimientos.
-          </div>
-        )}
-
-        <div className="card">
-          <table role="table" className="rows preview">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th role="columnheader">Fecha</th>
-                <th role="columnheader">Concepto</th>
-                <th role="columnheader">Tipo</th>
-                <th role="columnheader" className="num">Importe</th>
-                <th role="columnheader">
-                  <span className="sr-only">Estado</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {p.rows.map((r) => {
-                const label = kindLabel(r, me, categoryById)
-                return (
-                  <tr role="row" key={r.line} className={r.duplicate ? 'dim' : ''}>
-                    <td role="cell" className="muted small">{formatDate(r.booked_at)}</td>
-                    <td role="cell">{r.description}</td>
-                    <td role="cell">
-                      <span className={`tag tag-${label.tone}`}>{label.text}</span>
-                      {r.category_id && <span className="small muted"> · regla</span>}
-                    </td>
-                    <td role="cell" className="num">{formatMoney(r.amount, { signed: true })}</td>
-                    <td role="cell" className="small muted">{r.duplicate ? 'Ya importado' : 'Nuevo'}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {p.skipped.length > 0 && (
-            <details>
-              <summary className="small">Filas que no se importan ({p.skipped.length})</summary>
-              <ul className="small muted">
-                {p.skipped.map((s) => (
-                  <li key={s.line}>
-                    Línea {s.line}: {s.description || '—'} · {s.reason}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {errorBox}
-          <div className="toolbar end">
-            <button className="btn" type="button" onClick={restart} disabled={busy}>
-              Atrás
-            </button>
-            <button
-              className="btn primary"
-              type="button"
-              disabled={busy || p.new_count === 0 || (missing.length > 0 && !acceptMissing)}
-              onClick={() =>
-                void run(
-                  () => api.commitImport(p.id),
-                  (result) => {
-                    setStep({ kind: 'done', result })
-                    refreshUncategorized()
-                  },
-                )
-              }
-            >
-              {p.new_count === 0
-                ? 'Nada nuevo que importar'
-                : busy
-                  ? 'Importando…'
-                  : `Importar ${p.new_count} movimiento${p.new_count === 1 ? '' : 's'}`}
-            </button>
-          </div>
-        </div>
-      </section>
+      <div className="import-page">
+        {header}
+        <ImportSteps current={1} />
+        <ImportReview
+          preview={p}
+          accounts={accounts}
+          busy={busy}
+          error={error}
+          onRestart={restart}
+          onCommit={(categories) =>
+            void run(
+              () => api.commitImport(p.id, categories),
+              (result) => {
+                setStep({ kind: 'done', result })
+                refreshUncategorized()
+              },
+            )
+          }
+        />
+      </div>
     )
   }
 
   const format = (selected && FORMATS[selected.institution]) ?? FORMATS.revolut
 
   return (
-    <section>
-      <h1>Importar extracto</h1>
-      <p className="lead">
-        Revolut: cuenta → Extracto → formato Excel o CSV. Bankinter: Movimientos → descargar en Excel (.xlsx). Nada se
-        guarda hasta que lo confirméis.
-      </p>
-      <Steps current={0} />
-      <form className="card upload" onSubmit={preview}>
-        <label>
-          Cuenta
-          <select className="field" value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
+    <div className="import-page">
+      {header}
+      <ImportSteps current={0} />
+      <form className="card import-upload" aria-label="Subir archivo" onSubmit={preview}>
+        <label className="field">
+          <span>Cuenta</span>
+          <select value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
             {accounts.map((a) => (
               <option key={a.id} value={a.id} disabled={!SUPPORTED.has(a.institution)}>
                 {a.name}
@@ -296,22 +169,17 @@ export function ImportPage() {
             ))}
           </select>
         </label>
-        <label className="dropzone">
-          <span>
-            <Icon name="description" /> {file ? file.name : `Elige el extracto (${format.label})`}
-          </span>
-          <input
-            type="file"
-            accept={format.accept}
-            aria-label="Extracto"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
+        <label className={`dropzone${file ? ' has-file' : ''}`}>
+          <CategoryTile icon={file ? 'table_view' : 'upload_file'} tone={file ? 'teal' : 'slate'} size={40} />
+          <strong>{file ? file.name : `Elige el extracto (${format.label})`}</strong>
+          <span className="muted small">{file ? 'Pulsa para elegir otro archivo' : format.hint}</span>
+          <input type="file" accept={format.accept} aria-label="Extracto" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </label>
         {selected?.institution === 'other' && (
-          <div className="toolbar wrap">
-            <label className="small">
-              Si es un CSV, perfil{' '}
-              <select className="field" value={profileId} onChange={(e) => setProfileId(e.target.value)}>
+          <div className="import-profile">
+            <label className="field">
+              <span>Si es un CSV, perfil</span>
+              <select value={profileId} onChange={(e) => setProfileId(e.target.value)}>
                 <option value="">Ninguno (OFX, QIF o CAMT)</option>
                 {profiles.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -320,17 +188,24 @@ export function ImportPage() {
                 ))}
               </select>
             </label>
-            <button className="btn small" type="button" onClick={() => setWizard(true)}>
+            <Button size="sm" icon="add" onClick={() => setWizard(true)}>
               Crear un perfil de CSV
-            </button>
+            </Button>
           </div>
         )}
-        <p className="small muted">El archivo se procesa en vuestro servidor y no sale a ningún servicio externo.</p>
-        {errorBox}
+        <p className="import-privacy muted small">
+          <Icon name="lock" size={18} /> El archivo se procesa en vuestro servidor y no sale a ningún servicio externo. Nada se guarda
+          hasta que lo confirméis.
+        </p>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="toolbar end">
-          <button className="btn primary" type="submit" disabled={!file || !accountId || busy}>
+          <Button variant="primary" type="submit" disabled={!file || !accountId || busy}>
             {busy ? 'Leyendo…' : 'Ver vista previa'}
-          </button>
+          </Button>
         </div>
       </form>
       {wizard && (
@@ -343,7 +218,8 @@ export function ImportPage() {
           }}
         />
       )}
+      <BankSyncCard accounts={accounts} onSynced={refreshUncategorized} />
       <ImportHistory accounts={accounts} />
-    </section>
+    </div>
   )
 }

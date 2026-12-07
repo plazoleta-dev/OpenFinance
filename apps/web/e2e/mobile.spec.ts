@@ -223,7 +223,7 @@ test('importar un extracto en tres pasos', async ({ page }, info) => {
 
   await page.goto('/#importar')
   await settle(page, 'Importar extracto')
-  await expect(page.locator('.step[aria-current="step"]')).toContainText('Subir extracto')
+  await expect(page.locator('.step[aria-current="step"]')).toContainText('Subir archivo')
   await page.getByLabel('Extracto').setInputFiles({ name: 'extracto.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
   await page.getByRole('button', { name: 'Ver vista previa' }).click()
 
@@ -238,7 +238,7 @@ test('importar un extracto en tres pasos', async ({ page }, info) => {
   await page.getByLabel(/Importar igualmente/).check()
   await confirm.click()
 
-  await expect(page.locator('.step[aria-current="step"]')).toContainText('Listo')
+  await expect(page.locator('.step[aria-current="step"]')).toContainText('Confirmar')
   await expect(page.getByRole('heading', { name: /Importados? \d+ movimientos?/ })).toBeVisible()
   await checkScreen(page, 'importar-listo')
 })

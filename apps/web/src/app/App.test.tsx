@@ -1195,43 +1195,6 @@ describe('Error inesperado', () => {
 })
 
 describe('Importar', () => {
-  it('sube el extracto, enseña la vista previa y confirma', async () => {
-    window.location.hash = '#importar'
-    const calls = loggedIn({
-      'POST /api/v1/imports': { status: 201, body: PREVIEW },
-      'POST /api/v1/imports/imp-1/commit': {
-        body: { id: 'imp-1', status: 'committed', created: 2, duplicates: 1, skipped: 1 },
-      },
-    })
-    render(<App />)
-
-    const select = await screen.findByLabelText('Cuenta')
-    await waitFor(() => expect(select).toHaveValue('a-joint'))
-    expect(within(select).getByRole('option', { name: 'Bankinter Raúl' })).toBeEnabled()
-    expect(screen.getByLabelText('Extracto')).toHaveAttribute('accept', '.csv,.xlsx')
-    expect(screen.getByText('Elige el extracto (CSV o Excel)')).toBeInTheDocument()
-
-    const file = new File(['Type,Product\n'], 'revolut.csv', { type: 'text/csv' })
-    await userEvent.upload(screen.getByLabelText('Extracto'), file)
-    await userEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
-
-    expect(await screen.findByText(/coincidirá con el del banco/)).toBeInTheDocument()
-    expect(screen.getByText('Aportación de Elena')).toBeInTheDocument()
-    expect(screen.getByText('Supermercado')).toBeInTheDocument()
-    expect(screen.getByText(/· regla/)).toBeInTheDocument()
-    expect(screen.getByText('Ya importado')).toBeInTheDocument()
-    expect(screen.getByText(/Filas que no se importan \(1\)/)).toBeInTheDocument()
-
-    const upload = calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/v1/imports')!
-    expect(upload.headers.get('X-Requested-With')).toBe('OpenFinance')
-    const form = upload.body as FormData
-    expect(form.get('account_id')).toBe('a-joint')
-    expect((form.get('file') as File).name).toBe('revolut.csv')
-
-    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 movimientos' }))
-    expect(await screen.findByText('Importados 2 movimientos')).toBeInTheDocument()
-  })
-
   it('en Bankinter solo admite Excel', async () => {
     window.location.hash = '#importar'
     loggedIn({})
@@ -1268,6 +1231,182 @@ describe('Importar', () => {
     await userEvent.upload(screen.getByLabelText('Extracto'), new File(['x'], 'otro.csv'))
     await userEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('No parece un extracto de Revolut')
+  })
+})
+
+describe('Importar en tres pasos (OF-1815)', () => {
+  const COMMIT = { id: 'imp-1', status: 'committed', created: 2, duplicates: 1, skipped: 1 }
+  const upload = async () => {
+    await waitFor(() => expect(screen.getByLabelText('Cuenta')).toHaveValue('a-joint'))
+    await userEvent.upload(screen.getByLabelText('Extracto'), new File(['Type,Product\n'], 'revolut.csv', { type: 'text/csv' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
+    return screen.findByRole('region', { name: 'Archivo' })
+  }
+  const current = () => within(screen.getByRole('list', { name: 'Pasos' })).getAllByRole('listitem').find((li) => li.getAttribute('aria-current') === 'step')
+
+  it('sube el archivo, revisa lo detectado y confirma con la categoría elegida', async () => {
+    window.location.hash = '#importar'
+    const calls = loggedIn({
+      'POST /api/v1/imports': { status: 201, body: PREVIEW },
+      'POST /api/v1/imports/imp-1/commit': { body: COMMIT },
+    })
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: 'Importar extracto' })
+    expect(current()).toHaveTextContent('Subir archivo')
+    expect(screen.getByLabelText('Extracto')).toHaveAttribute('accept', '.csv,.xlsx')
+    expect(screen.getByText('Elige el extracto (CSV o Excel)')).toBeInTheDocument()
+    expect(screen.getByText(/no sale a ningún servicio externo/)).toBeInTheDocument()
+
+    const file = await upload()
+    const form = calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/v1/imports')!.body as FormData
+    expect(form.get('account_id')).toBe('a-joint')
+    expect((form.get('file') as File).name).toBe('revolut.csv')
+    expect(current()).toHaveTextContent('Revisar')
+    expect(within(screen.getByRole('list', { name: 'Pasos' })).getAllByRole('listitem')[0]).toHaveTextContent('Subir archivo (hecho)')
+    expect(file).toHaveTextContent('revolut.csv')
+    expect(file).toHaveTextContent('Detectado: Revolut · Cuenta conjunta · 1–4 oct 2026 · 3 movimientos')
+
+    const counters = screen.getByRole('region', { name: 'Resumen de la importación' })
+    expect(counters).toHaveTextContent('2movimientos nuevos')
+    expect(counters).toHaveTextContent('1categorizado')
+    expect(counters).toHaveTextContent('1sin categoría')
+    expect(counters).toHaveTextContent('1ya importados, se omiten')
+
+    const table = screen.getByRole('table', { name: 'Movimientos del extracto' })
+    const row = (name: string) => within(table).getByRole('rowheader', { name }).closest('tr')!
+    expect(row('Payment from Elena')).toHaveTextContent('Aportación de Elena')
+    expect(row('Payment from Elena')).toHaveTextContent('Nuevo')
+    expect(row('Mercadona')).toHaveTextContent('Supermercado')
+    expect(row('Mercadona')).toHaveTextContent('Ya importado')
+    expect(screen.getByText(/coincidirá con el del banco/)).toBeInTheDocument()
+    expect(screen.getByText(/Filas que no se importan \(1\)/)).toBeInTheDocument()
+
+    // Elegir la categoría del café la pasa de «sin categoría» a «categorizados».
+    await userEvent.selectOptions(within(row('Café Central')).getByRole('combobox', { name: 'Categoría de Café Central' }), 'c-super')
+    expect(counters).toHaveTextContent('2categorizados')
+    expect(counters).toHaveTextContent('0sin categoría')
+    expect(row('Café Central')).toHaveTextContent('Nuevo · a mano')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 movimientos' }))
+    expect(await screen.findByRole('heading', { name: 'Importados 2 movimientos' })).toBeInTheDocument()
+    expect(current()).toHaveTextContent('Confirmar')
+    const commit = calls.find((c) => c.url.pathname === '/api/v1/imports/imp-1/commit')!
+    expect(JSON.parse(String(commit.body))).toEqual({ categories: [{ line: 4, category_id: 'c-super' }] })
+    await userEvent.click(screen.getByRole('button', { name: 'Importar otro' }))
+    expect(current()).toHaveTextContent('Subir archivo')
+  })
+
+  it('filtra la vista previa: sin categoría y omitidos', async () => {
+    window.location.hash = '#importar'
+    loggedIn({ 'POST /api/v1/imports': { status: 201, body: PREVIEW } })
+    render(<App />)
+    await upload()
+    const filters = screen.getByRole('radiogroup', { name: 'Qué filas ver' })
+    const names = () => within(screen.getByRole('table')).getAllByRole('rowheader').map((th) => th.textContent)
+    expect(names()).toEqual(['Payment from Elena', 'Mercadona', 'Café Central'])
+    await userEvent.click(within(filters).getByRole('radio', { name: 'Sin categoría (1)' }))
+    expect(names()).toEqual(['Café Central'])
+    // Con el teclado: la flecha pasa a «Omitidos».
+    await userEvent.keyboard('{ArrowRight}')
+    expect(within(filters).getByRole('radio', { name: 'Omitidos (1)' })).toBeChecked()
+    expect(names()).toEqual(['Mercadona'])
+  })
+
+  it('una fila con regla lo dice y sin nada nuevo no deja importar', async () => {
+    window.location.hash = '#importar'
+    const rows = PREVIEW.rows.map((r) => ({ ...r, duplicate: true }))
+    loggedIn({
+      'POST /api/v1/imports': {
+        status: 201,
+        body: { ...PREVIEW, rows: [{ ...rows[1], duplicate: false }, rows[0]], new_count: 1, duplicate_count: 1, categorized_count: 1, uncategorized_count: 0 },
+      },
+    })
+    render(<App />)
+    await upload()
+    expect(within(screen.getByRole('table')).getByRole('rowheader', { name: 'Mercadona' }).closest('tr')).toHaveTextContent('Nuevo · regla aplicada')
+    await userEvent.click(screen.getByRole('radio', { name: 'Sin categoría (0)' }))
+    expect(screen.getByText('Todos los gastos nuevos tienen categoría.')).toBeInTheDocument()
+  })
+
+  it('los avisos son tranquilos: sin alerta, y la tarjeta que falta se confirma', async () => {
+    window.location.hash = '#importar'
+    loggedIn({
+      'POST /api/v1/imports': {
+        status: 201,
+        body: {
+          ...PREVIEW,
+          members_without_recharge: ['u-elena'],
+          balance_mismatches: [{ line: 3, expected: { amount: '1.00', currency: 'EUR' }, reported: { amount: '2.00', currency: 'EUR' } }],
+        },
+      },
+    })
+    render(<App />)
+    await upload()
+    expect(screen.getByText(/no cuadra en 1 punto \(línea 3\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Elena no tiene guardada la tarjeta/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Importar 2 movimientos' })).toBeDisabled()
+    await userEvent.click(screen.getByLabelText(/Importar igualmente/))
+    expect(screen.getByRole('button', { name: 'Importar 2 movimientos' })).toBeEnabled()
+  })
+
+  it('Cambiar archivo y Cancelar vuelven al primer paso sin guardar', async () => {
+    window.location.hash = '#importar'
+    const calls = loggedIn({ 'POST /api/v1/imports': { status: 201, body: PREVIEW } })
+    render(<App />)
+    await upload()
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar archivo' }))
+    expect(current()).toHaveTextContent('Subir archivo')
+    await upload()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('button', { name: 'Ver vista previa' })).toBeDisabled()
+    expect(calls.some((c) => c.url.pathname.endsWith('/commit'))).toBe(false)
+  })
+
+  it('un banco conectado se sincroniza desde Importar', async () => {
+    window.location.hash = '#importar'
+    const connection = {
+      id: 'conn-1', aspsp: 'Bankinter', country: 'ES', status: 'active', valid_until: null, expires_soon: false, last_sync_at: null, last_error: '',
+      links: [{ remote_uid: 'uid-1', iban_tail: '1234', name: 'Cuenta', currency: 'EUR', account_id: 'a-raul', bank_balance: null, bank_balance_at: null, balance_difference: null }],
+    }
+    const calls = loggedIn({
+      'GET /api/v1/bank': { body: { configured: true, connections: [connection, { ...connection, id: 'conn-2', aspsp: 'Sin enlazar', links: [] }] } },
+      'POST /api/v1/bank/connections/conn-1/sync': { body: { connection: { ...connection, last_sync_at: '2026-10-15T08:00:00Z' }, created: 3, links: [], skipped_reason: '' } },
+    })
+    render(<App />)
+    const card = await screen.findByRole('region', { name: 'Bancos conectados' })
+    expect(within(card).getAllByRole('listitem')).toHaveLength(1)
+    expect(card).toHaveTextContent('Bankinter Raúl · aún sin sincronizar')
+    await userEvent.click(within(card).getByRole('button', { name: 'Sincronizar ahora Bankinter' }))
+    expect(await screen.findByText('3 movimientos nuevos')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v1/bank/connections/conn-1/sync')).toBe(true)
+    expect(card).toHaveTextContent('última vez')
+  })
+
+  it('sin bancos conectados no hay tarjeta de sincronizar', async () => {
+    window.location.hash = '#importar'
+    loggedIn({ 'GET /api/v1/bank': { body: { configured: true, connections: [] } } })
+    render(<App />)
+    await screen.findByRole('form', { name: 'Subir archivo' })
+    expect(screen.queryByRole('region', { name: 'Bancos conectados' })).toBeNull()
+  })
+
+  it('no tiene violaciones de axe en ningún paso', async () => {
+    window.location.hash = '#importar'
+    loggedIn({
+      'POST /api/v1/imports': { status: 201, body: { ...PREVIEW, members_without_recharge: ['u-elena'] } },
+      'POST /api/v1/imports/imp-1/commit': { body: COMMIT },
+      'GET /api/v1/imports': { body: [{ id: 'imp-9', account_id: 'a-joint', filename: 'octubre.xlsx', created_by: 'u-elena', committed_at: '2026-11-01T09:00:00Z', status: 'committed', created: 4, duplicates: 0, skipped: 0, can_undo: true }] },
+    })
+    render(<App />)
+    await screen.findByRole('list', { name: 'Importaciones' })
+    expect(await axeViolations()).toEqual([])
+    await upload()
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(screen.getByLabelText(/Importar igualmente/))
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 movimientos' }))
+    await screen.findByRole('heading', { name: 'Importados 2 movimientos' })
+    expect(await axeViolations()).toEqual([])
   })
 })
 

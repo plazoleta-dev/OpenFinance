@@ -40,7 +40,7 @@ export function dayLabel(day: string): string {
 }
 
 /** La ficha de una fila: la de su categoría en un gasto y la de su tipo en lo demás. */
-export function transactionTile(t: Transaction, categoryById: Map<string, Category>): { icon: IconName; tone: Tone } {
+export function transactionTile(t: Pick<Transaction, 'kind' | 'category_id'>, categoryById: Map<string, Category>): { icon: IconName; tone: Tone } {
   switch (t.kind) {
     case 'contribution':
     case 'income':

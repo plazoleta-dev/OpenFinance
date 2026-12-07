@@ -187,8 +187,11 @@ export const api = {
     form.set('file', file)
     return request<ImportPreview>('POST', '/api/v1/imports', { form })
   },
-  commitImport: (importId: string) =>
-    request<ImportResult>('POST', `/api/v1/imports/${encodeURIComponent(importId)}/commit`),
+  /** `categories`: lo elegido en la vista previa para gastos sin categoría (OF-1815). */
+  commitImport: (importId: string, categories: { line: number; category_id: string }[] = []) =>
+    request<ImportResult>('POST', `/api/v1/imports/${encodeURIComponent(importId)}/commit`, {
+      json: { categories },
+    }),
   categories: (signal?: AbortSignal) => request<Category[]>('GET', '/api/v1/categories', { signal }),
   createCategory: (input: CategoryInput) => request<Category>('POST', '/api/v1/categories', { json: input }),
   updateCategory: (id: string, patch: CategoryPatch) =>

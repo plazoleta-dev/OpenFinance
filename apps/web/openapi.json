@@ -2139,6 +2139,27 @@
         "title": "ChangeOut",
         "type": "object"
       },
+      "ChosenCategoryIn": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "line": {
+            "description": "Línea del extracto, como en la vista previa",
+            "minimum": 1.0,
+            "title": "Line",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line",
+          "category_id"
+        ],
+        "title": "ChosenCategoryIn",
+        "type": "object"
+      },
       "ConditionIn": {
         "properties": {
           "field": {
@@ -4001,6 +4022,21 @@
           "dismissed"
         ],
         "title": "IdeaOut",
+        "type": "object"
+      },
+      "ImportCommitIn": {
+        "properties": {
+          "categories": {
+            "description": "Categorías elegidas en la vista previa para gastos nuevos. No enseñan reglas; una línea que no sea un gasto nuevo da 422",
+            "items": {
+              "$ref": "#/components/schemas/ChosenCategoryIn"
+            },
+            "maxItems": 5000,
+            "title": "Categories",
+            "type": "array"
+          }
+        },
+        "title": "ImportCommitIn",
         "type": "object"
       },
       "ImportListItemOut": {
@@ -11668,6 +11704,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ImportCommitIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

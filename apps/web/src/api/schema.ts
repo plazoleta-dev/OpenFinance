@@ -3105,6 +3105,19 @@ export interface components {
             /** Field */
             field: string;
         };
+        /** ChosenCategoryIn */
+        ChosenCategoryIn: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Line
+             * @description Línea del extracto, como en la vista previa
+             */
+            line: number;
+        };
         /** ConditionIn */
         ConditionIn: {
             /**
@@ -3708,6 +3721,14 @@ export interface components {
             /** Title */
             title: string;
             yearly_saving: components["schemas"]["MoneyOut"];
+        };
+        /** ImportCommitIn */
+        ImportCommitIn: {
+            /**
+             * Categories
+             * @description Categorías elegidas en la vista previa para gastos nuevos. No enseñan reglas; una línea que no sea un gasto nuevo da 422
+             */
+            categories?: components["schemas"]["ChosenCategoryIn"][];
         };
         /** ImportListItemOut */
         ImportListItemOut: {
@@ -7950,7 +7971,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ImportCommitIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

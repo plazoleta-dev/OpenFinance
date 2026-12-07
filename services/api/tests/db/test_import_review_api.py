@@ -51,3 +51,55 @@ class TestReview:
         p = upload(as_raul, seed.joint.id, header).json()
         assert (p["period_start"], p["period_end"]) == (None, None)
         assert counts(p) == (0, 0, 0, 0)
+
+
+def line_of(p: dict, description: str, duplicate: bool = False) -> int:
+    rows = [r for r in p["rows"] if r["description"] == description]
+    return next(r["line"] for r in rows if r["duplicate"] == duplicate)
+
+
+def commit_with(client, import_id: str, *chosen: tuple[int, str]):
+    body = {"categories": [{"line": line, "category_id": c} for line, c in chosen]}
+    return client.post(f"/api/v1/imports/{import_id}/commit", json=body)
+
+
+class TestChosenCategories:
+    """OF-1815: la categoría elegida en la vista previa se guarda al confirmar."""
+
+    def test_the_chosen_category_is_saved_without_teaching_a_rule(self, as_raul, seed) -> None:
+        bills = category(as_raul, "suministros")
+        p = upload(as_raul, seed.joint.id).json()
+        r = commit_with(as_raul, p["id"], (line_of(p, "Iberdrola, S.A."), bills))
+        assert r.status_code == 200
+        assert r.json()["created"] == 10
+        saved = as_raul.get("/api/v1/transactions", params={"q": "Iberdrola"}).json()
+        assert [t["category_id"] for t in saved] == [bills]
+        assert as_raul.get("/api/v1/rules").json() == []
+
+    def test_only_new_expenses_can_take_a_category(self, as_raul, seed) -> None:
+        bills = category(as_raul, "suministros")
+        p = upload(as_raul, seed.joint.id).json()
+        r = commit_with(as_raul, p["id"], (line_of(p, "Bizum from Lucia"), bills))
+        assert r.status_code == 422
+        assert "no es un gasto nuevo" in r.json()["detail"]
+        assert commit_with(as_raul, p["id"], (999, bills)).status_code == 422
+        # Nada se ha guardado y el lote se puede confirmar después.
+        assert commit(as_raul, p["id"]).json()["created"] == 10
+
+    def test_a_duplicate_cannot_take_a_category(self, as_raul, seed) -> None:
+        bills = category(as_raul, "suministros")
+        commit(as_raul, upload(as_raul, seed.joint.id).json()["id"])
+        p = upload(as_raul, seed.joint.id, FIXTURE + NEW_ROW).json()
+        line = line_of(p, "Iberdrola, S.A.", duplicate=True)
+        assert commit_with(as_raul, p["id"], (line, bills)).status_code == 422
+
+    def test_unknown_or_hidden_categories_are_rejected(self, as_raul, seed) -> None:
+        p = upload(as_raul, seed.joint.id).json()
+        line = line_of(p, "Mercadona")
+        missing = "00000000-0000-0000-0000-000000000000"
+        assert commit_with(as_raul, p["id"], (line, missing)).status_code == 404
+        super_id = category(as_raul, "super")
+        as_raul.patch(f"/api/v1/categories/{super_id}", json={"hidden": True})
+        r = commit_with(as_raul, p["id"], (line, super_id))
+        assert r.status_code == 422
+        assert "oculta" in r.json()["detail"]

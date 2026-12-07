@@ -74,6 +74,8 @@ export const ICONS = {
   filter_list: 'filter_list',
   done_all: 'done_all',
   history: 'history',
+  warning: 'warning',
+  undo: 'undo',
   // Análisis (OF-1811)
   arrow_back: 'arrow_back',
   leaderboard: 'leaderboard',
@@ -88,6 +90,16 @@ export const ICONS = {
   edit: 'edit',
   delete: 'delete',
   event: 'event',
+  // Importar (OF-1815)
+  table_view: 'table_view',
+  add_circle: 'add_circle',
+  wand_stars: 'wand_stars', // «auto_fix_high» del prototipo, renombrado en Material Symbols
+  content_copy: 'content_copy',
+  preview: 'preview',
+  lock: 'lock',
+  download_done: 'download_done', // «file_download_done» del prototipo
+  fiber_new: 'fiber_new',
+  sync: 'sync',
   // Catálogo cerrado de la API (IconName en openfinance/domain/shared/appearance.py, OF-1803).
   // Un test comprueba que cada icono del contrato OpenAPI está aquí.
   home: 'home',

@@ -366,6 +366,20 @@ class UndoImportOut(BaseModel):
     )
 
 
+class ChosenCategoryIn(BaseModel):
+    line: int = Field(ge=1, description="Línea del extracto, como en la vista previa")
+    category_id: UUID
+
+
+class ImportCommitIn(BaseModel):
+    categories: list[ChosenCategoryIn] = Field(
+        default_factory=list,
+        max_length=5000,
+        description="Categorías elegidas en la vista previa para gastos nuevos. No enseñan "
+        "reglas; una línea que no sea un gasto nuevo da 422",
+    )
+
+
 class ImportResultOut(BaseModel):
     id: UUID
     status: str

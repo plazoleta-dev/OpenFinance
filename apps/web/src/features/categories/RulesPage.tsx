@@ -1,3 +1,4 @@
+import { EmptyState } from '../../components/EmptyState'
 import { ApiError, api, type RuleView } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 import { ErrorState, Loading } from '../../components/LoadState'
@@ -34,11 +35,18 @@ export function RulesPage() {
       {rules.error && <ErrorState message={rules.error} onRetry={rules.reload} />}
       {!rules.data && !rules.error && <Loading />}
       {rules.data && rules.data.length === 0 && (
-        <div className="card empty">
-          <p>Aún no hay reglas. Se crean al poner una categoría en Movimientos.</p>
-          <a className={buttonClass('secondary')} href="#movimientos">
-            Ir a Movimientos
-          </a>
+        <div className="card">
+          <EmptyState
+            icon="wand_stars"
+            title="Aún no hay reglas"
+            action={
+              <a className={buttonClass('secondary')} href="#movimientos">
+                Ir a Movimientos
+              </a>
+            }
+          >
+            Se crean al poner una categoría en Movimientos.
+          </EmptyState>
         </div>
       )}
       {rules.data && rules.data.length > 0 && (

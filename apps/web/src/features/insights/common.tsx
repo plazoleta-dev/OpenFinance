@@ -4,6 +4,9 @@ import { currentMonth, percentChange } from '../../lib/format'
 import { MonthStepper } from '../../components/MonthStepper'
 import { ScopeSwitch } from '../../components/ScopeSwitch'
 import { Icon } from '../../components/icons/Icon'
+import { EmptyState } from '../../components/EmptyState'
+import { PageHeader } from '../../components/PageHeader'
+import { buttonClass } from '../../components/buttonClass'
 
 /** El mes compartido de la cabecera (OF-1805); `disabled` cuando la pantalla mira todos los meses. */
 export function MonthPicker({ disabled = false }: { disabled?: boolean }) {
@@ -43,24 +46,22 @@ export function Delta({
 export function NoData({ title }: { title: string }) {
   const { view } = useHousehold()
   return (
-    <section>
-      <div className="page-head">
-        <h1>{title}</h1>
-        <div className="page-tools">
-          <ViewPicker />
-          <MonthPicker />
-        </div>
+    <div className="page-stack">
+      <PageHeader title={title}>
+        <ViewPicker />
+        <MonthPicker />
+      </PageHeader>
+      <div className="card">
+        <EmptyState
+          icon="upload_file"
+          title={view === 'mine' ? 'No hay movimientos de tus cuentas personales en este mes.' : 'No hay movimientos de la cuenta conjunta en este mes.'}
+          action={
+            <a className={buttonClass('primary')} href="#importar">
+              Importar un extracto
+            </a>
+          }
+        />
       </div>
-      <div className="card empty">
-        <p>
-          {view === 'mine'
-            ? 'No hay movimientos de tus cuentas personales en este mes.'
-            : 'No hay movimientos de la cuenta conjunta en este mes.'}
-        </p>
-        <a className="btn primary" href="#importar">
-          Importar un extracto
-        </a>
-      </div>
-    </section>
+    </div>
   )
 }

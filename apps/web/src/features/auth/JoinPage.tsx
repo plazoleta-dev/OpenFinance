@@ -1,6 +1,8 @@
 import { type FormEvent, useState } from 'react'
 import { ApiError, api, type Me } from '../../api/client'
+import { Button } from '../../components/Button'
 import { FieldError } from '../../components/FieldError'
+import { AuthCard } from './AuthCard'
 
 /** Unirse al hogar con una invitación (ADR-0026, OF-1601). No hay registro sin enlace. */
 export function JoinPage({ token, onJoined }: { token: string; onJoined: (me: Me) => void }) {
@@ -31,22 +33,19 @@ export function JoinPage({ token, onJoined }: { token: string; onJoined: (me: Me
   }
 
   return (
-    <main className="login">
-      <form className="card login-card" onSubmit={submit} aria-label="Unirse al hogar">
-        <div className="brand">OpenFinance</div>
-        <p className="muted">Te han invitado a un hogar. Elige cómo quieres entrar.</p>
-        <label>
-          Tu nombre
-          <input className="field" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+    <AuthCard title="Unirte al hogar" lead="Te han invitado a un hogar. Elige cómo quieres entrar.">
+      <form className="login-form" onSubmit={submit} aria-label="Unirse al hogar">
+        <label className="field">
+          <span>Tu nombre</span>
+          <input required maxLength={100} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <label>
-          Email
-          <input className="field" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label className="field">
+          <span>Email</span>
+          <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <label>
-          Contraseña (10 caracteres o más)
+        <label className="field">
+          <span>Contraseña (10 caracteres o más)</span>
           <input
-            className="field"
             type="password"
             autoComplete="new-password"
             required
@@ -55,22 +54,15 @@ export function JoinPage({ token, onJoined }: { token: string; onJoined: (me: Me
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        <label>
-          Repite la contraseña
-          <input
-            className="field"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={repeat}
-            onChange={(e) => setRepeat(e.target.value)}
-          />
+        <label className="field">
+          <span>Repite la contraseña</span>
+          <input type="password" autoComplete="new-password" required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         </label>
         <FieldError id="join-error" message={error} />
-        <button className="btn primary" type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           Unirme
-        </button>
+        </Button>
       </form>
-    </main>
+    </AuthCard>
   )
 }

@@ -1,3 +1,5 @@
+import { buttonClass } from '../../components/buttonClass'
+import { EmptyState } from '../../components/EmptyState'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, api, type Account, type Money, type TagCount, type Transaction, type TransactionGroup, type TransactionPage } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
@@ -433,20 +435,19 @@ export function TransactionsPage() {
           {error && <ErrorState message={error} onRetry={() => setVersion((v) => v + 1)} />}
           {!error && rows === null && <Loading />}
           {rows && rows.length === 0 && (
-            <div className="empty">
-              {onlyUncategorized ? (
-                <p>
-                  <Icon name="check_circle" size={18} /> Todos los gastos tienen categoría.
-                </p>
-              ) : (
-                <>
-                  <p>No hay movimientos con estos filtros.</p>
-                  <a className="btn" href="#importar">
+            onlyUncategorized ? (
+              <EmptyState icon="check_circle" title="Todos los gastos tienen categoría." />
+            ) : (
+              <EmptyState
+                icon="search"
+                title="No hay movimientos con estos filtros."
+                action={
+                  <a className={buttonClass('secondary')} href="#importar">
                     Importar un extracto
                   </a>
-                </>
-              )}
-            </div>
+                }
+              />
+            )
           )}
           {rows && rows.length > 0 && (
             <>

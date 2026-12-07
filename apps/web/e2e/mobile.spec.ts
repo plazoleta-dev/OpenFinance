@@ -26,6 +26,10 @@ const HIDDEN = [
   { id: 'comercios', title: 'Comercios' },
   { id: 'exportar', title: 'Exportar datos' },
   { id: 'ajustes', title: 'Ajustes' },
+  { id: 'reparto', title: 'Reparto y viajes' },
+  { id: 'semana', title: 'Resumen de la semana' },
+  { id: 'cambios', title: 'Mis cambios' },
+  { id: 'asistente', title: 'Asistente' },
 ] as const
 
 const FIXTURE = join(import.meta.dirname, '../../../services/api/tests/fixtures/revolut_joint_synthetic.csv')

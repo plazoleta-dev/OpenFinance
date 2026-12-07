@@ -197,6 +197,7 @@ export function Shell({ route, onLogout, children }: { route: RouteId; onLogout:
       <main id="contenido" tabIndex={-1} ref={main} inert={open}>
         {me.role === 'viewer' && (
           <p className="notice" role="status">
+            <Icon name="info" size={18} className="accent" />
             Tu rol en este hogar solo permite leer: puedes mirar todo, pero no cambiar datos.
           </p>
         )}

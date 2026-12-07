@@ -1,11 +1,14 @@
 import { ApiError, api, type Operation } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
+import { Button } from '../../components/Button'
+import { EmptyState } from '../../components/EmptyState'
 import { ErrorState, Loading } from '../../components/LoadState'
+import { PageHeader } from '../../components/PageHeader'
 import { formatDate } from '../../lib/format'
 import { revertMessage } from '../../lib/undo'
 import { useLoad } from '../../lib/useLoad'
 
-/** Tus últimas correcciones, con deshacer y rehacer (OF-706, ADR-0017). */
+/** Tus últimas correcciones, con deshacer y rehacer (OF-706, ADR-0017, rediseño OF-1817). */
 export function ChangesPage() {
   const { me, notify, refreshUncategorized } = useHousehold()
   const ops = useLoad<Operation[]>('changes', (s) => api.changes(s))
@@ -22,40 +25,48 @@ export function ChangesPage() {
   }
 
   return (
-    <section>
-      <h1>Mis cambios</h1>
+    <div className="page-stack narrow">
+      <PageHeader
+        eyebrow={<a href="#ajustes?seccion=cuenta">Tu cuenta</a>}
+        title="Mis cambios"
+      />
       <p className="lead">
-        Tus últimas correcciones. Deshacer nunca pisa lo que alguien cambió después: eso se respeta y se avisa. Solo ves y deshaces
-        las tuyas. <a href="#ajustes">Ajustes</a>
+        Tus últimas correcciones. Deshacer nunca pisa lo que alguien cambió después: eso se respeta y se avisa. Solo ves y deshaces las
+        tuyas.
       </p>
       {ops.error && <ErrorState message={ops.error} onRetry={ops.reload} />}
       {!ops.data && !ops.error && <Loading />}
       {ops.data && ops.data.length === 0 && (
-        <div className="card empty">
-          <p>Aún no has corregido nada.</p>
+        <div className="card">
+          <EmptyState icon="history" title="Aún no has corregido nada">
+            Cuando cambies una categoría, una regla o un movimiento, aparecerá aquí para poder deshacerlo.
+          </EmptyState>
         </div>
       )}
       {ops.data && ops.data.length > 0 && (
-        <div className="card">
-          <ul className="plain imports" aria-label="Mis cambios">
+        <section className="card" aria-labelledby="changes-title">
+          <div className="card-head">
+            <h2 id="changes-title">Últimas correcciones</h2>
+          </div>
+          <ul className="plain line-list" aria-label="Mis cambios">
             {ops.data.map((o) => (
-              <li key={o.id} className={o.undone ? 'undone' : ''}>
-                <div>
-                  {o.summary}
-                  <div className="small muted">
+              <li key={o.id}>
+                <span className="line-text">
+                  <span className={o.undone ? 'muted' : undefined}>{o.summary}</span>
+                  <span className="small muted">
                     {formatDate(o.created_at)}
                     {o.via && ` · con el token «${o.via}»`}
-                    {o.undone && ' · deshecho'}
-                  </div>
-                </div>
-                <button className="btn small" type="button" onClick={() => void revert(o)}>
+                  </span>
+                </span>
+                {o.undone && <span className="status-chip neutral">Ya deshecho</span>}
+                <Button size="sm" icon={o.undone ? 'autorenew' : 'undo'} onClick={() => void revert(o)}>
                   {o.undone ? 'Rehacer' : 'Deshacer'}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
-    </section>
+    </div>
   )
 }

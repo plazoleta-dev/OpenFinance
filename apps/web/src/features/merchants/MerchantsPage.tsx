@@ -1,3 +1,4 @@
+import { EmptyState } from '../../components/EmptyState'
 import { type FormEvent, useState } from 'react'
 import { ApiError, api, type MerchantGroup } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
@@ -56,11 +57,18 @@ export function MerchantsPage() {
       {merchants.error && <ErrorState message={merchants.error} onRetry={merchants.reload} />}
       {!merchants.data && !merchants.error && <Loading />}
       {merchants.data && list.length === 0 && (
-        <div className="card empty">
-          <p>Aún no hay comercios. Aparecen al importar un extracto.</p>
-          <a className={buttonClass('secondary')} href="#importar">
-            Importar
-          </a>
+        <div className="card">
+          <EmptyState
+            icon="storefront"
+            title="Aún no hay comercios"
+            action={
+              <a className={buttonClass('secondary')} href="#importar">
+                Importar
+              </a>
+            }
+          >
+            Aparecen al importar un extracto.
+          </EmptyState>
         </div>
       )}
       {list.length > 0 && (

@@ -1,3 +1,4 @@
+import { EmptyState } from '../../../components/EmptyState'
 import { useEffect, useRef } from 'react'
 import { api, type Trends } from '../../../api/client'
 import { useHousehold } from '../../../app/household-context'
@@ -119,11 +120,16 @@ function AnalysisOverview() {
       <section className="analysis">
         {header}
         {period}
-        <div className="card empty">
-          <p>{mine ? 'No hay movimientos de tus cuentas personales en este periodo.' : 'No hay movimientos de la cuenta conjunta en este periodo.'}</p>
-          <a className={buttonClass('primary')} href="#importar">
-            Importar un extracto
-          </a>
+        <div className="card">
+          <EmptyState
+            icon="upload_file"
+            title={mine ? 'No hay movimientos de tus cuentas personales en este periodo.' : 'No hay movimientos de la cuenta conjunta en este periodo.'}
+            action={
+              <a className={buttonClass('primary')} href="#importar">
+                Importar un extracto
+              </a>
+            }
+          />
         </div>
       </section>
     )

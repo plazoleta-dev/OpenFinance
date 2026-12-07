@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type VersionInfo } from '../../api/client'
+import { Button } from '../../components/Button'
+import { Icon } from '../../components/icons/Icon'
 import { safeUrl } from '../../lib/safeUrl'
 
 const DISMISSED_KEY = 'of-update-dismissed'
@@ -41,7 +43,8 @@ export function UpdateNotice() {
 
   return (
     <div className="notice info row" role="status">
-      <span>
+      <Icon name="rocket_launch" size={18} className="accent" />
+      <span className="notice-text">
         Hay una versión nueva de OpenFinance: <strong>{latest}</strong> (tenéis la {info.current}).
         {url && (
           <>
@@ -52,9 +55,9 @@ export function UpdateNotice() {
           </>
         )}
       </span>
-      <button className="btn small" type="button" onClick={dismiss}>
+      <Button size="sm" variant="ghost" onClick={dismiss}>
         Ahora no
-      </button>
+      </Button>
     </div>
   )
 }

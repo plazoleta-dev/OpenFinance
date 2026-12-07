@@ -112,7 +112,7 @@ export const TITLES: Record<RouteId, string> = {
   patrimonio: 'Patrimonio neto',
   flujo: 'Flujo de caja',
   informes: 'Informes a medida',
-  reparto: 'Reparto de gastos',
+  reparto: 'Reparto y viajes',
   asistente: 'Asistente',
 }
 

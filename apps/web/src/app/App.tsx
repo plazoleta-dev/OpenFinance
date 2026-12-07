@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError, api, setUnauthorizedHandler, type Me } from '../api/client'
 import { ErrorBoundary } from '../components/ErrorBoundary'
+import { Loading } from '../components/LoadState'
 import { Toast } from '../components/Toast'
 import { useToast } from '../components/useToast'
 import { AssistantPage } from '../features/assistant/AssistantPage'
@@ -107,12 +108,20 @@ export function App() {
     return () => controller.abort()
   }, [])
 
-  if (session.kind === 'loading') return <p className="center muted">Cargando…</p>
+  if (session.kind === 'loading')
+    return (
+      <main className="login">
+        <Loading />
+      </main>
+    )
   if (session.kind === 'error')
     return (
-      <p className="center error" role="alert">
-        No se puede conectar con OpenFinance. ¿Está la API en marcha?
-      </p>
+      <main className="login">
+        <div className="card error-screen" role="alert">
+          <p className="empty-title">No se puede conectar con OpenFinance.</p>
+          <p className="muted">¿Está la API en marcha? Vuelve a intentarlo en un momento.</p>
+        </div>
+      </main>
     )
   if (session.kind === 'anonymous') {
     const join = window.location.hash.match(/^#unirse\?token=([\w-]+)/)

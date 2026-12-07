@@ -2,6 +2,8 @@ import { type FormEvent, useRef, useState } from 'react'
 import { ApiError, api, type Me } from '../../api/client'
 import { FieldError } from '../../components/FieldError'
 import { invalid } from '../../lib/invalid'
+import { Button } from '../../components/Button'
+import { AuthCard } from './AuthCard'
 
 export function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
   const [email, setEmail] = useState('')
@@ -25,25 +27,15 @@ export function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
   }
 
   return (
-    <main className="login">
-      <form className="card login-card" onSubmit={submit} aria-label="Iniciar sesión">
-        <div className="brand">OpenFinance</div>
-        <p className="muted">Las finanzas de casa, claras.</p>
-        <label>
-          Email
-          <input
-            className="field"
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+    <AuthCard title="Entrar" lead="Las finanzas de casa, claras.">
+      <form className="login-form" onSubmit={submit} aria-label="Iniciar sesión">
+        <label className="field">
+          <span>Email</span>
+          <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <label>
-          Contraseña
+        <label className="field">
+          <span>Contraseña</span>
           <input
-            className="field"
             type="password"
             autoComplete="current-password"
             required
@@ -54,10 +46,10 @@ export function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
           />
         </label>
         <FieldError id="login-error" message={error} />
-        <button className="btn primary" type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {busy ? 'Entrando…' : 'Entrar'}
-        </button>
+        </Button>
       </form>
-    </main>
+    </AuthCard>
   )
 }

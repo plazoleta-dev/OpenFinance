@@ -105,21 +105,23 @@ export function ModulesSettings() {
           nada.
         </p>
         {modules.length === 0 && <p className="muted">Esta instalación no tiene módulos.</p>}
-        <ul className="plain stack">
+        <ul className="plain module-list">
           {modules.map((m) => (
-            <li key={m.id} className="stack">
-              <h3>
-                {m.name} <span className="small muted">versión {m.version}</span>
-              </h3>
-              <p>
-                {m.description} <strong>{m.enabled ? 'Activado.' : 'Desactivado.'}</strong>
-              </p>
-              <p className="small">Puede:</p>
-              <ul className="small" aria-label={`Lo que puede hacer ${m.name}`}>
-                {m.permissions.map((p) => (
-                  <li key={p}>{PERMISSIONS[p] ?? p}</li>
-                ))}
-              </ul>
+            <li key={m.id} className="module-item">
+              <div className="module-head">
+                <h3>{m.name}</h3>
+                <span className={`status-chip ${m.enabled ? 'pos' : 'neutral'}`}>{m.enabled ? 'Activado' : 'Desactivado'}</span>
+                <span className="small muted module-version">versión {m.version}</span>
+              </div>
+              <p className="small">{m.description}</p>
+              <div>
+                <p className="small muted">Puede:</p>
+                <ul className="small module-perms" aria-label={`Lo que puede hacer ${m.name}`}>
+                  {m.permissions.map((p) => (
+                    <li key={p}>{PERMISSIONS[p] ?? p}</li>
+                  ))}
+                </ul>
+              </div>
               {m.events.length > 0 && (
                 <p className="small">Se entera {m.events.map((e) => EVENTS[e] ?? e).join(', ')}.</p>
               )}

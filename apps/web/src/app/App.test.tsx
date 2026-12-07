@@ -4819,6 +4819,36 @@ describe('Módulos (OF-1906)', () => {
     await waitFor(() => expect(calls.some((c) => c.url.pathname === '/api/v1/changes/op-1/undo')).toBe(true))
   })
 
+  it('al deshacerlo en Mis cambios, sus pantallas vuelven sin recargar la página', async () => {
+    window.location.hash = '#cambios'
+    let enabled = false
+    const OP = { id: 'op-m', actor_id: 'u-raul', created_at: '2026-12-07T10:00:00Z', action: 'module.disable', changes: [] }
+    loggedIn({
+      'GET /api/v1/modules': () => ({ body: enabled ? MODULES : off('budgeting') }),
+      'GET /api/v1/changes': () => ({ body: [{ ...OP, summary: 'Desactivado el módulo «Presupuestos»', undone: enabled }] }),
+      'POST /api/v1/changes/op-m/undo': () => {
+        enabled = true
+        return { body: { operation: { ...OP, summary: 'x', undone: true }, applied: 1, kept: 0, kept_by: [] } }
+      },
+    })
+    render(<App />)
+    const nav = await sidebar()
+    await waitFor(() => expect(within(nav).queryByRole('link', { name: 'Presupuestos' })).toBeNull())
+    const list = await screen.findByRole('list', { name: 'Mis cambios' })
+    await userEvent.click(within(list).getByRole('button', { name: 'Deshacer' }))
+    expect(await within(nav).findByRole('link', { name: 'Presupuestos' })).toBeInTheDocument()
+  })
+
+  it('cada módulo dice si está activado con una etiqueta, no dentro de la descripción', async () => {
+    window.location.hash = '#ajustes?seccion=modulos'
+    loggedIn({ 'GET /api/v1/modules': { body: off('budgeting') }, 'GET /api/v1/modules/stuck-events': { body: [] } })
+    render(<App />)
+    const budgets = (await screen.findByRole('heading', { level: 3, name: 'Presupuestos' })).closest('li')!
+    expect(within(budgets).getByText('Desactivado')).toHaveClass('status-chip')
+    const categorization = screen.getByRole('heading', { level: 3, name: 'Categorización' }).closest('li')!
+    expect(within(categorization).getByText('Activado')).toHaveClass('status-chip')
+  })
+
   it('si no lo confirma, no cambia nada', async () => {
     window.location.hash = '#ajustes?seccion=modulos'
     vi.spyOn(window, 'confirm').mockReturnValue(false)

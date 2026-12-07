@@ -20,6 +20,7 @@ A ticket is done when it meets its acceptance criteria, has tests, and `make che
 | 9 · Operations | Encrypted backups, dependencies and updates (v0.2) | OF-901 … OF-907 | ✅ |
 | 10 – 17 | From the complete ledger to 1.0 | OF-1001 … OF-1705 | See [After v0.2](#after-v02) |
 | 18 · Redesign | Mature, modern UX/UI on the new visual reference | OF-1801 … OF-1821 | ✅ Done: [Phase 18](#phase-18--redesign-rediseño) |
+| 19 · Modules and extensions | Official modules behind a versioned contract, SDK later | OF-1901 … OF-1907 | Proposed: [Phase 19](#phase-19--modules-and-extensions) |
 
 **Milestone v0.1:** phases 6 and 7 finished and at least one month of real use with your data. The audit of 1 November 2026 found bugs that, with real data, leave imports that cannot be confirmed or inflated totals that cannot be corrected; that is why phase 6 comes before the month of real use.
 
@@ -634,6 +635,28 @@ Primary navigation: **Resumen · Movimientos · Análisis · Objetivos y ahorro*
 
 ---
 
+## Phase 19 · Modules and extensions
+
+Proposed on 7 December 2026, pending approval. Scope in [ADR-0028](../adr/0028-modulos-y-extensiones.md) (Proposed), which reactivates [ADR-0006](../adr/0006-modulos-oficiales-primero.md). Categorization and budgeting become the first two official modules behind a versioned contract, without changing what a household sees; the public SDK is written up from them, and third-party code does not run in this phase.
+
+Rules for every ticket:
+
+- Same behaviour: routes, `openapi.json`, tables, change-log entities and tools unchanged unless the ticket says otherwise; the existing tests keep passing with only their imports changed.
+- A module only imports `openfinance.modules.sdk` and `openfinance.domain` (`import-linter`), and acts through its `ModuleContext` with the person's `Actor`.
+- Each ticket carries its negative privacy tests (personal accounts of others, other households), `make openapi` if the API changes, and its row here.
+
+| ID | Ticket | Definition of done |
+| --- | --- | --- |
+| OF-1901 | Module contract and registry | `openfinance.modules.sdk` with `ModuleManifest` (id, name, semver version, contract `1`, Core range, permissions, extension points, consumed events, tools, router, web routes, migrations, lifecycle); registry of official modules validated at start-up (unknown permission, extension point or event, incompatible contract, two modules claiming the same extension point: the app does not start, with a clear message); `GET /api/v1/modules` (id, name, version, permissions, events; any member); `import-linter` contracts: a module imports only the SDK and the domain, never another module, and the Core never imports a module; `modules` in `BOUNDED_CONTEXTS`; 🧪 each validation error; 🧪 the contracts fail with a module that breaks them (fixture package) |
+| OF-1902 | Permissions and `ModuleContext` | Closed permission catalogue (`categories.read/write`, `transactions.read/categorize`, `merchants.read/write`, `budgets.read/write`, `alerts.publish`, `changes.record`); `ModuleContext` with the `Actor` and only the facades of the declared permissions, which call the Core use cases; 🧪 an undeclared permission raises an error; 🧪 through any facade, a module acting for a person sees neither another person's personal account nor another household; 🧪 a `viewer` cannot write through a module |
+| OF-1903 | Extension points and events | Protocols `Categorizer`, `CategorySuggester`, `BudgetSource` and `HouseholdSeeder`, called by the Core, with a neutral answer when no enabled module implements them; outbox table `domain_events` written in the same transaction as the change (`transactions.imported`, `transactions.categorized`, `import.undone`, `household.created`); dispatcher after commit, at least once, with the event id; retries and then the error stays in the outbox; `openfinance events` CLI to list and retry stuck ones; 🧪 a failing handler does not undo the change; 🧪 an event delivered twice has the effect of one; 🧪 without a module, an import leaves the rows uncategorized and Resumen shows no budgets |
+| OF-1904 | Official module: categorization | Learned rules, rules with conditions, merchants and the suggestion move to `openfinance.modules.categorization` implementing `Categorizer`, `CategorySuggester` and `HouseholdSeeder`; imports, households and proposals use them through the extension points; existing tables kept; 🧪 `openapi.json` identical before and after; 🧪 the import, rules, merchants and suggestion tests unchanged; 🧪 the module only uses the permissions it declares |
+| OF-1905 | Official module: budgeting | Budgets, envelopes and carry-over move to `openfinance.modules.budgeting` implementing `BudgetSource` and publishing the budget alerts; Resumen, allowance, alerts, export v2, proposals and the Tool Gateway read budgets through `BudgetSource`; goals stay in the Core; 🧪 `openapi.json` identical before and after; 🧪 budgets, allowance, alerts and export tests unchanged |
+| OF-1906 | Enable and disable per household | Table `household_modules`; official modules enabled by default (an update changes nothing); **Ajustes › Módulos** for owners: version, what it can see and do in plain words, events it receives, enable/disable with confirmation, change log with undo; a disabled module keeps its data, its routes answer 404 `module_disabled`, its tools leave the Tool Gateway, MCP and the assistant, its screens and sidebar items disappear; stuck events visible to owners; 🧪 disable and enable loses nothing; 🧪 only an owner; 🧪 another household is unaffected; 🧪 axe on the new section |
+| OF-1907 | Contract v1 and third-party plan | `docs/development/modules.md` with contract v1 written from the two modules (manifest, permissions, extension points, events, tools, migrations, lifecycle) and its stability policy; a follow-up ADR that decides how third-party code would run isolated (separate process with its own token and the Tool Gateway, or a limited runtime); no third-party code runs |
+
+---
+
 ## After v0.2
 
 Inspired by Wallet, Spendee, Fintonic and Actual Budget. Each phase starts with its ADR and is broken down into tickets when started. Estimated effort for one person full time.
@@ -649,5 +672,6 @@ Inspired by Wallet, Spendee, Fintonic and Actual Budget. Each phase starts with 
 | 16 · Extended household | v0.9 | Done: [Phase 16](#phase-16--extended-household-v09) | OF-1601 … OF-1603 | ✅ |
 | 17 · Platform 1.0 | v1.0 | In progress: [Phase 17](#phase-17--platform-10-v10) (API tokens, read-only MCP server, assistant with approval, external security audit) | OF-1701 … OF-1705 | 6 weeks |
 | 18 · Redesign | — | Done: [Phase 18](#phase-18--redesign-rediseño) (tokens, icons, shell, the four sections, Importar, the rest of the screens, dark mode and the category suggestion) | OF-1801 … OF-1821 | ✅ |
+| 19 · Modules and extensions | — | Proposed: [Phase 19](#phase-19--modules-and-extensions) (module contract, permissions, extension points and events, categorization and budgeting as official modules, enable per household, contract v1) | OF-1901 … OF-1907 | 4–5 weeks |
 
 Deliberately out of scope: financial scoring, loans, insurance and interest-bearing accounts (they are an intermediation business) and end-to-end encryption (it would prevent computing the aggregates on the server; it is covered with disk and backup encryption).

@@ -33,3 +33,4 @@ Format: context → decision → consequences. An accepted ADR is not edited; it
 | [0025](0025-informes-y-patrimonio.md) | Net worth, cash flow, custom reports and export v2 | Accepted |
 | [0026](0026-hogar-ampliado.md) | Extended household: more people with roles, expense splitting and events | Accepted |
 | [0027](0027-plataforma-api-mcp-asistente.md) | Platform 1.0: API tokens, read-only MCP server and assistant with approval | Accepted |
+| [0028](0028-modulos-y-extensiones.md) | Official modules with a versioned contract; public SDK and third-party extensions later | Proposed |

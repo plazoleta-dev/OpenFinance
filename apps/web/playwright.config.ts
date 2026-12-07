@@ -9,6 +9,8 @@ export const STORAGE_STATE = 'test-results/.auth/session.json'
 
 /** El contraste en claro y oscuro y el recorrido con teclado no dependen del ancho: solo escritorio. */
 const DESKTOP_ONLY = /(theme|keyboard)\.spec\.ts/
+/** Las capturas de la documentación solo se generan a propósito (`E2E_DOCS=1`, OF-1820). */
+const DOCS = process.env.E2E_DOCS ? [] : [/screenshots\.spec\.ts/]
 
 export default defineConfig({
   testDir: './e2e',
@@ -32,25 +34,26 @@ export default defineConfig({
     { name: 'setup', testMatch: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'] } },
     {
       name: 'mobile-chrome',
-      testIgnore: DESKTOP_ONLY,
+      testIgnore: [DESKTOP_ONLY, /screenshots\.spec\.ts/],
       dependencies: ['setup'],
       use: { ...devices['Pixel 7'], viewport: { width: 360, height: 780 }, storageState: STORAGE_STATE },
     },
     {
       name: 'mobile-safari',
-      testIgnore: DESKTOP_ONLY,
+      testIgnore: [DESKTOP_ONLY, /screenshots\.spec\.ts/],
       dependencies: ['setup'],
       use: { ...devices['iPhone 13'], storageState: STORAGE_STATE },
     },
     // Tableta en vertical (OF-1819): diseño de móvil (menos de 1024 px) con más ancho.
     {
       name: 'tablet',
-      testIgnore: DESKTOP_ONLY,
+      testIgnore: [DESKTOP_ONLY, /screenshots\.spec\.ts/],
       dependencies: ['setup'],
       use: { ...devices['iPad Mini'], storageState: STORAGE_STATE },
     },
     {
       name: 'desktop',
+      testIgnore: DOCS,
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE },
     },

@@ -1,6 +1,6 @@
 # OpenFinance redesign (December 2026)
 
-Visual and UX reference for the redesign of `apps/web`. It replaces [`../index.html`](../index.html) as the reference for the screens once the redesign ticket starts.
+Visual and UX reference for `apps/web` since the redesign (OF-1801 to OF-1820). It replaced the household prototype, now in [`../archive-hogar/`](../archive-hogar/index.html). What was built from it: [screenshots](../../screenshots/README.md).
 
 Source canvas: <https://claude.ai/artifact/PqknXxpeZt38XAJ6Mimfic>
 
@@ -88,3 +88,13 @@ Inter 400/500/600/700. Page title 26/700 (−0.02em), section title 16/600, KPI 
 Navigation: Resumen `space_dashboard`, Movimientos `receipt_long`, Análisis `query_stats`, Objetivos `savings`, Importar `upload_file`, Categorías y reglas `sell`, Presupuestos `request_quote`, Exportar `download`, Ajustes `settings`, cuenta `account_balance`. The full list with names is in `Iconos.dc.html`.
 
 **Self-hosted (ADR-0007):** the prototypes load Inter and the icon font from Google Fonts only for the mock-up. The app must not call any CDN: bundle Inter locally and use only the icons it needs as inline SVG (for example `@material-symbols/svg-400`).
+
+## Where the app departs from the canvas
+
+Decided while building it (details in the roadmap, Phase 18):
+
+- **Chart colours in light mode.** The colours of the table above that did not reach 3:1 against white (amber, yellow, mint, green, orange, sky, violet, purple, gray, and the positive, previous, reference and rest marks) are darkened just enough to reach it, keeping their hue: for example Restaurantes `#F2A541` → `#BF8233`. The values in `apps/web/src/index.css` are the ones in force; `styles/contrast.test.ts` checks them (OF-1818).
+- **Dark mode** is derived from these tokens, keeping the slate surfaces of the earlier dark palette; negative amounts stay red as in light (OF-1818).
+- **Touch targets** are 44 px on phones and touch screens, a little larger than drawn (OF-1819).
+- **Screens that were not drawn** (Configuración, Ajustes, Reparto y viajes, Asistente, Resumen de la semana, Mis cambios, login) follow the same components: page header, cards with a titled head, KPI cards, status chips, tables and empty states (OF-1816, OF-1817).
+

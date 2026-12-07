@@ -12,7 +12,7 @@ Phase 3 (OF-302 to OF-305) needs these charts: donut, bars with a reference line
 - be testable with the same tests as the rest of the web app (Vitest + jsdom);
 - not treat amounts as `float`.
 
-The prototype (`docs/product/prototypes/charts.js`) already draws them by hand with SVG in about 150 lines.
+The prototype (`docs/product/prototypes/charts.js`, now in `archive-hogar/`) already draws them by hand with SVG in about 150 lines.
 
 ### Measurements
 

@@ -62,7 +62,7 @@ export function WeeklyPage() {
       {data.open_alerts > 0 && (
         <p className="quiet-bar">
           <Icon name="notifications" size={18} />
-          <span>Tienes {data.open_alerts === 1 ? '1 aviso abierto' : `${data.open_alerts} avisos abiertos`}.</span>
+          <span className="quiet-text">Tienes {data.open_alerts === 1 ? '1 aviso abierto' : `${data.open_alerts} avisos abiertos`}.</span>
           <a className={buttonClass('secondary', 'sm')} href="#resumen">
             Verlos en Resumen
           </a>

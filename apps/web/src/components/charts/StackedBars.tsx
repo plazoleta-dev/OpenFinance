@@ -1,5 +1,6 @@
 import { ChartFigure } from './ChartFigure'
 import { niceMax } from './scale'
+import { type Box, placeReference } from './referenceLabel'
 import { labelStep, labelWidth, showLabel, useChartWidth } from './useChartWidth'
 
 export type StackPart = { id: string; label: string; value: number; valueText: string; color: string }
@@ -28,6 +29,17 @@ export function StackedBars({
   // Los totales van sobre cada barra a distinta altura: solo se escriben si caben todos.
   const showTotals = labelStep(bw, Math.max(0, ...rows.map((r) => labelWidth(r.totalText, 11)))) === 1
   const refY = reference ? height - pad.b - reference.value * scale : 0
+  // Las cajas de los totales que se escriben, para no poner la media encima.
+  const totalBoxes: Box[] = showTotals
+    ? rows.flatMap((r, i) => {
+        if (totals[i] <= 0) return []
+        const cx = pad.l + i * bw + bw * 0.5
+        const w = labelWidth(r.totalText, 11)
+        const top = height - pad.b - totals[i] * scale - 5
+        return [{ x1: cx - w / 2, x2: cx + w / 2, y1: top - 11, y2: top + 2 }]
+      })
+    : []
+  const refAt = reference ? placeReference(reference.label, refY, { left: pad.l, right: W - pad.r }, totalBoxes) : null
   return (
     <ChartFigure
       label={label}
@@ -67,7 +79,7 @@ export function StackedBars({
         {reference && reference.value > 0 && (
           <g className="reference">
             <line x1={pad.l} x2={W - pad.r} y1={refY} y2={refY} className="ref" />
-            <text x={W - pad.r} y={refY - 5} textAnchor="end" className="ref-label">
+            <text x={refAt?.x} y={refAt?.y} textAnchor={refAt?.anchor} className="ref-label">
               {reference.label}
             </text>
           </g>

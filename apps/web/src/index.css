@@ -4950,7 +4950,7 @@ label.field > textarea {
   margin: 0;
 }
 
-.quiet-bar > span {
+.quiet-bar > .quiet-text {
   flex: 1;
   min-width: 0;
 }

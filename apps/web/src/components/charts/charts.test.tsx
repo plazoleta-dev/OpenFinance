@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { BarChart, Donut, LineChart, Ring, StackedBars, geometry, niceMax } from '.'
+import { placeReference } from './referenceLabel'
 import { labelStep, labelWidth, showLabel } from './useChartWidth'
 
 describe('gráficos (ADR-0014)', () => {
@@ -133,5 +134,26 @@ describe('gráficos (ADR-0014)', () => {
   it('el anillo limita el porcentaje', () => {
     render(<Ring percent={140} label="Fondo de emergencia" />)
     expect(screen.getByRole('img', { name: 'Fondo de emergencia: 140 %' })).toBeInTheDocument()
+  })
+})
+
+describe('placeReference (OF-1820)', () => {
+  const bounds = { left: 8, right: 700 }
+  it('va encima a la derecha si nada lo pisa', () => {
+    expect(placeReference('Media 2.433 €', 100, bounds, [])).toEqual({ x: 700, y: 95, anchor: 'end' })
+  })
+  it('se aparta a la izquierda del total de la última barra si está a su altura', () => {
+    const last = { x1: 640, x2: 700, y1: 84, y2: 97 }
+    const at = placeReference('Media 2.433 €', 100, bounds, [last])
+    expect(at.y).toBe(95)
+    expect(at.x).toBeLessThanOrEqual(640)
+  })
+  it('baja bajo la línea si encima no hay hueco', () => {
+    const row = { x1: 8, x2: 700, y1: 84, y2: 97 }
+    expect(placeReference('Media 2.433 €', 100, bounds, [row])).toEqual({ x: 700, y: 114, anchor: 'end' })
+  })
+  it('sin hueco en ningún sitio, encima a la derecha', () => {
+    const all = { x1: 0, x2: 800, y1: 0, y2: 200 }
+    expect(placeReference('Media 2.433 €', 100, bounds, [all])).toEqual({ x: 700, y: 95, anchor: 'end' })
   })
 })

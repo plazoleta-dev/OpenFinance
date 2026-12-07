@@ -98,7 +98,7 @@ function Assistant({ info }: { info: AssistantInfo }) {
       </p>
       <p className="quiet-bar" role="note">
         <Icon name={info.sends_data_out ? 'info' : 'lock'} size={18} className="accent" />
-        <span>
+        <span className="quiet-text">
           {info.sends_data_out
             ? `Tus preguntas y los datos que consulte se envían a ${info.provider} (${info.model}).`
             : `Modelo en tu red (${info.model}): nada sale de casa.`}

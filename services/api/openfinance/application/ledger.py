@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -76,9 +76,16 @@ class TransactionPage:
     """Movimientos que cumplen el filtro en total, no solo los de esta página."""
     total: Money
     """Suma de sus importes (con signo), solo de los que van en la moneda del hogar."""
+    inflow: Money
+    """Lo que entra (importes positivos) en la moneda del hogar, de todo el filtro (OF-1808)."""
+    outflow: Money
+    """Lo que sale (importes negativos, con su signo) en la moneda del hogar (OF-1808)."""
     other_currencies: list[str] = field(default_factory=list)
     """Monedas de movimientos del filtro que no entran en ``total`` (sumar monedas distintas no
     tiene sentido) (OF-1008)."""
+    days: list[tuple[date, Money]] = field(default_factory=list)
+    """Total del filtro en cada día que sale en esta página, en el orden del listado: se calcula
+    sobre todo el filtro, así que un día partido entre dos páginas suma lo mismo en las dos."""
 
 
 def page_transactions(uow: UnitOfWork, actor: Actor, query: TransactionQuery) -> TransactionPage:
@@ -87,19 +94,28 @@ def page_transactions(uow: UnitOfWork, actor: Actor, query: TransactionQuery) ->
     if household is None:
         raise NotFoundError("Hogar no encontrado")
     ids = _account_ids(uow, actor, query)
+    zero = Money.zero(household.currency)
     if not ids:
-        return TransactionPage([], None, 0, Money.zero(household.currency))
+        return TransactionPage([], None, 0, zero, zero, zero)
     rows = uow.transactions.search(
         actor.household_id, ids, replace(query, limit=query.limit + 1, after=query.after)
     )
     page = rows[: query.limit]
     last = page[-1] if len(rows) > query.limit else None
-    count, totals = uow.transactions.totals(actor.household_id, ids, replace(query, after=None))
+    sums = uow.transactions.totals(actor.household_id, ids, replace(query, after=None))
     reference = household.currency.code
+
+    def money(by_currency: dict[str, Decimal]) -> Money:
+        return Money.of(by_currency.get(reference, Decimal(0)), household.currency)
+
+    days = list(dict.fromkeys(t.booked_at.date() for t in page))
     return TransactionPage(
         page,
         (last.booked_at, last.id) if last else None,
-        count,
-        Money.of(totals.get(reference, Decimal(0)), household.currency),
-        sorted(c for c in totals if c != reference),
+        sums.count,
+        money(sums.total),
+        money(sums.inflow),
+        money(sums.outflow),
+        sorted(c for c in sums.total if c != reference),
+        days=[(d, money(sums.days.get(d, {}))) for d in days],
     )

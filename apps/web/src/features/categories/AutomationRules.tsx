@@ -192,11 +192,6 @@ export function AutomationRules() {
 
   return (
     <section className="automation" aria-label="Reglas con condiciones">
-      <h2>Reglas con condiciones</h2>
-      <p className="small muted">
-        «Si pasa esto, haz aquello». Se evalúan por fases (antes, normal y después) y por prioridad: la primera que fija un campo gana, y
-        nunca se pisa lo que fijaste a mano. Las reglas aprendidas de arriba deciden la categoría cuando ninguna de estas lo hace.
-      </p>
       {rules.error && <ErrorState message={rules.error} onRetry={rules.reload} />}
       {!rules.data && !rules.error && <Loading />}
       {rules.data && rules.data.length > 0 && (
@@ -320,7 +315,7 @@ export function AutomationRules() {
                     <option value="">Elige…</option>
                     {categories.filter((c) => !c.hidden).map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.icon} {c.name}
+                        {c.name}
                       </option>
                     ))}
                   </select>
@@ -402,11 +397,11 @@ export function AutomationRules() {
   )
 }
 
-function fmt(field: string, value: string | boolean | null, categoryById: Map<string, { icon: string; name: string }>): string {
+function fmt(field: string, value: string | boolean | null, categoryById: Map<string, { name: string }>): string {
   if (value === null || value === '') return '—'
   if (field === 'category_id') {
     const c = categoryById.get(String(value))
-    return c ? `${c.icon} ${c.name}` : '—'
+    return c ? c.name : '—'
   }
   if (field === 'kind') return KINDS[String(value) as keyof typeof KINDS] ?? String(value)
   if (field === 'tags') return String(value).split('|').map((t) => `#${t}`).join(' ')

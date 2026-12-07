@@ -21,7 +21,7 @@ The screen names below are the app's Spanish UI labels, with an English gloss.
 | **Movimientos** (Transactions) | Month-by-month list with search; the category is changed in the table itself and a rule is learned. |
 | **Importar** (Import) | Bank CSV → review with proposed categories and duplicates → done. |
 
-Clickable prototype: [prototypes/index.html](prototypes/index.html).
+Design reference: [prototypes/redesign](prototypes/redesign/README.md); what it looks like today: [screenshots](screenshots/README.md).
 
 ## Money rules
 

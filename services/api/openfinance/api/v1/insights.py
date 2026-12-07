@@ -14,6 +14,7 @@ from openfinance.api.v1.schemas import (
     MonthOverviewOut,
     MonthSavedOut,
     PendingChargeOut,
+    PeriodCategoryOut,
     TrendCategoryOut,
     TrendMonthOut,
     TrendsOut,
@@ -98,9 +99,13 @@ def month_overview(
                 amount=MoneyOut.of(p.amount),
                 expected_day=p.expected_day,
                 late=p.late,
+                previous_amount=_money(p.previous),
+                changed_on=str(p.changed_in) if p.changed_in else None,
             )
             for p in o.pending
         ],
+        fixed_charged=MoneyOut.of(o.fixed_charged),
+        fixed_total=MoneyOut.of(o.fixed_total),
     )
 
 
@@ -139,9 +144,11 @@ def trends(
     uow: UowDep,
     month: MonthParam = None,
     months: Annotated[int, Query(ge=2, le=36)] = 12,
+    view: ViewParam = insights.View.HOUSEHOLD,
 ) -> TrendsOut:
-    """Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría."""
-    t = insights.trends(uow, actor, _month(month), local_today(), months)
+    """Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría, del
+    hogar o de tus cuentas personales (``view``), con el resumen de cada categoría (OF-1810)."""
+    t = insights.trends(uow, actor, _month(month), local_today(), months, view)
 
     def saved(item: insights.TrendMonth | None) -> MonthSavedOut | None:
         return (
@@ -174,4 +181,13 @@ def trends(
         saving_rate=t.saving_rate,
         best=saved(t.best),
         worst=saved(t.worst),
+        categories=[
+            PeriodCategoryOut(
+                category_id=c.category_id,
+                total=MoneyOut.of(c.total),
+                average=_money(c.average),
+                share=c.share,
+            )
+            for c in t.categories
+        ],
     )

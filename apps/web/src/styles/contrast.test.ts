@@ -5,9 +5,14 @@ import { describe, expect, it } from 'vitest'
 
 // Vitest no procesa el CSS (`?raw` llegaría vacío): se lee el fichero tal cual.
 const css = readFileSync(join(import.meta.dirname, '../index.css'), 'utf8')
+const openapi = JSON.parse(readFileSync(join(import.meta.dirname, '../../openapi.json'), 'utf8')) as {
+  components: { schemas: { CategoryOut: { properties: { color: { enum: string[] } } } } }
+}
+/** Claves de la paleta del contrato (OF-1803) y el tono de «Sin categoría». */
+const TONES = [...openapi.components.schemas.CategoryOut.properties.color.enum, 'uncategorized']
 
 /**
- * OF-804/OF-805: el texto de cada par de colores del tema claro y del oscuro llega a 4,5:1
+ * OF-804/OF-805/OF-1801: el texto de cada par de colores del tema claro y del oscuro llega a 4,5:1
  * (WCAG 2.1 AA). axe no puede medirlo en jsdom, así que se calcula aquí desde el propio CSS.
  */
 function tokens(selector: RegExp): Record<string, string> {
@@ -36,14 +41,30 @@ export function ratio(a: string, b: string) {
 
 /** [texto, fondo]: lo que de verdad se pinta una sobre otra en index.css. */
 const PAIRS: Array<[string, string]> = [
+  // Texto general
   ['text', 'bg'],
   ['text', 'surface'],
+  ['text', 'surface-2'],
+  ['text', 'accent-tint'],
+  ['text', 'warn-soft'],
+  ['text-2', 'bg'],
+  ['text-2', 'surface'],
+  ['text-2', 'accent-tint'],
   ['muted', 'bg'],
   ['muted', 'surface'],
+  ['muted', 'surface-2'],
+  ['muted', 'track'],
+  ['muted', 'accent-soft'],
+  ['text', 'track'],
+  ['text', 'accent-soft'],
+  // Acento: enlaces, menú activo, botón principal
   ['accent', 'surface'],
   ['accent', 'bg'],
   ['accent', 'accent-soft'],
+  ['accent-strong', 'accent-soft'],
+  ['accent-strong', 'accent-tint'],
   ['on-accent', 'accent'],
+  // Estados
   ['pos', 'surface'],
   ['pos', 'bg'],
   ['pos', 'pos-soft'],
@@ -52,8 +73,20 @@ const PAIRS: Array<[string, string]> = [
   ['neg', 'neg-soft'],
   ['on-neg', 'neg'],
   ['warn', 'warn-soft'],
+  ['warn', 'warn-tint'],
   ['warn', 'surface'],
-  ['text', 'warn-soft'],
+  ['warn', 'bg'],
+  // Inverso, bloque destacado e iniciales de las personas
+  ['on-inverse', 'inverse'],
+  ['on-inverse-muted', 'inverse'],
+  ['on-inverse-accent', 'inverse'],
+  ['on-hero', 'hero'],
+  ['on-hero-muted', 'hero'],
+  ['on-person', 'person-1'],
+  ['on-person', 'person-2'],
+  ['on-person', 'person-3'],
+  // Fichas de categoría: icono sobre su fondo (OF-1803)
+  ...TONES.map((t): [string, string] => [`cat-${t}-fg`, `cat-${t}-bg`]),
 ]
 
 describe.each([
@@ -66,8 +99,52 @@ describe.each([
   })
 })
 
+/**
+ * Marcas de los gráficos (OF-1818): una barra, una línea o un punto que dice algo llega a 3:1 frente
+ * a la tarjeta y al fondo de la página (WCAG 2.1, 1.4.11). Quedan fuera `chart-zero`, que es la
+ * línea del eje, y `chart-partial`, el mes en curso, que además se nombra en el texto y en la tabla.
+ */
+const MARKS = [
+  'chart-accent',
+  'chart-prev',
+  'chart-ref',
+  'chart-pos',
+  'chart-neg',
+  'chart-rest',
+  'chart-warn',
+  ...TONES.map((t) => `cat-${t}-chart`),
+]
+
+describe.each([
+  ['claro', light],
+  ['oscuro', { ...light, ...dark }],
+])('marcas de los gráficos del tema %s', (_name, theme) => {
+  it.each(MARKS.flatMap((m) => [[m, 'surface'], [m, 'bg']]))('%s sobre %s llega a 3:1', (mark, bg) => {
+    expect(ratio(theme[mark], theme[bg]), `${mark} ${theme[mark]} sobre ${bg} ${theme[bg]}`).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('los tokens de cada tema', () => {
+  it('cada clave de la paleta de la API tiene fondo, icono y gráfico', () => {
+    for (const t of TONES) for (const part of ['bg', 'fg', 'chart']) expect(light).toHaveProperty(`cat-${t}-${part}`)
+  })
+
+  it('el oscuro redefine todos los colores del claro', () => {
+    expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort())
+  })
+})
+
 describe('los dos temas oscuros son el mismo', () => {
   it('el de Ajustes y el del sistema definen los mismos colores', () => {
     expect(darkAuto).toEqual(dark)
+  })
+
+  it('también las sombras y el velo, que no son hexadecimales', () => {
+    const all = (selector: RegExp) =>
+      Object.fromEntries([...(selector.exec(css)?.[1] ?? '').matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
+    const settings = all(/^:root\[data-theme='dark'\] \{([^}]*)\}/m)
+    const system = all(/prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme='light'\]\) \{([^}]*)\}/)
+    expect(system).toEqual(settings)
+    expect(settings).toHaveProperty('scrim')
   })
 })

@@ -1768,15 +1768,79 @@
       "CategoryIn": {
         "properties": {
           "color": {
-            "default": "#64748b",
-            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "slate",
+            "enum": [
+              "teal",
+              "mint",
+              "amber",
+              "blue",
+              "yellow",
+              "orange",
+              "violet",
+              "slate",
+              "gray",
+              "sky",
+              "pink",
+              "purple",
+              "red",
+              "green"
+            ],
             "title": "Color",
             "type": "string"
           },
           "icon": {
-            "default": "🏷️",
-            "maxLength": 8,
-            "minLength": 1,
+            "default": "sell",
+            "enum": [
+              "home",
+              "shopping_cart",
+              "bolt",
+              "restaurant",
+              "directions_car",
+              "subscriptions",
+              "fitness_center",
+              "local_activity",
+              "checkroom",
+              "chair",
+              "flight",
+              "redeem",
+              "category",
+              "sell",
+              "pets",
+              "school",
+              "child_care",
+              "medical_services",
+              "local_pharmacy",
+              "local_cafe",
+              "local_bar",
+              "local_gas_station",
+              "train",
+              "local_taxi",
+              "local_parking",
+              "sports_esports",
+              "music_note",
+              "menu_book",
+              "mobile",
+              "wifi",
+              "water_drop",
+              "spa",
+              "content_cut",
+              "volunteer_activism",
+              "celebration",
+              "work",
+              "computer",
+              "build",
+              "favorite",
+              "receipt_long",
+              "account_balance",
+              "payments",
+              "savings",
+              "shield",
+              "beach_access",
+              "luggage",
+              "hiking",
+              "trending_up",
+              "price_change"
+            ],
             "title": "Icon",
             "type": "string"
           },
@@ -1796,6 +1860,23 @@
       "CategoryOut": {
         "properties": {
           "color": {
+            "description": "Clave de la paleta: la web pone los tonos de cada tema",
+            "enum": [
+              "teal",
+              "mint",
+              "amber",
+              "blue",
+              "yellow",
+              "orange",
+              "violet",
+              "slate",
+              "gray",
+              "sky",
+              "pink",
+              "purple",
+              "red",
+              "green"
+            ],
             "title": "Color",
             "type": "string"
           },
@@ -1804,6 +1885,58 @@
             "type": "boolean"
           },
           "icon": {
+            "description": "Material Symbols Rounded, del catálogo cerrado (OF-1803)",
+            "enum": [
+              "home",
+              "shopping_cart",
+              "bolt",
+              "restaurant",
+              "directions_car",
+              "subscriptions",
+              "fitness_center",
+              "local_activity",
+              "checkroom",
+              "chair",
+              "flight",
+              "redeem",
+              "category",
+              "sell",
+              "pets",
+              "school",
+              "child_care",
+              "medical_services",
+              "local_pharmacy",
+              "local_cafe",
+              "local_bar",
+              "local_gas_station",
+              "train",
+              "local_taxi",
+              "local_parking",
+              "sports_esports",
+              "music_note",
+              "menu_book",
+              "mobile",
+              "wifi",
+              "water_drop",
+              "spa",
+              "content_cut",
+              "volunteer_activism",
+              "celebration",
+              "work",
+              "computer",
+              "build",
+              "favorite",
+              "receipt_long",
+              "account_balance",
+              "payments",
+              "savings",
+              "shield",
+              "beach_access",
+              "luggage",
+              "hiking",
+              "trending_up",
+              "price_change"
+            ],
             "title": "Icon",
             "type": "string"
           },
@@ -1844,7 +1977,22 @@
           "color": {
             "anyOf": [
               {
-                "pattern": "^#[0-9a-fA-F]{6}$",
+                "enum": [
+                  "teal",
+                  "mint",
+                  "amber",
+                  "blue",
+                  "yellow",
+                  "orange",
+                  "violet",
+                  "slate",
+                  "gray",
+                  "sky",
+                  "pink",
+                  "purple",
+                  "red",
+                  "green"
+                ],
                 "type": "string"
               },
               {
@@ -1867,8 +2015,57 @@
           "icon": {
             "anyOf": [
               {
-                "maxLength": 8,
-                "minLength": 1,
+                "enum": [
+                  "home",
+                  "shopping_cart",
+                  "bolt",
+                  "restaurant",
+                  "directions_car",
+                  "subscriptions",
+                  "fitness_center",
+                  "local_activity",
+                  "checkroom",
+                  "chair",
+                  "flight",
+                  "redeem",
+                  "category",
+                  "sell",
+                  "pets",
+                  "school",
+                  "child_care",
+                  "medical_services",
+                  "local_pharmacy",
+                  "local_cafe",
+                  "local_bar",
+                  "local_gas_station",
+                  "train",
+                  "local_taxi",
+                  "local_parking",
+                  "sports_esports",
+                  "music_note",
+                  "menu_book",
+                  "mobile",
+                  "wifi",
+                  "water_drop",
+                  "spa",
+                  "content_cut",
+                  "volunteer_activism",
+                  "celebration",
+                  "work",
+                  "computer",
+                  "build",
+                  "favorite",
+                  "receipt_long",
+                  "account_balance",
+                  "payments",
+                  "savings",
+                  "shield",
+                  "beach_access",
+                  "luggage",
+                  "hiking",
+                  "trending_up",
+                  "price_change"
+                ],
                 "type": "string"
               },
               {
@@ -1892,6 +2089,32 @@
           }
         },
         "title": "CategoryPatch",
+        "type": "object"
+      },
+      "CategorySuggestionOut": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "count": {
+            "description": "Otros movimientos del comercio, de los que ves, que están en esa categoría",
+            "title": "Count",
+            "type": "integer"
+          },
+          "merchant": {
+            "description": "Nombre legible del comercio",
+            "title": "Merchant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "count",
+          "merchant"
+        ],
+        "title": "CategorySuggestionOut",
         "type": "object"
       },
       "ChangeOut": {
@@ -1940,6 +2163,27 @@
           "after"
         ],
         "title": "ChangeOut",
+        "type": "object"
+      },
+      "ChosenCategoryIn": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "line": {
+            "description": "Línea del extracto, como en la vista previa",
+            "minimum": 1.0,
+            "title": "Line",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line",
+          "category_id"
+        ],
+        "title": "ChosenCategoryIn",
         "type": "object"
       },
       "ConditionIn": {
@@ -2498,6 +2742,24 @@
         "title": "CsvTestRowOut",
         "type": "object"
       },
+      "DayTotalOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyOut"
+          }
+        },
+        "required": [
+          "date",
+          "total"
+        ],
+        "title": "DayTotalOut",
+        "type": "object"
+      },
       "DecisionIn": {
         "properties": {
           "fingerprint": {
@@ -2582,9 +2844,58 @@
             "title": "Ends On"
           },
           "icon": {
-            "default": "🧳",
-            "maxLength": 8,
-            "minLength": 1,
+            "default": "luggage",
+            "enum": [
+              "home",
+              "shopping_cart",
+              "bolt",
+              "restaurant",
+              "directions_car",
+              "subscriptions",
+              "fitness_center",
+              "local_activity",
+              "checkroom",
+              "chair",
+              "flight",
+              "redeem",
+              "category",
+              "sell",
+              "pets",
+              "school",
+              "child_care",
+              "medical_services",
+              "local_pharmacy",
+              "local_cafe",
+              "local_bar",
+              "local_gas_station",
+              "train",
+              "local_taxi",
+              "local_parking",
+              "sports_esports",
+              "music_note",
+              "menu_book",
+              "mobile",
+              "wifi",
+              "water_drop",
+              "spa",
+              "content_cut",
+              "volunteer_activism",
+              "celebration",
+              "work",
+              "computer",
+              "build",
+              "favorite",
+              "receipt_long",
+              "account_balance",
+              "payments",
+              "savings",
+              "shield",
+              "beach_access",
+              "luggage",
+              "hiking",
+              "trending_up",
+              "price_change"
+            ],
             "title": "Icon",
             "type": "string"
           },
@@ -2632,6 +2943,57 @@
             "title": "Ends On"
           },
           "icon": {
+            "enum": [
+              "home",
+              "shopping_cart",
+              "bolt",
+              "restaurant",
+              "directions_car",
+              "subscriptions",
+              "fitness_center",
+              "local_activity",
+              "checkroom",
+              "chair",
+              "flight",
+              "redeem",
+              "category",
+              "sell",
+              "pets",
+              "school",
+              "child_care",
+              "medical_services",
+              "local_pharmacy",
+              "local_cafe",
+              "local_bar",
+              "local_gas_station",
+              "train",
+              "local_taxi",
+              "local_parking",
+              "sports_esports",
+              "music_note",
+              "menu_book",
+              "mobile",
+              "wifi",
+              "water_drop",
+              "spa",
+              "content_cut",
+              "volunteer_activism",
+              "celebration",
+              "work",
+              "computer",
+              "build",
+              "favorite",
+              "receipt_long",
+              "account_balance",
+              "payments",
+              "savings",
+              "shield",
+              "beach_access",
+              "luggage",
+              "hiking",
+              "trending_up",
+              "price_change"
+            ],
             "title": "Icon",
             "type": "string"
           },
@@ -3061,9 +3423,58 @@
             "title": "Deadline"
           },
           "icon": {
-            "default": "🎯",
-            "maxLength": 8,
-            "minLength": 1,
+            "default": "savings",
+            "enum": [
+              "home",
+              "shopping_cart",
+              "bolt",
+              "restaurant",
+              "directions_car",
+              "subscriptions",
+              "fitness_center",
+              "local_activity",
+              "checkroom",
+              "chair",
+              "flight",
+              "redeem",
+              "category",
+              "sell",
+              "pets",
+              "school",
+              "child_care",
+              "medical_services",
+              "local_pharmacy",
+              "local_cafe",
+              "local_bar",
+              "local_gas_station",
+              "train",
+              "local_taxi",
+              "local_parking",
+              "sports_esports",
+              "music_note",
+              "menu_book",
+              "mobile",
+              "wifi",
+              "water_drop",
+              "spa",
+              "content_cut",
+              "volunteer_activism",
+              "celebration",
+              "work",
+              "computer",
+              "build",
+              "favorite",
+              "receipt_long",
+              "account_balance",
+              "payments",
+              "savings",
+              "shield",
+              "beach_access",
+              "luggage",
+              "hiking",
+              "trending_up",
+              "price_change"
+            ],
             "title": "Icon",
             "type": "string"
           },
@@ -3142,7 +3553,70 @@
             ],
             "title": "Eta"
           },
+          "expected_progress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dónde debería ir hoy, en % de la meta, ahorrando a ritmo constante desde que se creó hasta el último día de la fecha límite; 100 pasada la fecha, null sin ella",
+            "title": "Expected Progress"
+          },
           "icon": {
+            "enum": [
+              "home",
+              "shopping_cart",
+              "bolt",
+              "restaurant",
+              "directions_car",
+              "subscriptions",
+              "fitness_center",
+              "local_activity",
+              "checkroom",
+              "chair",
+              "flight",
+              "redeem",
+              "category",
+              "sell",
+              "pets",
+              "school",
+              "child_care",
+              "medical_services",
+              "local_pharmacy",
+              "local_cafe",
+              "local_bar",
+              "local_gas_station",
+              "train",
+              "local_taxi",
+              "local_parking",
+              "sports_esports",
+              "music_note",
+              "menu_book",
+              "mobile",
+              "wifi",
+              "water_drop",
+              "spa",
+              "content_cut",
+              "volunteer_activism",
+              "celebration",
+              "work",
+              "computer",
+              "build",
+              "favorite",
+              "receipt_long",
+              "account_balance",
+              "payments",
+              "savings",
+              "shield",
+              "beach_access",
+              "luggage",
+              "hiking",
+              "trending_up",
+              "price_change"
+            ],
             "title": "Icon",
             "type": "string"
           },
@@ -3224,6 +3698,7 @@
           "eta",
           "needed_monthly",
           "on_track",
+          "expected_progress",
           "priority"
         ],
         "title": "GoalOut",
@@ -3264,8 +3739,57 @@
           "icon": {
             "anyOf": [
               {
-                "maxLength": 8,
-                "minLength": 1,
+                "enum": [
+                  "home",
+                  "shopping_cart",
+                  "bolt",
+                  "restaurant",
+                  "directions_car",
+                  "subscriptions",
+                  "fitness_center",
+                  "local_activity",
+                  "checkroom",
+                  "chair",
+                  "flight",
+                  "redeem",
+                  "category",
+                  "sell",
+                  "pets",
+                  "school",
+                  "child_care",
+                  "medical_services",
+                  "local_pharmacy",
+                  "local_cafe",
+                  "local_bar",
+                  "local_gas_station",
+                  "train",
+                  "local_taxi",
+                  "local_parking",
+                  "sports_esports",
+                  "music_note",
+                  "menu_book",
+                  "mobile",
+                  "wifi",
+                  "water_drop",
+                  "spa",
+                  "content_cut",
+                  "volunteer_activism",
+                  "celebration",
+                  "work",
+                  "computer",
+                  "build",
+                  "favorite",
+                  "receipt_long",
+                  "account_balance",
+                  "payments",
+                  "savings",
+                  "shield",
+                  "beach_access",
+                  "luggage",
+                  "hiking",
+                  "trending_up",
+                  "price_change"
+                ],
                 "type": "string"
               },
               {
@@ -3445,6 +3969,57 @@
             "type": "string"
           },
           "icon": {
+            "enum": [
+              "home",
+              "shopping_cart",
+              "bolt",
+              "restaurant",
+              "directions_car",
+              "subscriptions",
+              "fitness_center",
+              "local_activity",
+              "checkroom",
+              "chair",
+              "flight",
+              "redeem",
+              "category",
+              "sell",
+              "pets",
+              "school",
+              "child_care",
+              "medical_services",
+              "local_pharmacy",
+              "local_cafe",
+              "local_bar",
+              "local_gas_station",
+              "train",
+              "local_taxi",
+              "local_parking",
+              "sports_esports",
+              "music_note",
+              "menu_book",
+              "mobile",
+              "wifi",
+              "water_drop",
+              "spa",
+              "content_cut",
+              "volunteer_activism",
+              "celebration",
+              "work",
+              "computer",
+              "build",
+              "favorite",
+              "receipt_long",
+              "account_balance",
+              "payments",
+              "savings",
+              "shield",
+              "beach_access",
+              "luggage",
+              "hiking",
+              "trending_up",
+              "price_change"
+            ],
             "title": "Icon",
             "type": "string"
           },
@@ -3471,6 +4046,21 @@
           "dismissed"
         ],
         "title": "IdeaOut",
+        "type": "object"
+      },
+      "ImportCommitIn": {
+        "properties": {
+          "categories": {
+            "description": "Categorías elegidas en la vista previa para gastos nuevos. No enseñan reglas; una línea que no sea un gasto nuevo da 422",
+            "items": {
+              "$ref": "#/components/schemas/ChosenCategoryIn"
+            },
+            "maxItems": 5000,
+            "title": "Categories",
+            "type": "array"
+          }
+        },
+        "title": "ImportCommitIn",
         "type": "object"
       },
       "ImportListItemOut": {
@@ -3574,6 +4164,11 @@
               }
             ]
           },
+          "categorized_count": {
+            "description": "Filas nuevas que entran clasificadas: gastos con categoría de una regla y filas cuyo tipo ya es su categoría (ingreso, aportación, traspaso…). Con uncategorized_count suma new_count; un duplicado no cuenta",
+            "title": "Categorized Count",
+            "type": "integer"
+          },
           "duplicate_count": {
             "title": "Duplicate Count",
             "type": "integer"
@@ -3587,6 +4182,10 @@
             "title": "Id",
             "type": "string"
           },
+          "institution": {
+            "$ref": "#/components/schemas/Institution",
+            "description": "Banco de la cuenta, cuyo lector se ha usado"
+          },
           "members_without_recharge": {
             "description": "Quién no tiene guardada su tarjeta de recarga: sus recargas entrarían como ingreso. La web pide confirmación antes de importar.",
             "items": {
@@ -3599,6 +4198,32 @@
           "new_count": {
             "title": "New Count",
             "type": "integer"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Último día con movimientos en el extracto",
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Primer día con movimientos en el extracto (duplicados incluidos)",
+            "title": "Period Start"
           },
           "rows": {
             "items": {
@@ -3617,15 +4242,25 @@
           "skipped_count": {
             "title": "Skipped Count",
             "type": "integer"
+          },
+          "uncategorized_count": {
+            "description": "Gastos nuevos que entrarán sin categoría",
+            "title": "Uncategorized Count",
+            "type": "integer"
           }
         },
         "required": [
           "id",
           "account_id",
           "filename",
+          "institution",
+          "period_start",
+          "period_end",
           "new_count",
           "duplicate_count",
           "skipped_count",
+          "categorized_count",
+          "uncategorized_count",
           "rows",
           "skipped",
           "balance_mismatches",
@@ -3803,6 +4438,16 @@
         ],
         "title": "InvitationOut",
         "type": "object"
+      },
+      "KindGroup": {
+        "description": "Cómo se agrupan los tipos de movimiento en las pestañas del listado (OF-1808).",
+        "enum": [
+          "expense",
+          "income",
+          "transfer"
+        ],
+        "title": "KindGroup",
+        "type": "string"
       },
       "LinkIn": {
         "properties": {
@@ -4447,6 +5092,14 @@
             "title": "Days Elapsed",
             "type": "integer"
           },
+          "fixed_charged": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Lo que ya han cobrado este mes las cuotas habituales (OF-1806)"
+          },
+          "fixed_total": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Cuotas habituales del mes: fixed_charged más las pendientes, también las que se retrasan; en un mes cerrado, igual a fixed_charged"
+          },
           "forecast": {
             "anyOf": [
               {
@@ -4557,7 +5210,9 @@
           "daily",
           "previous_daily",
           "forecast",
-          "pending_charges"
+          "pending_charges",
+          "fixed_charged",
+          "fixed_total"
         ],
         "title": "MonthOverviewOut",
         "type": "object"
@@ -4998,6 +5653,18 @@
             ],
             "title": "Category Id"
           },
+          "changed_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mes (AAAA-MM) en que cambió de precio por última vez",
+            "title": "Changed On"
+          },
           "expected_day": {
             "description": "Día del mes en que suele cobrarse",
             "title": "Expected Day",
@@ -5011,6 +5678,17 @@
           "merchant": {
             "title": "Merchant",
             "type": "string"
+          },
+          "previous_amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cuota de antes si la última vez cambió de precio (OF-1806)"
           }
         },
         "required": [
@@ -5021,6 +5699,50 @@
           "late"
         ],
         "title": "PendingChargeOut",
+        "type": "object"
+      },
+      "PeriodCategoryOut": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Media mensual de los meses completos (los mismos que `average_spent`)"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "share": {
+            "description": "% del gasto del periodo, redondeado",
+            "title": "Share",
+            "type": "integer"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Gastado en el periodo, el mes en curso incluido"
+          }
+        },
+        "required": [
+          "category_id",
+          "total",
+          "average",
+          "share"
+        ],
+        "title": "PeriodCategoryOut",
         "type": "object"
       },
       "Phase": {
@@ -5082,6 +5804,11 @@
             ],
             "title": "Member Id"
           },
+          "rule_applied": {
+            "description": "Alguna regla (aprendida o con condiciones) decide la categoría, el tipo, las etiquetas, la nota o el comercio de esta fila",
+            "title": "Rule Applied",
+            "type": "boolean"
+          },
           "tags": {
             "description": "Etiquetas que pondrán las reglas",
             "items": {
@@ -5100,7 +5827,8 @@
           "member_id",
           "category_id",
           "tags",
-          "duplicate"
+          "duplicate",
+          "rule_applied"
         ],
         "title": "PreviewRowOut",
         "type": "object"
@@ -7372,6 +8100,18 @@
             "title": "Count",
             "type": "integer"
           },
+          "days": {
+            "description": "Total del filtro en cada día de esta página, en el orden del listado; se calcula sobre todo el filtro, no solo sobre la página",
+            "items": {
+              "$ref": "#/components/schemas/DayTotalOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "inflow": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Suma de los importes positivos del filtro, en la moneda del hogar"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TransactionOut"
@@ -7399,6 +8139,10 @@
             "title": "Other Currencies",
             "type": "array"
           },
+          "outflow": {
+            "$ref": "#/components/schemas/MoneyOut",
+            "description": "Suma de los importes negativos del filtro (con signo), en la moneda del hogar"
+          },
           "total": {
             "$ref": "#/components/schemas/MoneyOut",
             "description": "Suma con signo de los que cumplen el filtro y van en la moneda del hogar"
@@ -7409,7 +8153,10 @@
           "next_cursor",
           "count",
           "total",
-          "other_currencies"
+          "other_currencies",
+          "inflow",
+          "outflow",
+          "days"
         ],
         "title": "TransactionPageOut",
         "type": "object"
@@ -7539,6 +8286,14 @@
               }
             ]
           },
+          "categories": {
+            "description": "Por categoría, de más a menos gasto en el periodo",
+            "items": {
+              "$ref": "#/components/schemas/PeriodCategoryOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "months": {
             "items": {
               "$ref": "#/components/schemas/TrendMonthOut"
@@ -7586,7 +8341,8 @@
           "average_saved",
           "saving_rate",
           "best",
-          "worst"
+          "worst",
+          "categories"
         ],
         "title": "TrendsOut",
         "type": "object"
@@ -10981,6 +11737,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ImportCommitIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -11202,7 +11975,7 @@
     },
     "/api/v1/insights/trends": {
       "get": {
-        "description": "Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría.",
+        "description": "Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría, del\nhogar o de tus cuentas personales (``view``), con el resumen de cada categoría (OF-1810).",
         "operationId": "trends_api_v1_insights_trends_get",
         "parameters": [
           {
@@ -11234,6 +12007,17 @@
               "minimum": 2,
               "title": "Months",
               "type": "integer"
+            }
+          },
+          {
+            "description": "household = conjunta y huchas; mine = tus cuentas personales",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/View",
+              "default": "household",
+              "description": "household = conjunta y huchas; mine = tus cuentas personales"
             }
           }
         ],
@@ -13885,6 +14669,24 @@
             }
           },
           {
+            "description": "Solo gastos, solo lo que entra o solo traspasos (los de la hucha también)",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/KindGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Solo gastos, solo lo que entra o solo traspasos (los de la hucha también)",
+              "title": "Kind"
+            }
+          },
+          {
             "description": "`next_cursor` anterior",
             "in": "query",
             "name": "cursor",
@@ -14199,6 +15001,58 @@
         "summary": "Add Attachment",
         "tags": [
           "attachments"
+        ]
+      }
+    },
+    "/api/v1/transactions/{transaction_id}/category-suggestion": {
+      "get": {
+        "description": "Categoría que más se repite en los otros gastos del mismo comercio que ves (OF-1821).\n\n``null`` si el movimiento ya tiene categoría, no es un gasto, está dividido o ningún otro\nmovimiento la respalda. Nunca cuenta la cuenta personal de otra persona.",
+        "operationId": "category_suggestion_api_v1_transactions__transaction_id__category_suggestion_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transaction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Transaction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CategorySuggestionOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Category Suggestion Api V1 Transactions  Transaction Id  Category Suggestion Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Category Suggestion",
+        "tags": [
+          "categories"
         ]
       }
     },

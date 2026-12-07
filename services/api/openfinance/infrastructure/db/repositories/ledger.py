@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import calendar
 from dataclasses import replace
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import Select, and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from openfinance.application.ports import TransactionQuery
+from openfinance.application.ports import FilterTotals, TransactionQuery
 from openfinance.domain.categories import CategoryId
 from openfinance.domain.ledger import (
     Account,
@@ -201,6 +201,8 @@ class SqlTransactionRepository:
                     )
                 )
             )
+        if query.kind is not None:
+            stmt = stmt.where(TransactionRow.kind.in_(sorted(k.value for k in query.kind.kinds)))
         if query.uncategorized:
             stmt = stmt.where(
                 TransactionRow.kind == TransactionKind.EXPENSE.value,
@@ -227,15 +229,25 @@ class SqlTransactionRepository:
 
     def totals(
         self, household_id: WorkspaceId, account_ids: list[AccountId], query: TransactionQuery
-    ) -> tuple[int, dict[str, Decimal]]:
+    ) -> FilterTotals:
         filtered = self._filtered(household_id, account_ids, query).subquery()
         count = 0
-        totals: dict[str, Decimal] = {}
+        total: dict[str, Decimal] = {}
+        inflow: dict[str, Decimal] = {}
+        outflow: dict[str, Decimal] = {}
+        days: dict[date, dict[str, Decimal]] = {}
+
+        def add(into: dict[str, Decimal], currency: str, amount: Decimal) -> None:
+            into[currency] = into.get(currency, Decimal(0)) + amount
+
         # Se suma en Python: SUM sobre decimales exactos no es fiable en todos los motores.
-        for currency, amount in self._s.execute(select(filtered.c.currency, filtered.c.amount)):
+        rows = self._s.execute(select(filtered.c.currency, filtered.c.amount, filtered.c.booked_at))
+        for currency, amount, booked_at in rows:
             count += 1
-            totals[currency] = totals.get(currency, Decimal(0)) + amount
-        return count, totals
+            add(total, currency, amount)
+            add(inflow if amount > 0 else outflow, currency, amount)
+            add(days.setdefault(booked_at.date(), {}), currency, amount)
+        return FilterTotals(count, total, inflow, outflow, days)
 
     def for_account(self, household_id: WorkspaceId, account_id: AccountId) -> list[Transaction]:
         rows = self._s.scalars(
@@ -429,6 +441,32 @@ class SqlTransactionRepository:
             .group_by(TransactionRow.merchant)
         )
         return [(m, int(n), Decimal(str(t or 0)).quantize(_AMOUNT_QUANTUM)) for m, n, t in rows]
+
+    def category_counts(
+        self,
+        household_id: WorkspaceId,
+        account_ids: list[AccountId],
+        merchants: list[str],
+        kind: TransactionKind,
+        exclude: TransactionId,
+    ) -> list[tuple[CategoryId, int, datetime]]:
+        if not account_ids or not merchants:
+            return []
+        rows = self._s.execute(
+            select(TransactionRow.category_id, func.count(), func.max(TransactionRow.booked_at))
+            .where(
+                TransactionRow.household_id == household_id,
+                TransactionRow.account_id.in_(account_ids),
+                TransactionRow.merchant.in_(merchants),
+                TransactionRow.kind == kind.value,
+                TransactionRow.category_id.is_not(None),
+                TransactionRow.id != exclude,
+                _ACTIVE,
+                _NOT_SPLIT,
+            )
+            .group_by(TransactionRow.category_id)
+        )
+        return [(CategoryId(c), int(n), last) for c, n, last in rows if c is not None]
 
     def uncategorized_with_merchant(
         self, household_id: WorkspaceId, account_ids: list[AccountId], key: str

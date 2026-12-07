@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from openfinance.domain.categories import Category, CategoryId, CategoryRule
+from openfinance.domain.shared.appearance import as_icon, as_palette
 from openfinance.domain.shared.ids import (
     WorkspaceId,
 )
@@ -25,8 +26,8 @@ def _category(row: CategoryRow) -> Category:
         id=CategoryId(row.id),
         household_id=WorkspaceId(row.household_id),
         name=row.name,
-        icon=row.icon,
-        color=row.color,
+        icon=as_icon(row.icon),
+        color=as_palette(row.color),
         hidden=row.hidden,
         slug=row.slug,
         position=row.position,

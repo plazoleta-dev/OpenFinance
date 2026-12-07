@@ -7,25 +7,38 @@ import { type Page, expect, test } from '@playwright/test'
  * con gráficos que caben y se leen. Ver ADR-0014 para los gráficos.
  */
 
+/** Secciones del menú (OF-1805): `label` es el enlace; `title`, el título de la pantalla. */
 const TABS = [
-  { id: 'mes', title: 'Este mes' },
-  { id: 'gastos', title: '¿En qué gastamos?' },
-  { id: 'evolucion', title: 'Evolución' },
-  { id: 'ahorrar', title: 'Ahorrar' },
-  { id: 'movimientos', title: 'Movimientos' },
-  { id: 'importar', title: 'Importar extracto' },
+  { id: 'resumen', label: 'Resumen', title: 'Resumen' },
+  { id: 'movimientos', label: 'Movimientos', title: 'Movimientos' },
+  { id: 'analisis', label: 'Análisis', title: 'Análisis' },
+  { id: 'objetivos', label: 'Objetivos y ahorro', title: 'Objetivos y ahorro' },
+  { id: 'importar', label: 'Importar extracto', title: 'Importar extracto' },
 ] as const
 
 const HIDDEN = [
+  { id: 'flujo', title: 'Flujo de caja' },
+  { id: 'patrimonio', title: 'Patrimonio neto' },
   { id: 'categorias', title: 'Categorías' },
   { id: 'presupuestos', title: 'Presupuestos' },
+  { id: 'reglas', title: 'Reglas aprendidas' },
+  { id: 'condiciones', title: 'Reglas con condiciones' },
+  { id: 'comercios', title: 'Comercios' },
+  { id: 'exportar', title: 'Exportar datos' },
+  { id: 'ajustes', title: 'Ajustes' },
+  { id: 'reparto', title: 'Reparto y viajes' },
+  { id: 'semana', title: 'Resumen de la semana' },
+  { id: 'cambios', title: 'Mis cambios' },
+  { id: 'asistente', title: 'Asistente' },
 ] as const
 
 const FIXTURE = join(import.meta.dirname, '../../../services/api/tests/fixtures/revolut_joint_synthetic.csv')
-const MIN_TOUCH = 40
+/** WCAG 2.5.5 (OF-1819). Los enlaces dentro de una frase quedan fuera, como permite la norma. */
+const MIN_TOUCH = 44
 const MIN_LABEL_PX = 11
 
-const isMobile = (name: string) => name.startsWith('mobile')
+/** Teléfonos y tableta (OF-1819): por debajo de 1024 px manda la barra inferior y el cajón. */
+const isMobile = (name: string) => name.startsWith('mobile') || name === 'tablet'
 
 async function settle(page: Page, title: string) {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
@@ -93,7 +106,8 @@ async function expectChartsFit(page: Page) {
         const r = el.getBoundingClientRect()
         return r.width > 0 && r.height > 0
       }
-      for (const svg of Array.from(document.querySelectorAll('main svg')).filter(visible)) {
+      // Los gráficos; los iconos no (la tira de pestañas se desplaza en horizontal, OF-1809).
+      for (const svg of Array.from(document.querySelectorAll('main svg:not([data-icon])')).filter(visible)) {
         const r = svg.getBoundingClientRect()
         if (r.left < -1 || r.right > width + 1) out.push(`svg fuera del viewport (${r.left}–${r.right})`)
         const texts = Array.from(svg.querySelectorAll('text')).filter(visible)
@@ -126,9 +140,22 @@ async function expectTouchTargets(page: Page) {
     ({ min }) =>
       Array.from(
         document.querySelectorAll(
-          '.nav a, .top .btn, .top summary, main .btn.primary, main .month-picker button, form .field',
+          [
+            '.bottom-nav a',
+            '.mobile-top .icon-btn',
+            'main button',
+            'main a.btn',
+            'main .tabs a',
+            'main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])',
+            'main select',
+            'main label:has(> input[type=checkbox])',
+            'main label:has(> input[type=radio])',
+          ].join(', '),
         ),
       )
+        .filter((el) => !el.closest('.sr-only, svg'))
+        // Lo que se pulsa de verdad: la fila entera de un movimiento (OF-1819), la caja de un filtro.
+        .map((el) => (el.matches('.tx-name') ? el.closest('.tx-row')! : el.closest('.search-field, .filter-select') ?? el))
         .map((el) => ({ el, r: el.getBoundingClientRect() }))
         .filter(({ r }) => r.width > 0 && r.height > 0 && (r.height < min || r.width < min))
         .map(({ el, r }) => `${el.textContent?.trim() || el.tagName} ${Math.round(r.width)}×${Math.round(r.height)}`),
@@ -137,17 +164,51 @@ async function expectTouchTargets(page: Page) {
   expect(small, `objetivos táctiles de al menos ${MIN_TOUCH} px`).toEqual([])
 }
 
+/**
+ * El enlace de una sección: en el escritorio, en la barra lateral; en el móvil, las cuatro
+ * principales en la barra inferior e «Importar extracto» en el cajón del menú (OF-1805).
+ */
+async function sectionLink(page: Page, tab: (typeof TABS)[number]) {
+  if (!isMobile(test.info().project.name)) return page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: tab.label })
+  if (tab.id !== 'importar') return page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: tab.label })
+  await page.getByRole('button', { name: 'Abrir menú' }).click()
+  return page.getByRole('dialog', { name: 'Menú' }).getByRole('link', { name: tab.label })
+}
+
 async function expectTabsReachable(page: Page) {
+  if (!isMobile(test.info().project.name)) return
   const nav = page.getByRole('navigation', { name: 'Secciones' })
-  for (const tab of TABS) {
-    const link = nav.getByRole('link', { name: tab.title === 'Importar extracto' ? 'Importar' : tab.title })
-    await link.scrollIntoViewIfNeeded()
-    await expect(link).toBeInViewport()
+  for (const tab of TABS.filter((t) => t.id !== 'importar')) {
+    await expect(nav.getByRole('link', { name: tab.label })).toBeInViewport()
   }
+  await expect(page.getByRole('button', { name: 'Abrir menú' })).toBeInViewport()
+}
+
+/** Una tabla más ancha que su tarjeta se desplaza dentro de ella, nunca la página (OF-1819). */
+async function expectTablesContained(page: Page) {
+  const loose = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('main table'))
+      .filter((t) => {
+        const r = t.getBoundingClientRect()
+        // Las tablas accesibles de los gráficos no se ven: no cuentan.
+        if (r.width === 0 || t.closest('.sr-only')) return false
+        let el = t.parentElement
+        while (el && el.tagName !== 'MAIN') {
+          const style = getComputedStyle(el)
+          if (style.overflowX === 'auto' || style.overflowX === 'scroll') return false
+          if (el.classList.contains('card')) return r.width > el.getBoundingClientRect().width + 1
+          el = el.parentElement
+        }
+        return false
+      })
+      .map((t) => t.getAttribute('aria-label') ?? t.querySelector('caption')?.textContent ?? t.className),
+  )
+  expect(loose, 'tablas anchas que se desplazan dentro de su tarjeta').toEqual([])
 }
 
 async function checkScreen(page: Page, name: string) {
   await expectNoHorizontalScroll(page)
+  await expectTablesContained(page)
   await expectChartsFit(page)
   if (isMobile(test.info().project.name)) await expectTouchTargets(page)
   await shot(page, name)
@@ -156,14 +217,17 @@ async function checkScreen(page: Page, name: string) {
 test.describe('pantallas', () => {
   for (const tab of TABS) {
     test(`${tab.title} cabe y se lee`, async ({ page }) => {
-      await page.goto('/#mes')
-      await settle(page, 'Este mes')
+      await page.goto('/#resumen')
+      await settle(page, 'Resumen')
       await expectTabsReachable(page)
-      const nav = page.getByRole('navigation', { name: 'Secciones' })
-      const link = nav.getByRole('link', { name: tab.id === 'importar' ? 'Importar' : tab.title })
+      const link = await sectionLink(page, tab)
       await link.scrollIntoViewIfNeeded()
       await link.click()
-      await expect(link).toHaveAttribute('aria-current', 'page')
+      await expect(page).toHaveURL(new RegExp(`#${tab.id}`))
+      // «Importar extracto» vive en el cajón en el móvil: no se vuelve a abrir para mirarlo.
+      if (tab.id !== 'importar' || !isMobile(test.info().project.name)) {
+        await expect(await sectionLink(page, tab)).toHaveAttribute('aria-current', 'page')
+      }
       await settle(page, tab.title)
       await checkScreen(page, tab.id)
     })
@@ -206,7 +270,7 @@ test('importar un extracto en tres pasos', async ({ page }, info) => {
 
   await page.goto('/#importar')
   await settle(page, 'Importar extracto')
-  await expect(page.locator('.step[aria-current="step"]')).toContainText('Subir extracto')
+  await expect(page.locator('.step[aria-current="step"]')).toContainText('Subir archivo')
   await page.getByLabel('Extracto').setInputFiles({ name: 'extracto.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
   await page.getByRole('button', { name: 'Ver vista previa' }).click()
 
@@ -221,16 +285,19 @@ test('importar un extracto en tres pasos', async ({ page }, info) => {
   await page.getByLabel(/Importar igualmente/).check()
   await confirm.click()
 
-  await expect(page.locator('.step[aria-current="step"]')).toContainText('Listo')
+  await expect(page.locator('.step[aria-current="step"]')).toContainText('Confirmar')
   await expect(page.getByRole('heading', { name: /Importados? \d+ movimientos?/ })).toBeVisible()
   await checkScreen(page, 'importar-listo')
 })
 
 test('la exportación se descarga', async ({ page }) => {
-  await page.goto('/#mes')
-  await settle(page, 'Este mes')
-  await page.getByText('Exportar', { exact: true }).click()
-  const json = page.getByRole('link', { name: 'JSON' })
+  await page.goto('/#resumen')
+  await settle(page, 'Resumen')
+  if (isMobile(test.info().project.name)) await page.getByRole('button', { name: 'Abrir menú' }).click()
+  await page.getByRole('link', { name: 'Exportar datos' }).click()
+  await settle(page, 'Exportar datos')
+  const json = page.getByRole('link', { name: 'Descargar JSON de la versión 2' })
+  await json.scrollIntoViewIfNeeded()
   await expect(json).toBeInViewport()
   await expectNoHorizontalScroll(page)
   await shot(page, 'exportar')

@@ -6,7 +6,7 @@
 
 Open source household finance manager: a couple, a shared account and clear charts to see **how much we spend, on what, and how to save better**. It runs at home or on your own server, and your data never leaves it.
 
-> Status: **pre-alpha (v0.1 in development)**. Clickable prototype at [docs/product/prototypes/index.html](docs/product/prototypes/index.html).
+> Status: **pre-alpha (v0.1 in development)**. See the [screenshots](docs/product/screenshots/README.md) of the current design.
 
 ## Principles
 
@@ -44,7 +44,7 @@ To install it at home (Docker Compose, phone access, HTTPS and backups): [docs/d
 
 - [Product vision](docs/product/vision.md)
 - [Roadmap and backlog](docs/product/roadmap.md)
-- [Prototypes](docs/product/prototypes/index.html)
+- [Screenshots](docs/product/screenshots/README.md) and [design reference](docs/product/prototypes/README.md)
 - [Architecture](docs/architecture/overview.md)
 - [Install at home](docs/deployment/home.md)
 - [Architecture decisions (ADRs)](docs/adr/README.md)

@@ -7,8 +7,9 @@ personales de quien pregunta, nunca las de otra persona.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from openfinance.application.conversion import report_transactions
@@ -32,8 +33,8 @@ from openfinance.domain.ledger import AccountKind, Summary, summarize
 from openfinance.domain.savings import (
     PendingCharge,
     detect_recurring,
+    fixed_charged,
     forecast_month_end,
-    is_fixed,
     pending_charges,
 )
 from openfinance.domain.shared import Currency, Money
@@ -146,6 +147,10 @@ class MonthOverview:
     """Gasto con el que cerraría el mes en curso (OF-802); ``None`` si hay pocos días."""
     pending: list[PendingCharge]
     """Cuotas habituales que este mes todavía no han llegado (solo el mes en curso)."""
+    fixed_charged: Money
+    """Lo que ya han cobrado este mes las cuotas habituales (OF-1806)."""
+    fixed_total: Money
+    """Cuotas habituales del mes: las cobradas más las pendientes, también las que se retrasan."""
 
 
 def month_overview(
@@ -197,14 +202,18 @@ def month_overview(
     )
     pending: list[PendingCharge] = []
     forecast: Money | None = None
+    # Las cuotas se reconocen como el último día del mes (o hoy, en el mes en curso): con los
+    # meses anteriores y aún activas entonces. Un mes que no ha empezado no tiene ninguna.
+    recurring = (
+        detect_recurring(
+            txns, cur, today if is_partial else date(month.year, month.month, month.days)
+        )
+        if month <= Month.of(today)
+        else []
+    )
+    fixed_paid = fixed_charged(recurring, now, cur)
     if is_partial:
-        recurring = detect_recurring(txns, cur, today)
         pending = pending_charges(recurring, now, today)
-        merchants = {r.merchant for r in recurring}
-        fixed_paid = Money.zero(cur)
-        for t in now:
-            if is_fixed(t, merchants):
-                fixed_paid = fixed_paid - t.amount
         forecast = forecast_month_end(
             summary.spent, fixed_paid, pending, days_elapsed, month.days, cur
         )
@@ -229,6 +238,8 @@ def month_overview(
         previous_daily=previous_daily,
         forecast=forecast,
         pending=pending,
+        fixed_charged=fixed_paid,
+        fixed_total=sum((p.amount for p in pending), fixed_paid),
     )
 
 
@@ -297,6 +308,19 @@ class TrendMonth:
 
 
 @dataclass(frozen=True, slots=True)
+class PeriodCategory:
+    """Gasto de una categoría en el periodo (OF-1810)."""
+
+    category_id: CategoryId | None
+    total: Money
+    """Lo gastado en los meses del periodo con datos, el mes en curso incluido."""
+    average: Money | None
+    """Media mensual de los meses completos, los mismos que ``Trends.average_spent``."""
+    share: int
+    """% del gasto del periodo, redondeado; 0 si no hay gasto."""
+
+
+@dataclass(frozen=True, slots=True)
 class Trends:
     currency: Currency
     months: list[TrendMonth]
@@ -309,17 +333,24 @@ class Trends:
     """% de lo que entró que se ahorró en el periodo, redondeado como en el resumen mensual."""
     best: TrendMonth | None
     worst: TrendMonth | None
+    categories: list[PeriodCategory] = field(default_factory=list)
+    """Por categoría, de más a menos gasto en el periodo (OF-1810)."""
 
 
 def trends(
-    uow: UnitOfWork, actor: Actor, month: Month, today: date, count: int = HISTORY_MONTHS
+    uow: UnitOfWork,
+    actor: Actor,
+    month: Month,
+    today: date,
+    count: int = HISTORY_MONTHS,
+    view: View = View.HOUSEHOLD,
 ) -> Trends:
     """Evolución de ``count`` meses hasta ``month``.
 
     Las medias son de meses completos: si el periodo llega al mes en curso, se toman los
     ``count`` meses anteriores a él, como en «Este mes», para que las dos den la misma media.
     """
-    scope = shared_scope(uow, actor)
+    scope = scope_of(uow, actor, view)
     cur = scope.currency
     current = Month.of(today)
     first = month.shift(-(count - 1))
@@ -369,4 +400,27 @@ def trends(
         ),
         best=max(complete, key=lambda i: i.summary.saved.amount) if complete else None,
         worst=min(complete, key=lambda i: i.summary.saved.amount) if complete else None,
+        categories=_period_categories(with_data, averaged, total_spent, cur),
     )
+
+
+def _period_categories(
+    period: list[TrendMonth], averaged: list[TrendMonth], spent: Money, cur: Currency
+) -> list[PeriodCategory]:
+    """Total, media de meses completos y parte del gasto de cada categoría del periodo."""
+    zero = Money.zero(cur)
+    keys = {k for m in [*period, *averaged] for k in m.categories}
+    out: list[PeriodCategory] = []
+    for key in keys:
+        total = sum((m.categories.get(key, zero) for m in period), zero)
+        avg = average([m.categories.get(key, zero) for m in averaged], cur)
+        if total.amount == 0 and (avg is None or avg.amount == 0):
+            continue
+        share = (
+            int((total.amount * 100 / spent.amount).quantize(Decimal(1), ROUND_HALF_UP))
+            if spent.amount > 0
+            else 0
+        )
+        out.append(PeriodCategory(key, total, avg, share))
+    out.sort(key=lambda c: (-c.total.amount, str(c.category_id)))
+    return out

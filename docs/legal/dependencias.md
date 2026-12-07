@@ -96,6 +96,15 @@ The only things that end up in the JavaScript served to the browser (`npm ls --o
 
 The web app includes no third-party fonts, icons or images: it uses system fonts and the favicon is our own.
 
+## Bundled assets (`apps/web`)
+
+Files copied into the repository and shipped inside the web bundle. They are not npm dependencies, so `licenses.sh` does not see them: they are reviewed here by hand.
+
+| Asset | Version | License | Where | Notes |
+| --- | --- | --- | --- | --- |
+| Inter (variable, `wght` 100–900, latin and latin-ext subsets) | `@fontsource-variable/inter` 5.3.0 (Google Fonts v20, 2025-09-10) | SIL OFL 1.1 | `apps/web/src/assets/fonts/inter/` | Licence text in `OFL.txt` next to the fonts (OF-1801). The OFL allows bundling and redistributing the font with any software, AGPL included, as long as the font is not sold on its own and keeps its licence; the font files are not modified. Served from the installation itself, never from a CDN (ADR-0007). |
+| Material Symbols Rounded, weight 400 (only the icons listed in `apps/web/scripts/icons.mjs`) | `@material-symbols/svg-400` 0.50.0 | Apache-2.0 | `apps/web/src/components/icons/paths.generated.ts` | Generated at development time from the npm package (a development dependency, so `licenses.sh` does not list it) and shipped inside the bundle as inline SVG paths (OF-1802). Apache-2.0 can be part of an AGPL-3.0 work; the package has no `NOTICE` file, and the generated file carries the copyright and licence line. |
+
 ## Development and build (not distributed)
 
 Tools used to check and build, but not part of what is installed at home.

@@ -261,6 +261,59 @@ class TestTrends:
         assert as_raul.get("/api/v1/insights/trends", params={"months": 100}).status_code == 422
 
 
+class TestTrendsByPeriodAndPerson:
+    """OF-1810: el resumen de cada categoría del periodo y la vista «mío» en la evolución."""
+
+    def trends(self, client, **params) -> dict:
+        r = client.get("/api/v1/insights/trends", params={"month": "2026-10", **params})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def test_categories_of_the_period(self, as_raul) -> None:
+        t = self.trends(as_raul)
+        # Super: 60 en sept. y 87,34 en oct.; sin categoría: 25,40 en oct. Medias de 2 meses.
+        sup = super_id(as_raul)
+        assert t["categories"] == [
+            {"category_id": sup, "total": eur("147.34"), "average": eur("73.67"), "share": 85},
+            {"category_id": None, "total": eur("25.40"), "average": eur("12.70"), "share": 15},
+        ]
+
+    def test_the_period_length_changes_the_totals(self, as_raul) -> None:
+        t = self.trends(as_raul, months=2, month="2026-09")
+        assert [(c["total"], c["share"]) for c in t["categories"]] == [(eur("60.00"), 100)]
+
+    def test_averages_only_over_complete_months(self, as_raul, monkeypatch) -> None:
+        monkeypatch.setattr(insights_api, "local_today", lambda: date(2026, 10, 5))
+        t = self.trends(as_raul)
+        by_id = {c["category_id"]: c for c in t["categories"]}
+        # Octubre está en curso: cuenta en el total, no en la media (solo septiembre).
+        assert by_id[super_id(as_raul)]["total"] == eur("147.34")
+        assert by_id[super_id(as_raul)]["average"] == t["average_spent"] == eur("60.00")
+        assert by_id[None]["average"] == eur("0.00")
+
+    def test_mine_uses_only_your_personal_accounts(self, as_raul, as_elena) -> None:
+        elena = self.trends(as_elena, view="mine")
+        assert elena["total_spent"] == eur("42.00")
+        assert elena["categories"] == [
+            {"category_id": None, "total": eur("42.00"), "average": eur("42.00"), "share": 100}
+        ]
+        # La peluquería de Elena no sale en la de Raúl, ni la aportación de Raúl es gasto.
+        raul = self.trends(as_raul, view="mine")
+        assert raul["total_spent"] == eur("0.00")
+        assert raul["categories"] == []
+        assert self.trends(as_raul, view="household") == self.trends(as_raul)
+
+    def test_another_household_sees_nothing_of_ours(self, as_ana) -> None:
+        t = self.trends(as_ana)
+        assert t["total_spent"] == eur("10.00")
+        assert [c["total"] for c in t["categories"]] == [eur("10.00")]
+        assert self.trends(as_ana, view="mine")["categories"] == []
+
+    def test_invalid_view(self, as_raul) -> None:
+        r = as_raul.get("/api/v1/insights/trends", params={"view": "elena"})
+        assert r.status_code == 422
+
+
 class TestMonthInProgress:
     """OF-608: el mes en curso se compara con los mismos días y no entra en las medias."""
 

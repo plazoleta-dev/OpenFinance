@@ -37,9 +37,9 @@ export const ACCOUNTS = [
 ]
 
 export const CATEGORIES = [
-  { id: 'c-super', name: 'Supermercado', icon: '🛒', color: '#16a34a', hidden: false, slug: 'super' },
-  { id: 'c-rest', name: 'Restaurantes', icon: '🍽️', color: '#ea580c', hidden: false, slug: 'restaurantes' },
-  { id: 'c-old', name: 'Antigua', icon: '📦', color: '#64748b', hidden: true, slug: null },
+  { id: 'c-super', name: 'Supermercado', icon: 'shopping_cart', color: 'mint', hidden: false, slug: 'super' },
+  { id: 'c-rest', name: 'Restaurantes', icon: 'restaurant', color: 'amber', hidden: false, slug: 'restaurantes' },
+  { id: 'c-old', name: 'Antigua', icon: 'category', color: 'gray', hidden: true, slug: null },
 ]
 
 const tx = (id: string, description: string, amount: string, kind: string, extra: object = {}) => ({
@@ -75,13 +75,18 @@ export const PREVIEW = {
   id: 'imp-1',
   account_id: 'a-joint',
   filename: 'revolut.csv',
+  institution: 'revolut',
+  period_start: '2026-10-01',
+  period_end: '2026-10-04',
   new_count: 2,
   duplicate_count: 1,
   skipped_count: 1,
+  categorized_count: 1,
+  uncategorized_count: 1,
   rows: [
-    { line: 2, booked_at: '2026-10-01T08:00:12', description: 'Payment from Elena', amount: eur('1400.00'), kind: 'contribution', member_id: 'u-elena', category_id: null, duplicate: false },
-    { line: 3, booked_at: '2026-10-03T19:22:41', description: 'Mercadona', amount: eur('-87.34'), kind: 'expense', member_id: null, category_id: 'c-super', duplicate: true },
-    { line: 4, booked_at: '2026-10-04T08:15:03', description: 'Café Central', amount: eur('-1.80'), kind: 'expense', member_id: null, category_id: null, duplicate: false },
+    { line: 2, booked_at: '2026-10-01T08:00:12', description: 'Payment from Elena', amount: eur('1400.00'), kind: 'contribution', member_id: 'u-elena', category_id: null, tags: [], duplicate: false, rule_applied: false },
+    { line: 3, booked_at: '2026-10-03T19:22:41', description: 'Mercadona', amount: eur('-87.34'), kind: 'expense', member_id: null, category_id: 'c-super', tags: [], duplicate: true, rule_applied: true },
+    { line: 4, booked_at: '2026-10-04T08:15:03', description: 'Café Central', amount: eur('-1.80'), kind: 'expense', member_id: null, category_id: null, tags: [], duplicate: false, rule_applied: false },
   ],
   skipped: [{ line: 5, reason: 'pendiente: se importará cuando se complete', description: 'Glovo' }],
   balance_mismatches: [],
@@ -101,5 +106,9 @@ export function page(
     count: extra.count ?? items.length,
     total: { amount: extra.total ?? '-100.00', currency: 'EUR' },
     other_currencies: [] as string[],
+    // OF-1808: lo que entra, lo que sale y el total de cada día de la página.
+    inflow: { amount: '0.00', currency: 'EUR' },
+    outflow: { amount: extra.total ?? '-100.00', currency: 'EUR' },
+    days: [] as { date: string; total: { amount: string; currency: string } }[],
   }
 }

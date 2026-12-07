@@ -8,7 +8,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from itertools import pairwise
 from typing import NewType
@@ -18,6 +18,7 @@ from openfinance.domain.categories import CategoryId
 from openfinance.domain.insights import Month
 from openfinance.domain.ledger import Transaction, TransactionKind
 from openfinance.domain.shared import Currency, Money
+from openfinance.domain.shared.appearance import IconName, is_icon
 from openfinance.domain.shared.ids import AccountId, WorkspaceId
 
 GoalId = NewType("GoalId", UUID)
@@ -182,7 +183,7 @@ class Goal:
     id: GoalId
     household_id: WorkspaceId
     name: str
-    icon: str
+    icon: IconName
     target: Money
     monthly: Money
     """Lo que se aparta cada mes para este objetivo."""
@@ -193,13 +194,15 @@ class Goal:
     """Hucha cuyo saldo es lo ahorrado."""
     priority: int = DEFAULT_PRIORITY
     """Cuanto menor, antes: ordena los objetivos y reparte lo que sobra (OF-1206)."""
+    started_on: date | None = None
+    """Día en que se creó; desde ahí corre el plan hacia la fecha límite (OF-1812)."""
 
     def __post_init__(self) -> None:
         if not self.name.strip() or len(self.name) > 60:
             raise SavingsError("El objetivo necesita un nombre de hasta 60 caracteres")
         if not MIN_PRIORITY <= self.priority <= MAX_PRIORITY:
             raise SavingsError(f"La prioridad va de {MIN_PRIORITY} a {MAX_PRIORITY}")
-        if not self.icon.strip() or len(self.icon) > 8:
+        if not is_icon(self.icon):
             raise SavingsError("Icono no válido")
         if self.target.amount <= 0:
             raise SavingsError("La meta debe ser mayor que cero")
@@ -335,6 +338,24 @@ def project_goal(
     )
 
 
+def expected_progress(goal: Goal, today: date) -> int | None:
+    """Dónde debería ir el objetivo hoy, en porcentaje de la meta, si se ahorrara a ritmo
+    constante desde que se creó hasta el último día de su fecha límite (OF-1812).
+
+    ``None`` sin fecha límite (o sin fecha de inicio). Pasada la fecha límite, 100. No depende
+    de lo ahorrado: un objetivo ya alcanzado sigue teniendo su punto del calendario.
+    """
+    if goal.deadline is None or goal.started_on is None:
+        return None
+    end = goal.deadline.end.date()
+    total = (end - goal.started_on).days
+    if total <= 0 or today >= end:
+        return 100
+    elapsed = max((today - goal.started_on).days, 0)
+    share = (Decimal(elapsed) * 100 / total).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    return int(share)
+
+
 # --- OF-403 · Cargos recurrentes ------------------------------------------------------------
 
 MIN_MONTHS = 3
@@ -454,6 +475,10 @@ class PendingCharge:
     """Día del mes en que suele cobrarse (el del último cargo)."""
     late: bool
     """Ya debería haberse cobrado este mes y no ha llegado: se avisa, pero no se suma."""
+    previous: Money | None = None
+    """Cuota de antes si la última vez cambió de precio (OF-1806)."""
+    changed_in: Month | None = None
+    """Mes en que cambió de precio por última vez."""
 
 
 def is_fixed(t: Transaction, recurring_merchants: set[str]) -> bool:
@@ -463,6 +488,21 @@ def is_fixed(t: Transaction, recurring_merchants: set[str]) -> bool:
         and t.merchant is not None
         and t.merchant in recurring_merchants
     )
+
+
+def fixed_charged(
+    recurring: Iterable[RecurringCharge],
+    month_transactions: Iterable[Transaction],
+    currency: Currency,
+) -> Money:
+    """Lo que ya han cobrado este mes las cuotas habituales (OF-1806): sus cargos, con su
+    importe real, aunque haya cambiado."""
+    merchants = {r.merchant for r in recurring}
+    out = Money.zero(currency)
+    for t in month_transactions:
+        if is_fixed(t, merchants):
+            out = out - t.amount
+    return out
 
 
 def pending_charges(
@@ -480,8 +520,17 @@ def pending_charges(
         if r.merchant in paid:
             continue
         expected = min(r.last_date.day, current.days)
+        change = r.changes[-1] if r.changes else None
         out.append(
-            PendingCharge(r.merchant, r.category_id, r.amount, expected, late=expected < today.day)
+            PendingCharge(
+                r.merchant,
+                r.category_id,
+                r.amount,
+                expected,
+                late=expected < today.day,
+                previous=change.before if change else None,
+                changed_in=change.month if change else None,
+            )
         )
     out.sort(key=lambda p: (p.late, p.expected_day, p.merchant))
     return out
@@ -521,7 +570,7 @@ SUPPLIES_CUT = 10
 @dataclass(frozen=True, slots=True)
 class Idea:
     id: str
-    icon: str
+    icon: IconName
     title: str
     detail: str
     yearly_saving: Money
@@ -574,7 +623,7 @@ def build_ideas(
         ideas.append(
             Idea(
                 "price-increases",
-                "📈",
+                "trending_up",
                 title,
                 f"{names}. Volver al precio anterior (cambiando de plan o de proveedor) supone:",
                 _yearly(extra),
@@ -589,7 +638,7 @@ def build_ideas(
         ideas.append(
             Idea(
                 "subscriptions",
-                "📺",
+                "subscriptions",
                 f"Pagáis {fmt(total)} al mes en {len(subscriptions)} suscripciones",
                 f"{', '.join(s.merchant.title() for s in subscriptions)}. Prescindir de una, "
                 f"por ejemplo {cheapest.merchant.title()}, ahorraría:",
@@ -597,14 +646,15 @@ def build_ideas(
                 f"Cargos recurrentes de la categoría Suscripciones en los {period}",
             )
         )
-    for slug, icon, label, cut, text in (
-        ("restaurantes", "🍽️", "Restaurantes y comida a domicilio", RESTAURANTS_CUT,
+    cuts: tuple[tuple[str, IconName, str, int, str], ...] = (
+        ("restaurantes", "restaurant", "Restaurantes y comida a domicilio", RESTAURANTS_CUT,
          "Cambiar una cena fuera a la semana por cocinar en casa supone:"),
-        ("super", "🛒", "Supermercado", GROCERIES_CUT,
+        ("super", "shopping_cart", "Supermercado", GROCERIES_CUT,
          "Planificar una compra semanal con lista suele recortar el gasto; supone:"),
-        ("suministros", "💡", "Luz, agua, gas e internet", SUPPLIES_CUT,
+        ("suministros", "bolt", "Luz, agua, gas e internet", SUPPLIES_CUT,
          "Revisar la potencia contratada y la tarifa por tramos puede rebajarlo; supone:"),
-    ):  # fmt: skip
+    )  # fmt: skip
+    for slug, icon, label, cut, text in cuts:
         st = stats_by_slug.get(slug)
         if st is None or st.average.amount <= 0:
             continue

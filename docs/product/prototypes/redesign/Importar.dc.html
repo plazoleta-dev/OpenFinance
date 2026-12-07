@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Importar extracto · Revisar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#0F766E}a:hover{color:#0B5C55}
+.num{font-variant-numeric:tabular-nums}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;width:1em;overflow:hidden;user-select:none;flex:none}
+.ms.f{font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24}
+.tile{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;flex:none}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F6F7F9; font-family: Inter, system-ui, sans-serif; color: #101828; font-size: 14px">
+  <div style="flex: 1 1 248px; display: flex">
+    <dc-import name="Sidebar" active="importar" hint-size="248px,900px"></dc-import>
+  </div>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box">
+    <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+
+      <header style="display: flex; flex-direction: column; gap: 4px">
+        <a href="Movimientos.dc.html" style="font-size: 13px; color: #5B6576; text-decoration: none">← Movimientos</a>
+        <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Importar extracto</h1>
+      </header>
+
+      <ol aria-label="Pasos" style="list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: 600">
+        <li style="display: flex; align-items: center; gap: 8px; color: #067647"><span style="width: 24px; height: 24px; border-radius: 50%; background: #ECFDF3; display: grid; place-items: center"><span class="ms" aria-hidden="true" style="font-size: 18px">check</span></span>Subir archivo</li>
+        <li aria-hidden="true" style="width: 40px; height: 1px; background: #D0D5DD"></li>
+        <li aria-current="step" style="display: flex; align-items: center; gap: 8px; color: #101828"><span style="width: 24px; height: 24px; border-radius: 50%; background: #0F766E; color: #fff; display: grid; place-items: center; font-size: 12px">2</span>Revisar</li>
+        <li aria-hidden="true" style="width: 40px; height: 1px; background: #D0D5DD"></li>
+        <li style="display: flex; align-items: center; gap: 8px; color: #5B6576"><span style="width: 24px; height: 24px; border-radius: 50%; border: 1px solid #D0D5DD; display: grid; place-items: center; font-size: 12px">3</span>Confirmar</li>
+      </ol>
+
+      <section style="background: #fff; border: 1px solid #E4E7EC; border-radius: 14px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+        <span style="width: 40px; height: 40px; border-radius: 10px; background: #F2F4F7; display: grid; place-items: center; color: #344054"><span class="ms" aria-hidden="true" style="font-size: 22px">table_view</span></span>
+        <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-weight: 600">REVOLUT_account-statement_2026-11.xlsx</span>
+          <span style="font-size: 13px; color: #5B6576">Detectado: Revolut · Cuenta conjunta · 1–30 nov 2026 · 42 filas</span>
+        </div>
+        <a href="Importar.dc.html" style="font-size: 13px; font-weight: 600">Cambiar archivo</a>
+      </section>
+
+      <section aria-label="Resumen de la importación" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+        <div style="background: #fff; border: 1px solid #E4E7EC; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px"><span class="ms f" aria-hidden="true" style="font-size: 22px; color: #067647; margin-bottom: 6px">add_circle</span><span class="num" style="font-size: 22px; font-weight: 700">38</span><span style="font-size: 13px; color: #5B6576">movimientos nuevos</span></div>
+        <div style="background: #fff; border: 1px solid #E4E7EC; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px"><span class="ms f" aria-hidden="true" style="font-size: 22px; color: #0F766E; margin-bottom: 6px">auto_fix_high</span><span class="num" style="font-size: 22px; font-weight: 700">31</span><span style="font-size: 13px; color: #5B6576">categorizados por reglas</span></div>
+        <div style="background: #fff; border: 1px solid #F5D9B5; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px"><span class="ms f" aria-hidden="true" style="font-size: 22px; color: #B54708; margin-bottom: 6px">help</span><span class="num" style="font-size: 22px; font-weight: 700; color: #B54708">7</span><span style="font-size: 13px; color: #5B6576">sin categoría</span></div>
+        <div style="background: #fff; border: 1px solid #E4E7EC; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px"><span class="ms f" aria-hidden="true" style="font-size: 22px; color: #5B6576; margin-bottom: 6px">content_copy</span><span class="num" style="font-size: 22px; font-weight: 700; color: #5B6576">4</span><span style="font-size: 13px; color: #5B6576">ya importados, se omiten</span></div>
+      </section>
+
+      <section style="background: #fff; border: 1px solid #E4E7EC; border-radius: 14px; overflow: hidden">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #EEF0F3; align-items: center">
+          <span style="font-weight: 600; flex: 1; display: flex; align-items: center; gap: 8px"><span class="ms" aria-hidden="true" style="color: #0F766E">preview</span>Vista previa</span>
+          <button type="button" style="all: unset; cursor: pointer; height: 30px; padding: 0 10px; border-radius: 7px; background: #F2F4F7; font-size: 13px; font-weight: 600">Todos</button>
+          <button type="button" style="all: unset; cursor: pointer; height: 30px; padding: 0 10px; border-radius: 7px; font-size: 13px; color: #5B6576">Sin categoría (7)</button>
+          <button type="button" style="all: unset; cursor: pointer; height: 30px; padding: 0 10px; border-radius: 7px; font-size: 13px; color: #5B6576">Omitidos (4)</button>
+        </div>
+        <div style="overflow-x: auto">
+          <table class="num" style="width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13px">
+            <thead><tr style="color: #5B6576; font-size: 12px; text-align: left; background: #F9FAFB">
+              <th style="font-weight: 500; padding: 10px 16px">Fecha</th>
+              <th style="font-weight: 500; padding: 10px 0">Concepto</th>
+              <th style="font-weight: 500; padding: 10px 0">Categoría</th>
+              <th style="font-weight: 500; padding: 10px 0">Estado</th>
+              <th style="font-weight: 500; padding: 10px 16px; text-align: right">Importe</th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+                <tr style="{{r.rowStyle}}">
+                  <td style="padding: 11px 16px; border-top: 1px solid #F0F2F5; color: #5B6576">{{r.d}}</td>
+                  <td style="padding: 11px 0; border-top: 1px solid #F0F2F5; font-weight: 500">{{r.n}}</td>
+                  <td style="padding: 11px 0; border-top: 1px solid #F0F2F5"><span style="{{r.catStyle}}"><span class="ms f" aria-hidden="true" style="font-size: 16px; color: {{r.tfg}}">{{r.icon}}</span>{{r.c}}</span></td>
+                  <td style="padding: 11px 0; border-top: 1px solid #F0F2F5"><span style="{{r.stStyle}}"><span class="ms" aria-hidden="true" style="font-size: 14px">{{r.sIcon}}</span>{{r.s}}</span></td>
+                  <td style="padding: 11px 16px; border-top: 1px solid #F0F2F5; text-align: right; font-weight: 600">{{r.v}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding: 10px 16px; border-top: 1px solid #F0F2F5; font-size: 13px; color: #5B6576">Mostrando 8 de 42 · <a href="Importar.dc.html">Ver todos</a></div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 16px; background: #fff; border: 1px solid #E4E7EC; border-radius: 14px">
+        <span style="flex: 1; min-width: 260px; font-size: 13px; color: #5B6576; display: flex; gap: 8px; align-items: center">
+          <span class="ms" aria-hidden="true" style="font-size: 18px">lock</span>
+          Se procesa en vuestro servidor. Nada se guarda hasta que confirméis, y podréis deshacerlo.
+        </span>
+        <a href="Movimientos.dc.html" style="height: 40px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid #D0D5DD; border-radius: 10px; font-weight: 600; color: #101828; text-decoration: none">Cancelar</a>
+        <a href="Movimientos.dc.html" style="height: 40px; padding: 0 18px; display: inline-flex; align-items: center; background: #0F766E; border-radius: 10px; font-weight: 600; color: #fff; text-decoration: none; gap: 6px"><span class="ms" aria-hidden="true" style="font-size: 18px">file_download_done</span>Importar 38 movimientos</a>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const IC = {
+      'Vivienda': { icon: 'home', tbg: '#E1EFEE', tfg: '#115E59' },
+      'Supermercado': { icon: 'shopping_cart', tbg: '#DDF4F0', tfg: '#0E7C6E' },
+      'Restaurantes': { icon: 'restaurant', tbg: '#FDF0DC', tfg: '#B45309' },
+      'Transporte': { icon: 'directions_car', tbg: '#E4EAFB', tfg: '#3B5BC7' },
+      'Salud y deporte': { icon: 'fitness_center', tbg: '#EEE8FD', tfg: '#6D28D9' },
+      'Suscripciones': { icon: 'subscriptions', tbg: '#EEF1F5', tfg: '#475569' },
+      'Luz, agua, gas e internet': { icon: 'bolt', tbg: '#FEF7D6', tfg: '#A16207' },
+      'Hogar': { icon: 'chair', tbg: '#FCE9DF', tfg: '#C2410C' },
+      'Resto': { icon: 'category', tbg: '#EEF1F5', tfg: '#475569' },
+      'Sin categoría': { icon: 'help', tbg: '#FFF1E3', tfg: '#B54708' },
+      'A la hucha': { icon: 'savings', tbg: '#E4EAFB', tfg: '#3B5BC7' },
+      'Aportación': { icon: 'payments', tbg: '#E7F8EF', tfg: '#067647' }
+    };
+    const chip = 'font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;';
+    const raw = [
+      ['30 nov', 'Carrefour Market', 'Supermercado', 'rule', '−84,12 €'],
+      ['29 nov', 'Bar Central', 'Restaurantes', 'rule', '−23,40 €'],
+      ['28 nov', 'Amazon EU', null, 'new', '−36,99 €'],
+      ['27 nov', 'BP Oil', 'Transporte', 'rule', '−61,05 €'],
+      ['26 nov', 'Farmacia Plaza', null, 'new', '−12,80 €'],
+      ['14 nov', 'Spotify Duo', 'Suscripciones', 'rule', '−14,99 €'],
+      ['12 nov', 'Netflix', 'Suscripciones', 'dup', '−17,99 €'],
+      ['8 nov', 'Digi Spain Telecom', 'Luz, agua, gas e internet', 'dup', '−39,90 €']
+    ];
+    const rows = raw.map(([d, n, c, st, v]) => ({
+      d, n, v, ...(IC[c || 'Sin categoría'] || IC.Resto),
+      sIcon: st === 'rule' ? 'auto_fix_high' : st === 'new' ? 'fiber_new' : 'content_copy',
+      c: c || 'Elegir categoría',
+      catStyle: c ? 'color:#344054;display:inline-flex;align-items:center;gap:6px' : 'display:inline-flex;align-items:center;gap:6px;border:1px dashed #F5B97A;background:#FFF8F0;color:#B54708;font-weight:600;border-radius:7px;padding:4px 9px;cursor:pointer',
+      s: st === 'rule' ? 'Nuevo · regla aplicada' : st === 'new' ? 'Nuevo' : 'Ya importado',
+      stStyle: chip + 'display:inline-flex;align-items:center;gap:4px;' + (st === 'dup' ? 'background:#F2F4F7;color:#5B6576' : 'background:#ECFDF3;color:#067647'),
+      rowStyle: st === 'dup' ? 'opacity:.55' : ''
+    }));
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>

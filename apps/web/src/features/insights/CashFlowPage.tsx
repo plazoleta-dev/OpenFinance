@@ -1,10 +1,15 @@
 import { api } from '../../api/client'
 import { LineChart } from '../../components/charts'
 import { ErrorState, Loading } from '../../components/LoadState'
-import { formatMoney, monthLabel } from '../../lib/format'
+import { KpiCard } from '../../components/KpiCard'
+import { PageHeader } from '../../components/PageHeader'
+import { formatMoney, formatMoneyRounded, monthLabel } from '../../lib/format'
 import { useLoad } from '../../lib/useLoad'
 
-/** Flujo de caja mensual del dinero líquido de quien mira (ADR-0025, OF-1502). */
+/**
+ * Flujo de caja mensual del dinero líquido de quien mira (ADR-0025, OF-1502), con la cabecera,
+ * los indicadores y las tarjetas de Análisis (OF-1811).
+ */
 export function CashFlowPage() {
   const { data, error, reload } = useLoad('cash-flow', (signal) => api.cashFlow(signal), 'No se ha podido cargar el flujo de caja')
   if (error) return <ErrorState message={error} onRetry={reload} />
@@ -13,20 +18,44 @@ export function CashFlowPage() {
   const balances = data.months.map((m) => Number(m.end_balance.amount))
   const canChart = balances.length > 1 && balances.every((v) => v >= 0)
 
+  const last = data.months.at(-1)
+  const lastFull = [...data.months].reverse().find((m) => !m.is_partial)
+
   return (
-    <div className="stack">
-      <section className="card" aria-label="Flujo de caja">
-        <h2>Flujo de caja</h2>
-        <p className="small muted">
-          Dinero líquido de las {data.accounts} cuentas bancarias y de efectivo que ves. Ingresos y aportaciones, menos gasto y ahorro,
-          dan la variación del saldo de cada mes.
+    <section className="analysis">
+      <PageHeader eyebrow="Análisis · dinero líquido que ves tú" title="Flujo de caja" />
+      {data.excluded_foreign > 0 && (
+        <p className="small warn">
+          {data.excluded_foreign === 1 ? 'Una cuenta en otra moneda no entra' : `${data.excluded_foreign} cuentas en otra moneda no entran`}:
+          sus cifras no se pueden sumar sin perder exactitud.
         </p>
-        {data.excluded_foreign > 0 && (
-          <p className="small warn">
-            {data.excluded_foreign === 1 ? 'Una cuenta en otra moneda no entra' : `${data.excluded_foreign} cuentas en otra moneda no entran`}:
-            sus cifras no se pueden sumar sin perder exactitud.
-          </p>
-        )}
+      )}
+      {last && (
+        <section className="kpi-grid" aria-label="Indicadores del flujo de caja">
+          <KpiCard
+            label="Saldo líquido"
+            icon="account_balance_wallet"
+            tone="teal"
+            value={formatMoneyRounded(last.end_balance)}
+            detail={data.accounts === 1 ? '1 cuenta bancaria o de efectivo' : `${data.accounts} cuentas bancarias y de efectivo`}
+          />
+          {lastFull && (
+            <KpiCard
+              label={`Variación de ${monthLabel(lastFull.month)}`}
+              icon="swap_horiz"
+              tone="blue"
+              value={formatMoney(lastFull.change, { signed: true })}
+              valueTone={lastFull.change.amount.startsWith('-') ? 'neg' : 'pos'}
+              detail={`${formatMoneyRounded(lastFull.income)} de ingresos · ${formatMoneyRounded(lastFull.spending)} de gasto`}
+            />
+          )}
+        </section>
+      )}
+      <section className="card" aria-labelledby="flujo-saldo">
+        <h2 id="flujo-saldo">Saldo a fin de mes</h2>
+        <p className="small muted">
+          Ingresos y aportaciones, menos gasto y ahorro, dan la variación del saldo de cada mes.
+        </p>
         {canChart && (
           <LineChart
             label="Saldo líquido a fin de cada mes"
@@ -35,13 +64,16 @@ export function CashFlowPage() {
                 id: 'balance',
                 label: 'Saldo líquido',
                 points: balances,
-                color: 'var(--accent, #2563eb)',
+                color: 'var(--chart-accent)',
                 area: true,
                 summary: `${formatMoney(data.months[0].end_balance)} → ${formatMoney(data.months[data.months.length - 1].end_balance)}`,
               },
             ]}
           />
         )}
+      </section>
+      <section className="card" aria-labelledby="flujo-meses">
+        <h2 id="flujo-meses">Mes a mes</h2>
         <div className="table-wrap">
           <table className="table">
             <caption className="sr-only">Flujo de caja por mes</caption>
@@ -80,6 +112,6 @@ export function CashFlowPage() {
         </div>
         <p className="small muted">Las tarjetas, los préstamos y las inversiones no son dinero líquido y quedan fuera.</p>
       </section>
-    </div>
+    </section>
   )
 }

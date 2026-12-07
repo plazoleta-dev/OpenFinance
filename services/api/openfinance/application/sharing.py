@@ -21,6 +21,7 @@ from openfinance.application.errors import (
 from openfinance.application.ports import UnitOfWork
 from openfinance.domain.categories import CategoryId
 from openfinance.domain.shared import Money
+from openfinance.domain.shared.appearance import IconName
 from openfinance.domain.shared.ids import UserId
 from openfinance.domain.sharing import (
     MAX_EVENTS,
@@ -418,7 +419,7 @@ def create_event(
     uow: UnitOfWork,
     actor: Actor,
     name: str,
-    icon: str,
+    icon: IconName,
     starts_on: date | None,
     ends_on: date | None,
     now: datetime,
@@ -432,7 +433,7 @@ def create_event(
             actor.household_id,
             " ".join(name.split()),
             now,
-            icon.strip(),
+            icon,
             starts_on,
             ends_on,
         )
@@ -448,7 +449,7 @@ def update_event(
     actor: Actor,
     event_id: UUID,
     name: str,
-    icon: str,
+    icon: IconName,
     starts_on: date | None,
     ends_on: date | None,
 ) -> Event:
@@ -458,7 +459,7 @@ def update_event(
         event = replace(
             current,
             name=" ".join(name.split()),
-            icon=icon.strip(),
+            icon=icon,
             starts_on=starts_on,
             ends_on=ends_on,
         )

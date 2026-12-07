@@ -9,6 +9,6 @@ setup('inicia sesión una vez', async ({ page }) => {
   await page.getByLabel('Email').fill(EMAIL)
   await page.getByLabel('Contraseña').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('navigation', { name: 'Secciones' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Principal' })).toBeVisible()
   await page.context().storageState({ path: STORAGE_STATE })
 })

@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACCOUNTS, CATEGORIES, ME, PREVIEW, TRANSACTIONS, mockApi, page } from '../test/api'
-import axe from 'axe-core'
+import { axeViolations } from '../test/axe'
 import { App } from './App'
 
 beforeEach(() => {
@@ -43,7 +43,7 @@ describe('Inicio de sesión', () => {
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave-larga-raul')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(await screen.findByText('Nuestra casa')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Nuestra casa/ })).toBeInTheDocument()
     const login = calls.find((c) => c.url.pathname === '/api/v1/auth/login')!
     expect(login.headers.get('X-Requested-With')).toBe('OpenFinance')
     expect(JSON.parse(String(login.body))).toEqual({ email: 'raul@example.org', password: 'clave-larga-raul' })
@@ -64,7 +64,7 @@ describe('Inicio de sesión', () => {
   it('sale de la sesión', async () => {
     const calls = loggedIn({ 'POST /api/v1/auth/logout': { status: 204 } })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Salir' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
     expect(calls.some((c) => c.url.pathname === '/api/v1/auth/logout')).toBe(true)
   })
@@ -74,8 +74,8 @@ describe('Movimientos', () => {
   it('lista los movimientos con su tipo y su importe', async () => {
     loggedIn()
     render(<App />)
-    const table = await screen.findByRole('table')
-    const row = (text: string) => within(table).getByText(text).closest('tr')!
+    const table = await screen.findByRole('region', { name: 'Lista de movimientos' })
+    const row = (text: string) => within(table).getByText(new RegExp(`^${text} ·`)).closest('li')!
     expect(row('Payment from Raul')).toHaveTextContent('Aportación de Raúl')
     expect(row('Payment from Raul')).toHaveTextContent(/\+1600,00\s€|\+1\.600,00\s€/)
     expect(row('To pocket Ahorro')).toHaveTextContent('A la hucha')
@@ -88,17 +88,19 @@ describe('Movimientos', () => {
   it('filtra por mes y por «sin categoría»', async () => {
     const calls = loggedIn()
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     const month = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(month.url.searchParams.get('month')).toMatch(/^\d{4}-\d{2}$/)
 
-    await userEvent.click(screen.getByLabelText(/Solo sin categoría/))
+    const views = screen.getByRole('navigation', { name: 'Vistas' })
+    await userEvent.click(within(views).getByRole('link', { name: /Por revisar/ }))
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
       expect(last.url.searchParams.get('uncategorized')).toBe('true')
     })
+    expect(within(views).getByRole('link', { name: /Por revisar/ })).toHaveAttribute('aria-current', 'page')
 
-    await userEvent.click(screen.getByLabelText(/Solo sin categoría/))
+    await userEvent.click(within(views).getByRole('link', { name: /Todos/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
@@ -132,6 +134,7 @@ describe('Corregir un movimiento (OF-701)', () => {
     })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ver historial de cambios' }))
     expect(await screen.findByText(/Glovo: Ingreso → Gasto/)).toHaveTextContent('Elena')
     await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'contribution')
     await userEvent.selectOptions(screen.getByLabelText('De'), 'u-elena')
@@ -150,6 +153,7 @@ describe('Corregir un movimiento (OF-701)', () => {
     loggedIn({ 'GET /api/v1/transactions/t4/history': { body: [] } })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ver historial de cambios' }))
     expect(await screen.findByText('Sin correcciones.')).toBeInTheDocument()
     expect(screen.getByText(/no se cambian/)).toBeInTheDocument()
     expect(screen.queryByLabelText(/Importe/)).toBeNull()
@@ -168,6 +172,7 @@ describe('Etiquetas y notas largas (OF-1002)', () => {
     })
     render(<App />)
     expect(await screen.findByText('#Cena')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Filtro/ }))
     await userEvent.selectOptions(await screen.findByLabelText('Etiqueta'), 'Cena')
     await waitFor(() =>
       expect(calls.some((c) => c.url.pathname === '/api/v1/transactions/page' && c.url.searchParams.get('tag') === 'Cena')).toBe(true),
@@ -214,7 +219,7 @@ describe('Etiquetas y notas largas (OF-1002)', () => {
       'GET /api/v1/transactions/t4/history': { body: [] },
     })
     render(<App />)
-    expect(await screen.findByText(/📝 Primera línea/)).toBeInTheDocument()
+    expect(await screen.findByText(/Primera línea/)).toBeInTheDocument()
     expect(screen.queryByText(/Segunda línea/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Detalle de Glovo' }))
     const note = (await screen.findByLabelText('Nota')) as HTMLTextAreaElement
@@ -296,8 +301,8 @@ describe('Dividir un gasto (OF-1003)', () => {
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
     const list = await screen.findByRole('list', { name: 'Partes del gasto' })
-    expect(list).toHaveTextContent('🍽️ Restaurantes · -20,00')
-    expect(list).toHaveTextContent('🛒 Supermercado · -5,40')
+    expect(list).toHaveTextContent('Restaurantes · −20,00')
+    expect(list).toHaveTextContent('Supermercado · −5,40')
     await userEvent.click(screen.getByRole('button', { name: 'Deshacer la división' }))
     expect(calls.some((c) => c.method === 'DELETE' && c.url.pathname === '/api/v1/transactions/t4/split')).toBe(true)
     expect(await screen.findByText('División deshecha')).toBeInTheDocument()
@@ -308,7 +313,7 @@ describe('Dividir un gasto (OF-1003)', () => {
     loggedIn({ 'GET /api/v1/transactions/t1/history': { body: [] } })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Payment from Raul' }))
-    await screen.findByText('Sin correcciones.')
+    await screen.findByRole('complementary', { name: /Payment from Raul/ })
     expect(screen.queryByRole('button', { name: 'Dividir en partes' })).toBeNull()
   })
 })
@@ -346,7 +351,7 @@ describe('Traspasos enlazados (OF-1004)', () => {
     expect(await screen.findByText(/No hay un movimiento de otra cuenta tuya/)).toBeInTheDocument()
   })
 
-  it('un traspaso enlazado lleva 🔗 y se puede desenlazar', async () => {
+  it('un traspaso enlazado lleva su icono y se puede desenlazar', async () => {
     window.location.hash = '#movimientos'
     const LINKED = TRANSACTIONS.map((t) => (t.id === 't4' ? { ...t, transfer_peer_id: 't9' } : t))
     const calls = loggedIn({
@@ -367,7 +372,7 @@ describe('Tipos de cuenta (OF-1005)', () => {
   const CARD = { id: 'a-visa', name: 'Visa', institution: 'other', kind: 'personal', type: 'card', owner_id: 'u-raul', opening_balance: { amount: '0.00', currency: 'EUR' }, balance: { amount: '-120.50', currency: 'EUR' } }
 
   it('lista las cuentas con su tipo y enseña lo que se debe', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     loggedIn({ 'GET /api/v1/accounts': { body: [...ACCOUNTS, CARD] }, 'GET /api/v1/me/patterns': { body: [] } })
     render(<App />)
     const list = await screen.findByRole('list', { name: 'Tus cuentas' })
@@ -376,7 +381,7 @@ describe('Tipos de cuenta (OF-1005)', () => {
   })
 
   it('añade una cuenta de efectivo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     const calls = loggedIn({
       'GET /api/v1/accounts': { body: ACCOUNTS },
       'GET /api/v1/me/patterns': { body: [] },
@@ -393,7 +398,7 @@ describe('Tipos de cuenta (OF-1005)', () => {
   })
 
   it('un saldo mal escrito se avisa junto al campo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     loggedIn({ 'GET /api/v1/accounts': { body: ACCOUNTS }, 'GET /api/v1/me/patterns': { body: [] } })
     render(<App />)
     await userEvent.type(await screen.findByLabelText('Nombre'), 'X')
@@ -424,7 +429,8 @@ describe('Revisado y conciliación (OF-1006)', () => {
     window.location.hash = '#movimientos'
     const calls = loggedIn()
     render(<App />)
-    await userEvent.click(await screen.findByLabelText('Solo sin revisar'))
+    await userEvent.click(await screen.findByRole('button', { name: /Filtro/ }))
+    await userEvent.click(screen.getByLabelText('Solo sin revisar con el banco'))
     await waitFor(() =>
       expect(calls.some((c) => c.url.pathname === '/api/v1/transactions/page' && c.url.searchParams.get('reviewed') === 'false')).toBe(true),
     )
@@ -449,7 +455,7 @@ describe('Revisado y conciliación (OF-1006)', () => {
       'POST /api/v1/accounts/a-joint/reconciliations': { status: 201, body: RECON(false, '72.74') },
     })
     render(<App />)
-    await userEvent.click(await screen.findByText(/Comprobar el saldo de «Cuenta conjunta»/))
+    await userEvent.click(await screen.findByText('Comprobar saldo con el banco'))
     await userEvent.type(screen.getByLabelText('Saldo según el banco'), '1300')
     await userEvent.click(screen.getByRole('button', { name: 'Comprobar' }))
     const post = calls.find((c) => c.method === 'POST')!
@@ -461,7 +467,7 @@ describe('Revisado y conciliación (OF-1006)', () => {
     window.location.hash = '#movimientos?cuenta=a-joint'
     loggedIn({ 'GET /api/v1/accounts/a-joint/reconciliations': { body: [] } })
     render(<App />)
-    await userEvent.click(await screen.findByText(/Comprobar el saldo de «Cuenta conjunta»/))
+    await userEvent.click(await screen.findByText('Comprobar saldo con el banco'))
     await userEvent.type(screen.getByLabelText('Saldo según el banco'), 'mucho')
     await userEvent.click(screen.getByRole('button', { name: 'Comprobar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Escribe el saldo del banco')
@@ -536,7 +542,7 @@ describe('Varias monedas (OF-1008)', () => {
   const USD = { currency: 'USD', on: '2026-10-01', rate: '0.90000000', source: 'manual' }
 
   it('lista los tipos de cambio y avisa de los movimientos sin tipo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     loggedIn({
       'GET /api/v1/me/patterns': { body: [] },
       'GET /api/v1/exchange-rates': { body: [USD] },
@@ -549,7 +555,7 @@ describe('Varias monedas (OF-1008)', () => {
   })
 
   it('guarda un tipo de cambio y avisa con «Deshacer»', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     const calls = loggedIn({
       'GET /api/v1/me/patterns': { body: [] },
       'GET /api/v1/exchange-rates': { body: [] },
@@ -567,7 +573,7 @@ describe('Varias monedas (OF-1008)', () => {
   })
 
   it('un tipo no válido se avisa junto al campo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     loggedIn({
       'GET /api/v1/me/patterns': { body: [] },
       'GET /api/v1/exchange-rates': { body: [] },
@@ -583,7 +589,7 @@ describe('Varias monedas (OF-1008)', () => {
   })
 
   it('una cuenta puede ir en otra moneda', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     const calls = loggedIn({
       'GET /api/v1/me/patterns': { body: [] },
       'GET /api/v1/exchange-rates': { body: [] },
@@ -602,7 +608,7 @@ describe('Varias monedas (OF-1008)', () => {
     window.location.hash = '#movimientos'
     loggedIn({ 'GET /api/v1/transactions/page': { body: { ...page(TRANSACTIONS), other_currencies: ['USD'] } } })
     render(<App />)
-    expect(await screen.findByText(/sin contar USD/)).toBeInTheDocument()
+    expect(await screen.findByText(/los totales no cuentan USD/)).toBeInTheDocument()
   })
 })
 
@@ -634,7 +640,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   }
 
   it('lista las reglas con lo que hacen', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     loggedIn({ 'GET /api/v1/rules': { body: [] }, 'GET /api/v1/automation-rules': { body: [{ ...RULE, personal: true }] } })
     render(<App />)
     const list = await screen.findByRole('list', { name: 'Tus reglas con condiciones' })
@@ -644,7 +650,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   })
 
   it('prueba una regla guardada y la aplica a lo existente con «Deshacer»', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     const calls = loggedIn({
       'GET /api/v1/rules': { body: [] },
       'GET /api/v1/automation-rules': { body: [RULE] },
@@ -655,7 +661,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Probar la regla Suscripciones' }))
     const region = await screen.findByRole('region', { name: 'Vista previa de la regla' })
     expect(within(region).getByRole('status')).toHaveTextContent('Cambiaría 3 movimientos (se enseñan 1)')
-    expect(region).toHaveTextContent('Categoría: — → 🍽️ Restaurantes')
+    expect(region).toHaveTextContent('Categoría: — → Restaurantes')
     expect(calls.some((c) => c.method === 'POST' && c.url.pathname.endsWith('/apply'))).toBe(false)  // probar no escribe
     await userEvent.click(within(region).getByRole('button', { name: 'Aplicar a lo existente' }))
     expect(await screen.findByText('«Suscripciones»: 3 movimientos cambiados')).toBeInTheDocument()
@@ -663,7 +669,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   })
 
   it('crea una regla desde el formulario', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     const calls = loggedIn({
       'GET /api/v1/rules': { body: [] },
       'GET /api/v1/automation-rules': { body: [] },
@@ -689,7 +695,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   })
 
   it('una regla no válida se avisa en el formulario y conserva lo escrito', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     loggedIn({
       'GET /api/v1/rules': { body: [] },
       'GET /api/v1/automation-rules': { body: [] },
@@ -706,7 +712,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   })
 
   it('desactiva una regla', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     const calls = loggedIn({
       'GET /api/v1/rules': { body: [] },
       'GET /api/v1/automation-rules': { body: [RULE] },
@@ -828,12 +834,12 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
       },
     })
     render(<App />)
-    await userEvent.click(await screen.findByLabelText(/Solo sin categoría/))
+    window.location.hash = '#movimientos?sin=1'
     await userEvent.click(await screen.findByLabelText('Seleccionar Glovo'))
     await userEvent.click(screen.getByLabelText('Seleccionar Amazon'))
-    expect(screen.getByText('2 seleccionados')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Acciones sobre la selección' })).toHaveTextContent('2 seleccionados')
     await userEvent.selectOptions(screen.getByLabelText('Categoría para los seleccionados'), 'c-rest')
-    await userEvent.click(screen.getByRole('button', { name: 'Poner categoría' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Asignar categoría' }))
     const bulk = calls.find((c) => c.url.pathname === '/api/v1/transactions/categorize')!
     expect(JSON.parse(String(bulk.body))).toEqual({ ids: ['t4', 't5'], category_id: 'c-rest' })
     expect(await screen.findByText('2 gastos → Restaurantes')).toBeInTheDocument()
@@ -849,7 +855,7 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
       },
     })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Añadir a mano' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Añadir a mano' }))
     const form = screen.getByRole('form', { name: 'Añadir a mano' })
     expect(within(form).getByText(/su saldo dejará de cuadrar/)).toBeInTheDocument()
     await userEvent.type(within(form).getByLabelText('Concepto'), 'Churrería')
@@ -881,7 +887,7 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
       },
     })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Añadir a mano' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Añadir a mano' }))
     const form = screen.getByRole('form', { name: 'Añadir a mano' })
     fireEvent.change(within(form).getByLabelText('Fecha'), { target: { value: '2026-10-12' } })
     await userEvent.click(await within(form).findByRole('button', { name: /Café de la oficina · 1,80/ }))
@@ -916,7 +922,7 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
       },
     })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Añadir a mano' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Añadir a mano' }))
     const form = screen.getByRole('form', { name: 'Añadir a mano' })
     await userEvent.type(within(form).getByLabelText('Concepto'), 'Churrería')
     await userEvent.type(within(form).getByLabelText('Importe'), '7,50')
@@ -949,7 +955,7 @@ describe('Varios a la vez y efectivo (OF-705)', () => {
     })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Mercadona' }))
-    expect(await screen.findByText('Sin correcciones.')).toBeInTheDocument()
+    expect(await screen.findByRole('complementary', { name: /Mercadona/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Borrar' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Detalle de Glovo' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Borrar' }))
@@ -972,7 +978,8 @@ describe('Reglas (OF-702)', () => {
     })
     render(<App />)
     const row = (await screen.findByText('Mercadona')).closest('tr')!
-    expect(row).toHaveTextContent('🛒 Supermercado')
+    expect(row).toHaveTextContent('Supermercado')
+    expect(row.querySelector('[data-icon="shopping_cart"]')).not.toBeNull()
     expect(row).toHaveTextContent('12')
     expect(screen.getByText('Personal · solo la ves tú')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Borrar la regla de Mercadona' }))
@@ -1080,7 +1087,7 @@ describe('Historial de importaciones (OF-703)', () => {
 
 describe('Ajustes (OF-704)', () => {
   it('cambia la contraseña pidiendo la actual', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuenta'
     const calls = loggedIn({ 'GET /api/v1/me/patterns': { body: [] }, 'POST /api/v1/me/password': { body: { revoked: 2 } } })
     render(<App />)
     const form = await screen.findByRole('form', { name: 'Cambiar la contraseña' })
@@ -1097,7 +1104,7 @@ describe('Ajustes (OF-704)', () => {
   })
 
   it('guarda la tarjeta de recarga propia', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuenta'
     let saved: { pattern: string; direction: string }[] = []
     const calls = loggedIn({
       'GET /api/v1/me/patterns': () => ({ body: saved }),
@@ -1166,13 +1173,13 @@ describe('Búsqueda', () => {
   it.each(['#1', '%', '"comillas"', "l'oreal"])('busca «%s» sin romper la pantalla', async (text) => {
     const calls = loggedIn()
     render(<App />)
-    await screen.findByRole('table')
-    await userEvent.type(screen.getByRole('searchbox'), text)
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
+    await userEvent.type(within(screen.getByRole('main')).getByRole('searchbox'), text)
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
       expect(last.url.searchParams.get('q')).toBe(text)
     })
-    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Lista de movimientos' })).toBeInTheDocument()
   })
 })
 
@@ -1183,48 +1190,11 @@ describe('Error inesperado', () => {
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Algo ha fallado')
     expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
   })
 })
 
 describe('Importar', () => {
-  it('sube el extracto, enseña la vista previa y confirma', async () => {
-    window.location.hash = '#importar'
-    const calls = loggedIn({
-      'POST /api/v1/imports': { status: 201, body: PREVIEW },
-      'POST /api/v1/imports/imp-1/commit': {
-        body: { id: 'imp-1', status: 'committed', created: 2, duplicates: 1, skipped: 1 },
-      },
-    })
-    render(<App />)
-
-    const select = await screen.findByLabelText('Cuenta')
-    await waitFor(() => expect(select).toHaveValue('a-joint'))
-    expect(within(select).getByRole('option', { name: 'Bankinter Raúl' })).toBeEnabled()
-    expect(screen.getByLabelText('Extracto')).toHaveAttribute('accept', '.csv,.xlsx')
-    expect(screen.getByText('📄 Elige el extracto (CSV o Excel)')).toBeInTheDocument()
-
-    const file = new File(['Type,Product\n'], 'revolut.csv', { type: 'text/csv' })
-    await userEvent.upload(screen.getByLabelText('Extracto'), file)
-    await userEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
-
-    expect(await screen.findByText(/coincidirá con el del banco/)).toBeInTheDocument()
-    expect(screen.getByText('Aportación de Elena')).toBeInTheDocument()
-    expect(screen.getByText('🛒 Supermercado')).toBeInTheDocument()
-    expect(screen.getByText(/· regla/)).toBeInTheDocument()
-    expect(screen.getByText('Ya importado')).toBeInTheDocument()
-    expect(screen.getByText(/Filas que no se importan \(1\)/)).toBeInTheDocument()
-
-    const upload = calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/v1/imports')!
-    expect(upload.headers.get('X-Requested-With')).toBe('OpenFinance')
-    const form = upload.body as FormData
-    expect(form.get('account_id')).toBe('a-joint')
-    expect((form.get('file') as File).name).toBe('revolut.csv')
-
-    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 movimientos' }))
-    expect(await screen.findByText('✓ Importados 2 movimientos')).toBeInTheDocument()
-  })
-
   it('en Bankinter solo admite Excel', async () => {
     window.location.hash = '#importar'
     loggedIn({})
@@ -1233,7 +1203,7 @@ describe('Importar', () => {
     await waitFor(() => expect(select).toHaveValue('a-joint'))
     await userEvent.selectOptions(select, 'a-raul')
     expect(screen.getByLabelText('Extracto')).toHaveAttribute('accept', '.xlsx')
-    expect(screen.getByText('📄 Elige el extracto (Excel)')).toBeInTheDocument()
+    expect(screen.getByText('Elige el extracto (Excel)')).toBeInTheDocument()
   })
 
   it('avisa si el saldo no cuadrará con el del banco', async () => {
@@ -1248,7 +1218,7 @@ describe('Importar', () => {
     await waitFor(() => expect(screen.getByLabelText('Cuenta')).toHaveValue('a-joint'))
     await userEvent.upload(screen.getByLabelText('Extracto'), new File(['x'], 'r.csv'))
     await userEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
-    expect(await screen.findByText(/no cuadrará/)).toHaveTextContent(/-25,46\s€/)
+    expect(await screen.findByText(/no cuadrará/)).toHaveTextContent(/−25,46\s€/)
   })
 
   it('muestra el error de formato que devuelve la API', async () => {
@@ -1261,6 +1231,317 @@ describe('Importar', () => {
     await userEvent.upload(screen.getByLabelText('Extracto'), new File(['x'], 'otro.csv'))
     await userEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('No parece un extracto de Revolut')
+  })
+})
+
+describe('Importar en tres pasos (OF-1815)', () => {
+  const COMMIT = { id: 'imp-1', status: 'committed', created: 2, duplicates: 1, skipped: 1 }
+  const upload = async () => {
+    await waitFor(() => expect(screen.getByLabelText('Cuenta')).toHaveValue('a-joint'))
+    await userEvent.upload(screen.getByLabelText('Extracto'), new File(['Type,Product\n'], 'revolut.csv', { type: 'text/csv' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
+    return screen.findByRole('region', { name: 'Archivo' })
+  }
+  const current = () => within(screen.getByRole('list', { name: 'Pasos' })).getAllByRole('listitem').find((li) => li.getAttribute('aria-current') === 'step')
+
+  it('sube el archivo, revisa lo detectado y confirma con la categoría elegida', async () => {
+    window.location.hash = '#importar'
+    const calls = loggedIn({
+      'POST /api/v1/imports': { status: 201, body: PREVIEW },
+      'POST /api/v1/imports/imp-1/commit': { body: COMMIT },
+    })
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: 'Importar extracto' })
+    expect(current()).toHaveTextContent('Subir archivo')
+    expect(screen.getByLabelText('Extracto')).toHaveAttribute('accept', '.csv,.xlsx')
+    expect(screen.getByText('Elige el extracto (CSV o Excel)')).toBeInTheDocument()
+    expect(screen.getByText(/no sale a ningún servicio externo/)).toBeInTheDocument()
+
+    const file = await upload()
+    const form = calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/v1/imports')!.body as FormData
+    expect(form.get('account_id')).toBe('a-joint')
+    expect((form.get('file') as File).name).toBe('revolut.csv')
+    expect(current()).toHaveTextContent('Revisar')
+    expect(within(screen.getByRole('list', { name: 'Pasos' })).getAllByRole('listitem')[0]).toHaveTextContent('Subir archivo (hecho)')
+    expect(file).toHaveTextContent('revolut.csv')
+    expect(file).toHaveTextContent('Detectado: Revolut · Cuenta conjunta · 1–4 oct 2026 · 3 movimientos')
+
+    const counters = screen.getByRole('region', { name: 'Resumen de la importación' })
+    expect(counters).toHaveTextContent('2movimientos nuevos')
+    expect(counters).toHaveTextContent('1categorizado')
+    expect(counters).toHaveTextContent('1sin categoría')
+    expect(counters).toHaveTextContent('1ya importados, se omiten')
+
+    const table = screen.getByRole('table', { name: 'Movimientos del extracto' })
+    const row = (name: string) => within(table).getByRole('rowheader', { name }).closest('tr')!
+    expect(row('Payment from Elena')).toHaveTextContent('Aportación de Elena')
+    expect(row('Payment from Elena')).toHaveTextContent('Nuevo')
+    expect(row('Mercadona')).toHaveTextContent('Supermercado')
+    expect(row('Mercadona')).toHaveTextContent('Ya importado')
+    expect(screen.getByText(/coincidirá con el del banco/)).toBeInTheDocument()
+    expect(screen.getByText(/Filas que no se importan \(1\)/)).toBeInTheDocument()
+
+    // Elegir la categoría del café la pasa de «sin categoría» a «categorizados».
+    await userEvent.selectOptions(within(row('Café Central')).getByRole('combobox', { name: 'Categoría de Café Central' }), 'c-super')
+    expect(counters).toHaveTextContent('2categorizados')
+    expect(counters).toHaveTextContent('0sin categoría')
+    expect(row('Café Central')).toHaveTextContent('Nuevo · a mano')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 movimientos' }))
+    expect(await screen.findByRole('heading', { name: 'Importados 2 movimientos' })).toBeInTheDocument()
+    expect(current()).toHaveTextContent('Confirmar')
+    const commit = calls.find((c) => c.url.pathname === '/api/v1/imports/imp-1/commit')!
+    expect(JSON.parse(String(commit.body))).toEqual({ categories: [{ line: 4, category_id: 'c-super' }] })
+    await userEvent.click(screen.getByRole('button', { name: 'Importar otro' }))
+    expect(current()).toHaveTextContent('Subir archivo')
+  })
+
+  it('filtra la vista previa: sin categoría y omitidos', async () => {
+    window.location.hash = '#importar'
+    loggedIn({ 'POST /api/v1/imports': { status: 201, body: PREVIEW } })
+    render(<App />)
+    await upload()
+    const filters = screen.getByRole('radiogroup', { name: 'Qué filas ver' })
+    const names = () => within(screen.getByRole('table')).getAllByRole('rowheader').map((th) => th.textContent)
+    expect(names()).toEqual(['Payment from Elena', 'Mercadona', 'Café Central'])
+    await userEvent.click(within(filters).getByRole('radio', { name: 'Sin categoría (1)' }))
+    expect(names()).toEqual(['Café Central'])
+    // Con el teclado: la flecha pasa a «Omitidos».
+    await userEvent.keyboard('{ArrowRight}')
+    expect(within(filters).getByRole('radio', { name: 'Omitidos (1)' })).toBeChecked()
+    expect(names()).toEqual(['Mercadona'])
+  })
+
+  it('una fila con regla lo dice y sin nada nuevo no deja importar', async () => {
+    window.location.hash = '#importar'
+    const rows = PREVIEW.rows.map((r) => ({ ...r, duplicate: true }))
+    loggedIn({
+      'POST /api/v1/imports': {
+        status: 201,
+        body: { ...PREVIEW, rows: [{ ...rows[1], duplicate: false }, rows[0]], new_count: 1, duplicate_count: 1, categorized_count: 1, uncategorized_count: 0 },
+      },
+    })
+    render(<App />)
+    await upload()
+    expect(within(screen.getByRole('table')).getByRole('rowheader', { name: 'Mercadona' }).closest('tr')).toHaveTextContent('Nuevo · regla aplicada')
+    await userEvent.click(screen.getByRole('radio', { name: 'Sin categoría (0)' }))
+    expect(screen.getByText('Todos los gastos nuevos tienen categoría.')).toBeInTheDocument()
+  })
+
+  it('los avisos son tranquilos: sin alerta, y la tarjeta que falta se confirma', async () => {
+    window.location.hash = '#importar'
+    loggedIn({
+      'POST /api/v1/imports': {
+        status: 201,
+        body: {
+          ...PREVIEW,
+          members_without_recharge: ['u-elena'],
+          balance_mismatches: [{ line: 3, expected: { amount: '1.00', currency: 'EUR' }, reported: { amount: '2.00', currency: 'EUR' } }],
+        },
+      },
+    })
+    render(<App />)
+    await upload()
+    expect(screen.getByText(/no cuadra en 1 punto \(línea 3\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Elena no tiene guardada la tarjeta/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Importar 2 movimientos' })).toBeDisabled()
+    await userEvent.click(screen.getByLabelText(/Importar igualmente/))
+    expect(screen.getByRole('button', { name: 'Importar 2 movimientos' })).toBeEnabled()
+  })
+
+  it('Cambiar archivo y Cancelar vuelven al primer paso sin guardar', async () => {
+    window.location.hash = '#importar'
+    const calls = loggedIn({ 'POST /api/v1/imports': { status: 201, body: PREVIEW } })
+    render(<App />)
+    await upload()
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar archivo' }))
+    expect(current()).toHaveTextContent('Subir archivo')
+    await upload()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('button', { name: 'Ver vista previa' })).toBeDisabled()
+    expect(calls.some((c) => c.url.pathname.endsWith('/commit'))).toBe(false)
+  })
+
+  it('un banco conectado se sincroniza desde Importar', async () => {
+    window.location.hash = '#importar'
+    const connection = {
+      id: 'conn-1', aspsp: 'Bankinter', country: 'ES', status: 'active', valid_until: null, expires_soon: false, last_sync_at: null, last_error: '',
+      links: [{ remote_uid: 'uid-1', iban_tail: '1234', name: 'Cuenta', currency: 'EUR', account_id: 'a-raul', bank_balance: null, bank_balance_at: null, balance_difference: null }],
+    }
+    const calls = loggedIn({
+      'GET /api/v1/bank': { body: { configured: true, connections: [connection, { ...connection, id: 'conn-2', aspsp: 'Sin enlazar', links: [] }] } },
+      'POST /api/v1/bank/connections/conn-1/sync': { body: { connection: { ...connection, last_sync_at: '2026-10-15T08:00:00Z' }, created: 3, links: [], skipped_reason: '' } },
+    })
+    render(<App />)
+    const card = await screen.findByRole('region', { name: 'Bancos conectados' })
+    expect(within(card).getAllByRole('listitem')).toHaveLength(1)
+    expect(card).toHaveTextContent('Bankinter Raúl · aún sin sincronizar')
+    await userEvent.click(within(card).getByRole('button', { name: 'Sincronizar ahora Bankinter' }))
+    expect(await screen.findByText('3 movimientos nuevos')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v1/bank/connections/conn-1/sync')).toBe(true)
+    expect(card).toHaveTextContent('última vez')
+  })
+
+  it('sin bancos conectados no hay tarjeta de sincronizar', async () => {
+    window.location.hash = '#importar'
+    loggedIn({ 'GET /api/v1/bank': { body: { configured: true, connections: [] } } })
+    render(<App />)
+    await screen.findByRole('form', { name: 'Subir archivo' })
+    expect(screen.queryByRole('region', { name: 'Bancos conectados' })).toBeNull()
+  })
+
+  it('no tiene violaciones de axe en ningún paso', async () => {
+    window.location.hash = '#importar'
+    loggedIn({
+      'POST /api/v1/imports': { status: 201, body: { ...PREVIEW, members_without_recharge: ['u-elena'] } },
+      'POST /api/v1/imports/imp-1/commit': { body: COMMIT },
+      'GET /api/v1/imports': { body: [{ id: 'imp-9', account_id: 'a-joint', filename: 'octubre.xlsx', created_by: 'u-elena', committed_at: '2026-11-01T09:00:00Z', status: 'committed', created: 4, duplicates: 0, skipped: 0, can_undo: true }] },
+    })
+    render(<App />)
+    await screen.findByRole('list', { name: 'Importaciones' })
+    expect(await axeViolations()).toEqual([])
+    await upload()
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(screen.getByLabelText(/Importar igualmente/))
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 movimientos' }))
+    await screen.findByRole('heading', { name: 'Importados 2 movimientos' })
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('Configuración (OF-1816)', () => {
+  const extra = {
+    'GET /api/v1/version': { body: { current: '0.2.0', enabled: false, latest: null, url: null, update_available: false } },
+    'GET /api/v1/rules': { body: [] },
+    'GET /api/v1/automation-rules': { body: [] },
+    'GET /api/v1/merchants': { body: [] },
+    'GET /api/v1/me/patterns': { body: [] },
+    'GET /api/v1/exchange-rates': { body: [] },
+    'GET /api/v1/exchange-rates/missing': { body: [] },
+    'GET /api/v1/bank': { body: { configured: false, connections: [] } },
+    'GET /api/v1/budgets': { body: BUDGETS },
+    'GET /api/v1/savings/overview': { body: SAVINGS },
+    'GET /api/v1/notifications': { body: { configured: false, public_key: null, devices: 0, kinds: [], weekly: false } },
+    'GET /api/v1/me/tokens': { body: [] },
+    'GET /api/v1/household/members': { body: [] },
+    'GET /api/v1/household/invitations': { body: [] },
+  }
+  const sidebar = () => screen.findByRole('navigation', { name: 'Principal' })
+
+  it.each([
+    ['Categorías y reglas', 'Categorías', '#categorias'],
+    ['Presupuestos', 'Presupuestos', '#presupuestos'],
+    ['Exportar datos', 'Exportar datos', '#exportar'],
+    ['Ajustes', 'Ajustes', '#ajustes'],
+  ])('«%s» se abre desde la barra lateral', async (link, title, href) => {
+    loggedIn(extra)
+    render(<App />)
+    const nav = await sidebar()
+    const a = within(nav).getByRole('link', { name: link })
+    expect(a).toHaveAttribute('href', expect.stringMatching(new RegExp(`^${href}`)))
+    await userEvent.click(a)
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    expect(within(await sidebar()).getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it.each([
+    ['#categorias', 'Categorías'],
+    ['#reglas', 'Reglas aprendidas'],
+    ['#condiciones', 'Reglas con condiciones'],
+    ['#comercios', 'Comercios'],
+  ])('%s es una pestaña de Categorías y reglas', async (hash, title) => {
+    window.location.hash = hash
+    loggedIn(extra)
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    const tabs = screen.getByRole('navigation', { name: 'Categorías y reglas' })
+    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Categorías',
+      'Reglas aprendidas',
+      'Reglas con condiciones',
+      'Comercios',
+    ])
+    expect(within(tabs).getByRole('link', { name: title })).toHaveAttribute('aria-current', 'page')
+    expect(within(await sidebar()).getByRole('link', { name: 'Categorías y reglas' })).toHaveAttribute('aria-current', hash === '#categorias' ? 'page' : 'true')
+  })
+
+  it('el icono y el color se eligen en la ficha, sin desplegables', async () => {
+    window.location.hash = '#categorias'
+    const calls = loggedIn({ 'PATCH /api/v1/categories/c-super': { body: { ...CATEGORIES[0], color: 'violet' } } })
+    render(<App />)
+    const tile = await screen.findByRole('button', { name: 'Icono y color de Supermercado' })
+    expect(tile).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(tile)
+    expect(tile).toHaveAttribute('aria-expanded', 'true')
+    const colors = screen.getByRole('group', { name: 'Color de Supermercado' })
+    expect(within(colors).getAllByRole('radio').length).toBeGreaterThan(8)
+    expect(within(screen.getByRole('group', { name: 'Icono de Supermercado' })).getByRole('radio', { name: 'Carro de la compra' })).toBeChecked()
+    await userEvent.click(within(colors).getByRole('radio', { name: 'Violeta' }))
+    const patch = calls.find((c) => c.method === 'PATCH')!
+    expect(JSON.parse(String(patch.body))).toEqual({ color: 'violet' })
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('Exportar datos ofrece la versión 2, la 1 y dice lo que no sale nunca', async () => {
+    window.location.hash = '#exportar'
+    loggedIn(extra)
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: 'Exportar datos' })
+    expect(screen.getByRole('link', { name: 'Descargar JSON de la versión 2' })).toHaveAttribute('href', '/api/v1/export?format=json')
+    expect(screen.getByRole('link', { name: 'Descargar CSV (ZIP) de la versión 2' })).toHaveAttribute('href', '/api/v1/export?format=csv')
+    expect(screen.getByRole('link', { name: 'Descargar JSON de la versión 1' })).toHaveAttribute('href', '/api/v1/export?format=json&version=1')
+    expect(screen.getByRole('link', { name: 'Descargar CSV (ZIP) de la versión 1' })).toHaveAttribute('href', '/api/v1/export?format=csv&version=1')
+    const never = screen.getByRole('region', { name: 'Lo que no sale nunca' })
+    expect(never).toHaveTextContent('Contraseñas, sesiones y tokens')
+    expect(never).toHaveTextContent('huellas')
+    expect(screen.getByText(/cuenta personal de la otra persona no se incluye/)).toBeInTheDocument()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  const SECTIONS: Array<[string, string, RegExp | string]> = [
+    ['cuenta', 'Tu cuenta', 'Tu contraseña'],
+    ['hogar', 'Hogar', 'Más del hogar'],
+    ['cuentas', 'Cuentas', 'Tipos de cambio'],
+    ['banco', 'Banco', 'Conexión con el banco'],
+    ['notificaciones', 'Notificaciones', 'Notificaciones'],
+    ['integraciones', 'Integraciones', 'Tokens de la API'],
+    ['apariencia', 'Apariencia', 'Apariencia'],
+    ['version', 'Versión', 'Versión'],
+  ]
+
+  it.each(SECTIONS)('Ajustes › %s se abre por su enlace, tiene dirección propia y no tiene violaciones de axe', async (id, label, heading) => {
+    window.location.hash = '#ajustes'
+    loggedIn(extra)
+    render(<App />)
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de Ajustes' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(SECTIONS.map(([, l]) => l))
+    const link = within(nav).getByRole('link', { name: label })
+    expect(link).toHaveAttribute('href', `#ajustes?seccion=${id}`)
+    await userEvent.click(link)
+    await waitFor(() => expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page'))
+    expect(await screen.findByText(heading, { selector: 'h2, legend' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('sin sección, Ajustes abre Tu cuenta; una sección desconocida, también', async () => {
+    window.location.hash = '#ajustes?seccion=nada'
+    loggedIn(extra)
+    render(<App />)
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de Ajustes' })
+    expect(within(nav).getByRole('link', { name: 'Tu cuenta' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('«Personas» del menú del hogar lleva a Ajustes › Hogar', async () => {
+    loggedIn(extra)
+    render(<App />)
+    const nav = await sidebar()
+    await userEvent.click(within(nav).getByRole('button', { name: /Nuestra casa/ }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Personas' }))
+    expect(window.location.hash).toBe('#ajustes?seccion=hogar')
+    const sections = await screen.findByRole('navigation', { name: 'Secciones de Ajustes' })
+    expect(within(sections).getByRole('link', { name: 'Hogar' })).toHaveAttribute('aria-current', 'page')
   })
 })
 
@@ -1286,13 +1567,14 @@ describe('Sesión caducada', () => {
     })
     render(<App />)
     expect(await screen.findByText(/Mostrando 50 de 70 movimientos/)).toBeInTheDocument()
-    expect(screen.getByText(/Suma del filtro/)).toHaveTextContent('-700,00')
+    expect(screen.getByLabelText('Totales del filtro')).toHaveTextContent('Neto −700,00')
     await userEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     expect(await screen.findByText(/70 movimientos/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull()
     const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(last.url.searchParams.get('cursor')).toBe('c1')
-    expect(screen.getAllByRole('row')).toHaveLength(71)
+    const list = await screen.findByRole('region', { name: 'Lista de movimientos' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(70)
   })
 
   it('al cambiar un filtro vuelve a la primera página', async () => {
@@ -1301,7 +1583,7 @@ describe('Sesión caducada', () => {
     })
     render(<App />)
     await screen.findByRole('button', { name: 'Cargar más' })
-    await userEvent.type(screen.getByRole('searchbox'), 'luz')
+    await userEvent.type(within(screen.getByRole('main')).getByRole('searchbox'), 'luz')
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
       expect(last.url.searchParams.get('q')).toBe('luz')
@@ -1329,12 +1611,192 @@ describe('Sesión caducada', () => {
   })
 })
 
+describe('Movimientos rediseñados (OF-1809)', () => {
+  const list = () => screen.findByRole('region', { name: 'Lista de movimientos' })
+  const lastPage = (calls: { url: URL }[]) => calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
+
+  it('las pestañas filtran por tipo y la activa lleva su recuento', async () => {
+    const calls = loggedIn({ 'GET /api/v1/transactions/page': { body: page(TRANSACTIONS, { count: 14 }) } })
+    render(<App />)
+    await list()
+    const views = screen.getByRole('navigation', { name: 'Vistas' })
+    expect(within(views).getByRole('link', { name: 'Todos 14' })).toHaveAttribute('aria-current', 'page')
+    expect(within(views).getByRole('link', { name: 'Ingresos' })).toHaveAttribute('href', '#movimientos?tipo=ingresos')
+    expect(within(views).getByRole('link', { name: 'Traspasos y hucha' })).toHaveAttribute('href', '#movimientos?tipo=traspasos')
+    await userEvent.click(within(views).getByRole('link', { name: 'Ingresos' }))
+    await waitFor(() => expect(lastPage(calls).url.searchParams.get('kind')).toBe('income'))
+    expect(within(views).getByRole('link', { name: /Ingresos/ })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('enseña entradas, salidas y neto, y el total de cada día lo da la API', async () => {
+    loggedIn({
+      'GET /api/v1/transactions/page': {
+        body: {
+          ...page(TRANSACTIONS, { total: '1212.25' }),
+          inflow: { amount: '1623.99', currency: 'EUR' },
+          outflow: { amount: '-411.74', currency: 'EUR' },
+          // El día sigue en la página siguiente: su total es el del filtro, no el de lo que se ve.
+          days: [{ date: '2026-10-05', total: { amount: '1150.00', currency: 'EUR' } }],
+        },
+      },
+    })
+    render(<App />)
+    const totals = await screen.findByLabelText('Totales del filtro')
+    expect(totals).toHaveTextContent('Entradas +1.623,99 €')
+    expect(totals).toHaveTextContent('Salidas −411,74 €')
+    expect(totals).toHaveTextContent('Neto +1.212,25 €')
+    const day = within(await list()).getByRole('region', { name: '5 oct · lunes' })
+    expect(within(day).getByRole('heading', { level: 2 })).toHaveTextContent('Total del día: +1.150,00 €')
+  })
+
+  it('selecciona con el teclado y marca los elegidos como revisados', async () => {
+    const calls = loggedIn({ 'POST /api/v1/transactions/review': { body: { changed: 2, operation_id: 'op-r' } } })
+    render(<App />)
+    await list()
+    const glovo = screen.getByLabelText('Seleccionar Glovo')
+    glovo.focus()
+    await userEvent.keyboard(' ')
+    expect(glovo).toBeChecked()
+    await userEvent.click(screen.getByLabelText('Seleccionar To pocket Ahorro'))
+    const bar = screen.getByRole('region', { name: 'Acciones sobre la selección' })
+    expect(bar).toHaveTextContent('2 seleccionados')
+    // Un traspaso no lleva categoría: se avisa y solo se clasifican los gastos.
+    expect(screen.getByText(/La categoría solo se pone a los gastos/)).toBeInTheDocument()
+    await userEvent.click(within(bar).getByRole('button', { name: 'Marcar como revisado' }))
+    const post = calls.find((c) => c.url.pathname === '/api/v1/transactions/review')!
+    expect(JSON.parse(String(post.body))).toEqual({ ids: ['t2', 't4'], reviewed: true })
+    expect(await screen.findByText('2 movimientos marcados como revisados')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Acciones sobre la selección' })).toBeNull()
+  })
+
+  it('«Seleccionar todos» marca lo que se ve y la categoría va solo a los gastos', async () => {
+    const calls = loggedIn({ 'POST /api/v1/transactions/categorize': { body: { updated: 3, operation_id: 'op-c' } } })
+    render(<App />)
+    await list()
+    await userEvent.click(screen.getByLabelText('Seleccionar todos los que se ven'))
+    expect(screen.getByRole('region', { name: 'Acciones sobre la selección' })).toHaveTextContent('5 seleccionados')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría para los seleccionados'), 'c-super')
+    await userEvent.click(screen.getByRole('button', { name: 'Asignar categoría' }))
+    const bulk = calls.find((c) => c.url.pathname === '/api/v1/transactions/categorize')!
+    expect(JSON.parse(String(bulk.body))).toEqual({ ids: ['t3', 't4', 't5'], category_id: 'c-super' })
+    expect(await screen.findByText('3 gastos → Supermercado')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Acciones sobre la selección' })).toBeNull()
+  })
+
+  it('el detalle se abre, recibe el foco, se cierra con Escape y devuelve el foco a la fila', async () => {
+    loggedIn()
+    render(<App />)
+    const opener = await screen.findByRole('button', { name: 'Detalle de Glovo' })
+    await userEvent.click(opener)
+    const panel = await screen.findByRole('complementary', { name: /Glovo/ })
+    expect(within(panel).getByRole('heading', { level: 2, name: /Glovo/ })).toHaveFocus()
+    expect(opener).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).toHaveTextContent('Concepto del banco')
+    expect(panel).toHaveTextContent('Extracto revolut.csv')
+    expect(panel).toHaveTextContent('Hogar (compartido)')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('complementary', { name: /Glovo/ })).toBeNull()
+    await waitFor(() => expect(opener).toHaveFocus())
+
+    await userEvent.click(opener)
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar detalle' }))
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it('en el detalle la categoría aprende la regla solo con «Aplicar siempre»', async () => {
+    const calls = loggedIn({
+      'PATCH /api/v1/transactions/t4': {
+        body: { transaction: { ...TRANSACTIONS[3], category_id: 'c-rest' }, rule: null, also_categorized: 0, operation_id: 'op-1' },
+      },
+    })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    const panel = await screen.findByRole('complementary', { name: /Glovo/ })
+    const learn = within(panel).getByRole('checkbox', { name: /Aplicar siempre a Glovo/ })
+    expect(learn).toBeChecked()
+    await userEvent.click(learn)
+    await userEvent.selectOptions(within(panel).getByLabelText('Categoría'), 'c-rest')
+    const patch = calls.find((c) => c.method === 'PATCH')!
+    expect(JSON.parse(String(patch.body))).toEqual({ category_id: 'c-rest', learn: false })
+  })
+
+  it('el detalle sugiere la categoría del comercio y «Usar» la aplica con la regla (OF-1821)', async () => {
+    const calls = loggedIn({
+      'GET /api/v1/tags': { body: [] },
+      'GET /api/v1/transactions/t4/category-suggestion': { body: { category_id: 'c-rest', count: 2, merchant: 'Glovo' } },
+      'PATCH /api/v1/transactions/t4': {
+        body: { transaction: { ...TRANSACTIONS[3], category_id: 'c-rest' }, rule: null, also_categorized: 0, operation_id: 'op-1' },
+      },
+    })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    const panel = await screen.findByRole('complementary', { name: /Glovo/ })
+    const box = await within(panel).findByRole('region', { name: 'Sugerencia' })
+    expect(box).toHaveTextContent('Parece Restaurantes: otros 2 movimientos de Glovo están en esa categoría.')
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(within(box).getByRole('button', { name: 'Elegir otra' }))
+    expect(within(panel).getByLabelText('Categoría')).toHaveFocus()
+    await userEvent.click(within(box).getByRole('button', { name: 'Usar Restaurantes' }))
+    const patch = calls.find((c) => c.method === 'PATCH')!
+    expect(JSON.parse(String(patch.body))).toEqual({ category_id: 'c-rest', learn: true })
+  })
+
+  it('sin movimientos que la respalden no hay sugerencia; con uno, en singular (OF-1821)', async () => {
+    const calls = loggedIn({ 'GET /api/v1/transactions/t4/category-suggestion': { body: null } })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    const panel = await screen.findByRole('complementary', { name: /Glovo/ })
+    await waitFor(() => expect(calls.some((c) => c.url.pathname.endsWith('/category-suggestion'))).toBe(true))
+    expect(within(panel).queryByRole('region', { name: 'Sugerencia' })).toBeNull()
+    cleanup()
+
+    loggedIn({ 'GET /api/v1/transactions/t4/category-suggestion': { body: { category_id: 'c-rest', count: 1, merchant: 'Glovo' } } })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    const again = await screen.findByRole('complementary', { name: /Glovo/ })
+    expect(await within(again).findByRole('region', { name: 'Sugerencia' })).toHaveTextContent('otro movimiento de Glovo está en esa categoría')
+  })
+
+  it('un movimiento con categoría no pide sugerencia (OF-1821)', async () => {
+    const calls = loggedIn()
+    render(<App />)
+    const categorized = TRANSACTIONS.find((t) => t.category_id && t.kind === 'expense')!
+    await userEvent.click(await screen.findByRole('button', { name: `Detalle de ${categorized.merchant}` }))
+    await screen.findByRole('complementary', { name: new RegExp(categorized.merchant) })
+    expect(calls.some((c) => c.url.pathname.endsWith('/category-suggestion'))).toBe(false)
+  })
+
+  it('la cuenta y la categoría van en la URL; con una cuenta se ve su saldo', async () => {
+    window.location.hash = '#movimientos?cuenta=a-joint&categoria=c-super'
+    const calls = loggedIn({ 'GET /api/v1/accounts/a-joint/reconciliations': { body: [] } })
+    render(<App />)
+    await list()
+    expect(lastPage(calls).url.searchParams.get('account_id')).toBe('a-joint')
+    expect(lastPage(calls).url.searchParams.get('category_id')).toBe('c-super')
+    expect(await screen.findByText('Comprobar saldo con el banco')).toBeInTheDocument()
+    expect(screen.getByText(/· saldo/)).toHaveTextContent('1.227,26 €')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría'), '')
+    await waitFor(() => expect(window.location.hash).not.toContain('categoria='))
+  })
+
+  it('con el detalle abierto no hay violaciones de axe', async () => {
+    loggedIn({ 'GET /api/v1/tags': { body: [] } })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Detalle de Glovo' }))
+    await screen.findByRole('complementary', { name: /Glovo/ })
+    await userEvent.click(screen.getByLabelText('Seleccionar Glovo'))
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
 describe('Categorías', () => {
   it('muestra el número de gastos sin categoría en la pestaña y en el aviso', async () => {
     loggedIn({ 'GET /api/v1/transactions/uncategorized-count': { body: { count: 3 } } })
     render(<App />)
-    expect(await screen.findByLabelText('3 sin categoría')).toBeInTheDocument()
-    expect(screen.getByText(/3 gastos sin categoría/)).toBeInTheDocument()
+    const nav = await screen.findByRole('navigation', { name: 'Principal' })
+    expect(await within(nav).findByRole('link', { name: 'Movimientos 3 por revisar' })).toHaveAttribute('href', '#movimientos')
+    const views = screen.getByRole('navigation', { name: 'Vistas' })
+    expect(within(views).getByRole('link', { name: 'Por revisar 3' })).toHaveAttribute('href', '#movimientos?sin=1')
   })
 
   it('cambia la categoría desde la tabla y avisa de la regla aprendida', async () => {
@@ -1361,7 +1823,7 @@ describe('Categorías', () => {
   it('crea, renombra y oculta categorías', async () => {
     window.location.hash = '#categorias'
     const calls = loggedIn({
-      'POST /api/v1/categories': { status: 201, body: { id: 'c-new', name: 'Mascotas', icon: '🐶', color: '#64748b', hidden: false, slug: null } },
+      'POST /api/v1/categories': { status: 201, body: { id: 'c-new', name: 'Mascotas', icon: 'pets', color: 'slate', hidden: false, slug: null } },
       'PATCH /api/v1/categories/c-super': { body: { ...CATEGORIES[0], name: 'Súper' } },
       'PATCH /api/v1/categories/c-rest': { body: { ...CATEGORIES[1], hidden: true } },
     })
@@ -1370,8 +1832,8 @@ describe('Categorías', () => {
     await userEvent.clear(name)
     await userEvent.type(name, 'Súper{Enter}')
     await userEvent.click(screen.getAllByLabelText('Oculta')[1])
-    await userEvent.clear(screen.getByLabelText('Icono de la nueva categoría'))
-    await userEvent.type(screen.getByLabelText('Icono de la nueva categoría'), '🐶')
+    await userEvent.click(screen.getByRole('button', { name: 'Icono y color de la nueva categoría' }))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Icono de la nueva categoría' })).getByRole('radio', { name: 'Huella' }))
     await userEvent.type(screen.getByLabelText('Nombre de la nueva categoría'), 'Mascotas')
     await userEvent.click(screen.getByRole('button', { name: 'Añadir' }))
 
@@ -1380,7 +1842,7 @@ describe('Categorías', () => {
     expect(bodies).toEqual([
       ['PATCH', '/api/v1/categories/c-super', { name: 'Súper' }],
       ['PATCH', '/api/v1/categories/c-rest', { hidden: true }],
-      ['POST', '/api/v1/categories', { name: 'Mascotas', icon: '🐶', color: '#64748b' }],
+      ['POST', '/api/v1/categories', { name: 'Mascotas', icon: 'pets', color: 'slate' }],
     ])
   })
 })
@@ -1435,6 +1897,8 @@ const OVERVIEW = {
   previous_daily: Array.from({ length: 30 }, () => '800.00'),
   forecast: null,
   pending_charges: [],
+  fixed_charged: eur('120.00'),
+  fixed_total: eur('120.00'),
 }
 
 const DETAIL = {
@@ -1470,6 +1934,10 @@ const TRENDS = {
   saving_rate: 60,
   best: { month: '2026-01', saved: eur('2000.00') },
   worst: { month: '2026-08', saved: eur('-500.00') },
+  categories: [
+    { category_id: 'c-super', total: eur('7200.00'), average: eur('600.00'), share: 60 },
+    { category_id: null, total: eur('4800.00'), average: eur('400.00'), share: 40 },
+  ],
 }
 
 describe('Gráficos (fase 3)', () => {
@@ -1477,16 +1945,16 @@ describe('Gráficos (fase 3)', () => {
     window.location.hash = ''
     const calls = loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Este mes' })).toBeInTheDocument()
-    expect(screen.getByText(/▲ 25 % que el mes anterior/)).toBeInTheDocument()
-    expect(screen.getByText('67 % de lo que entra')).toBeInTheDocument()
-    expect(screen.getByText(/Raúl 1600 €|Raúl 1\.600 €/)).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /Gasto de octubre de 2026 por categoría/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /^Resumen de / })).toBeInTheDocument()
+    const kpis = screen.getByRole('region', { name: 'Indicadores del mes' })
+    expect(kpis).toHaveTextContent(/25 % más\s*que en septiembre/)
+    expect(kpis).toHaveTextContent('67 % de lo que entró')
+    expect(kpis).toHaveTextContent('Raúl 1.600 €')
+    expect(kpis).toHaveTextContent('Cargos fijos120,00 €')
     expect(screen.getByRole('img', { name: /Gasto acumulado/ })).toBeInTheDocument()
-    // Restaurantes es lo que más cambia frente a la media: +200 €
-    expect(screen.getByText('Lo que más ha cambiado frente a vuestra media').nextElementSibling).toHaveTextContent(
-      /Restaurantes\+200/,
-    )
+    // La frase del ritmo explica lo que más cambia frente a la media: Restaurantes +200 €
+    expect(screen.getByText(/lo que más cambia es/)).toHaveTextContent('Restaurantes (+200 €)')
+    expect(screen.getByText(/lo que más cambia es/)).toHaveTextContent('Hay 100 € sin categoría')
     const req = calls.find((c) => c.url.pathname === '/api/v1/insights/month')!
     expect(req.url.searchParams.get('month')).toMatch(/^\d{4}-\d{2}$/)
   })
@@ -1504,37 +1972,30 @@ describe('Gráficos (fase 3)', () => {
     expect(req.url.searchParams.get('category_id')).toBe('c-rest')
   })
 
-  it('¿En qué gastamos? enseña 12 meses, media y comercios', async () => {
-    window.location.hash = '#gastos'
-    const calls = loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
-      'GET /api/v1/insights/category': { body: DETAIL },
-    })
+  it('un enlace antiguo de ¿En qué gastamos? abre el detalle: 12 meses, media y comercios', async () => {
+    window.location.hash = '#gastos?cat=c-super'
+    loggedIn({ 'GET /api/v1/insights/category': { body: DETAIL } })
     render(<App />)
     expect(await screen.findByRole('heading', { name: /Supermercado · últimos 12 meses/ })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#analisis?cat=c-super')
+    expect(screen.getByRole('heading', { level: 1, name: 'Supermercado' })).toBeInTheDocument()
     expect(screen.getByText('Media 500 €')).toBeInTheDocument()
-    expect(screen.getByText(/▲ 20 % que la media/)).toBeInTheDocument()
+    expect(screen.getByText(/20 % más que la media/)).toBeInTheDocument()
     const merchants = screen.getByRole('heading', { name: 'Dónde (últimos 3 meses)' }).parentElement!
     expect(within(merchants).getByText('Mercadona')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Supermercado/ })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: /Sin categoría/ }))
+  })
+
+  it('el detalle de «Sin categoría» pide los movimientos sin categoría', async () => {
+    window.location.hash = '#analisis?cat=none'
+    const calls = loggedIn({ 'GET /api/v1/insights/category': { body: { ...DETAIL, category_id: null } } })
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sin categoría' })).toBeInTheDocument()
     await waitFor(() => {
       const last = calls.filter((c) => c.url.pathname === '/api/v1/insights/category').at(-1)!
       expect(last.url.searchParams.has('category_id')).toBe(false)
+      const tx = calls.filter((c) => c.url.pathname === '/api/v1/transactions').at(-1)!
+      expect(tx.url.searchParams.get('uncategorized')).toBe('true')
     })
-    const tx = calls.filter((c) => c.url.pathname === '/api/v1/transactions').at(-1)!
-    expect(tx.url.searchParams.get('uncategorized')).toBe('true')
-  })
-
-  it('Evolución resume 12 meses y marca el peor', async () => {
-    window.location.hash = '#evolucion'
-    loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS } })
-    const { container } = render(<App />)
-    expect(await screen.findByText('(gastasteis más de lo que entró)')).toBeInTheDocument()
-    expect(screen.getByText('60 % de todo lo que entró')).toBeInTheDocument()
-    expect(screen.getByText('Media 1792 €')).toBeInTheDocument()
-    expect(container.querySelectorAll('[data-stack]')).toHaveLength(12)
-    expect(screen.getByRole('img', { name: /Ahorro mensual/ })).toBeInTheDocument()
   })
 
   it('un mes en curso se compara con los mismos días del anterior', async () => {
@@ -1552,11 +2013,16 @@ describe('Gráficos (fase 3)', () => {
     })
     render(<App />)
     expect(await screen.findByText(/mes en curso, hasta el día 10/)).toBeInTheDocument()
-    expect(screen.getByText(/▲ 100 % que a estas alturas del mes anterior/)).toBeInTheDocument()
-    expect(screen.getByText(/\(meses completos\)/)).toBeInTheDocument()
+    const kpis = screen.getByRole('region', { name: 'Indicadores del mes' })
+    expect(kpis).toHaveTextContent(/100 % más\s*que a estas alturas de septiembre/)
+    expect(kpis).toHaveTextContent('meses completos')
+    expect(kpis).toHaveTextContent('provisional')
     // Los cambios por categoría se comparan con lo gastado hasta el mismo día (OF-608).
-    const changes = screen.getByRole('list', { name: 'Cambios frente a la media' })
-    expect(within(changes).getAllByText(/media hasta el día 10/)).toHaveLength(3)
+    expect(screen.getByText(/lo que más cambia es/)).toHaveTextContent('Frente a vuestra media hasta el día 10')
+    expect(screen.getByText(/lo que más cambia es/)).toHaveTextContent('A estas alturas de septiembre llevabais 500 €.')
+    expect(screen.getByRole('heading', { name: 'Categorías y presupuestos' }).closest('section')).toHaveTextContent(
+      'vuestra media hasta el día 10',
+    )
   })
 
   it('«Mío» enseña tu gasto y lo aportado a la conjunta aparte (OF-108)', async () => {
@@ -1567,27 +2033,27 @@ describe('Gráficos (fase 3)', () => {
       },
     })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Este mes' })
-    expect(screen.getByRole('button', { name: 'Hogar' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: 'Mío' }))
+    await screen.findByRole('heading', { level: 1, name: /^Resumen de / })
+    expect(screen.getByText('Ahorro del mes')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Hogar' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'Solo mío' }))
     expect(await screen.findByText('Has aportado a la conjunta')).toBeInTheDocument()
     expect(screen.getByText(/Tus cuentas personales · solo las ves tú/)).toBeInTheDocument()
     expect(screen.getByText(/No cuenta como gasto tuyo/)).toBeInTheDocument()
-    expect(screen.queryByText('Habéis ahorrado')).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Presupuestos del mes' })).not.toBeInTheDocument()
+    // El ahorro y los presupuestos son del hogar: en «Solo mío» no salen.
+    expect(screen.queryByText('Ahorro del mes')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Categorías' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Presupuesto' })).toBeNull()
     const req = calls.filter((c) => c.url.pathname === '/api/v1/insights/month').at(-1)!
     expect(req.url.searchParams.get('view')).toBe('mine')
   })
 
-  it('«Mío» en ¿En qué gastamos? pide solo tus cuentas', async () => {
-    window.location.hash = '#gastos'
-    const calls = loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
-      'GET /api/v1/insights/category': { body: DETAIL },
-    })
+  it('«Mío» en el detalle de una categoría pide solo tus cuentas', async () => {
+    window.location.hash = '#analisis?cat=c-super'
+    const calls = loggedIn({ 'GET /api/v1/insights/category': { body: DETAIL } })
     render(<App />)
     await screen.findByRole('heading', { name: /Supermercado · últimos 12 meses/ })
-    await userEvent.click(screen.getByRole('button', { name: 'Mío' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Solo mío' }))
     await waitFor(() => {
       const detail = calls.filter((c) => c.url.pathname === '/api/v1/insights/category').at(-1)!
       expect(detail.url.searchParams.get('view')).toBe('mine')
@@ -1620,7 +2086,7 @@ const BUDGETS = {
 const GOAL = {
   id: 'g1',
   name: 'Fondo de emergencia',
-  icon: '🛟',
+  icon: 'shield',
   target: eur('9000.00'),
   monthly: eur('200.00'),
   saved: eur('6120.00'),
@@ -1632,6 +2098,7 @@ const GOAL = {
   eta: '2028-01',
   needed_monthly: null,
   on_track: null,
+  expected_progress: null,
   priority: 50,
 }
 
@@ -1658,7 +2125,7 @@ const SAVINGS = {
   ideas: [
     {
       id: 'cut-restaurantes',
-      icon: '🍽️',
+      icon: 'restaurant',
       title: 'Restaurantes y comida a domicilio: 216,00 € al mes',
       detail: 'Cambiar una cena fuera a la semana por cocinar en casa supone:',
       yearly_saving: eur('648.00'),
@@ -1673,7 +2140,7 @@ const SAVINGS = {
       ...GOAL,
       id: 'g2',
       name: 'Vacaciones',
-      icon: '🏖️',
+      icon: 'beach_access',
       target: eur('2500.00'),
       saved: eur('880.00'),
       monthly: eur('100.00'),
@@ -1683,13 +2150,14 @@ const SAVINGS = {
       eta: '2028-03',
       needed_monthly: eur('180.00'),
       on_track: false,
+      expected_progress: 40,
     },
   ],
 }
 
 const CATS_WITH_SLUGS = [
   ...CATEGORIES,
-  { id: 'c-ocio', name: 'Ocio', icon: '🎟️', color: '#0891b2', hidden: false, slug: 'ocio' },
+  { id: 'c-ocio', name: 'Ocio', icon: 'local_activity', color: 'pink', hidden: false, slug: 'ocio' },
 ]
 
 describe('Ahorro (fase 4)', () => {
@@ -1702,11 +2170,17 @@ describe('Ahorro (fase 4)', () => {
     })
     render(<App />)
     expect(await screen.findByText(/Presupuesto 900/)).toBeInTheDocument()
-    expect(screen.getByRole('meter', { name: 'Supermercado: 109 % del presupuesto' })).toBeInTheDocument()
-    expect(screen.getByText('600 € de 550 €').closest('li')).toHaveClass('budget-over')
-    expect(screen.getByText('300 € de 350 €').closest('li')).toHaveClass('budget-warning')
-    expect(screen.getByText(/86 % · cerca/)).toBeInTheDocument()
-    expect(screen.getByText(/109 % · pasado/)).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: 'Categorías y presupuestos' })
+    const sup = within(table).getByRole('row', { name: /Supermercado/ })
+    expect(within(sup).getByRole('progressbar', { name: 'Supermercado: presupuesto' })).toHaveAttribute(
+      'aria-valuetext',
+      '109 % del presupuesto, pasado',
+    )
+    expect(sup).toHaveTextContent('550 € · pasado')
+    expect(sup).toHaveTextContent(/−50,00 €/)
+    const rest = within(table).getByRole('row', { name: /Restaurantes/ })
+    expect(rest).toHaveTextContent('350 € · cerca')
+    expect(rest).toHaveTextContent('50,00 €')
   })
 
   it('sin presupuesto para todo el gasto no dibuja la línea del total', async () => {
@@ -1716,7 +2190,7 @@ describe('Ahorro (fase 4)', () => {
       'GET /api/v1/budgets': { body: BUDGETS },
     })
     render(<App />)
-    expect(await screen.findByText('600 € de 550 €')).toBeInTheDocument()
+    expect(await screen.findByText(/550 € · pasado/)).toBeInTheDocument()
     expect(screen.queryByText(/Presupuesto 900/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Editar presupuestos' })).toHaveAttribute('href', '#presupuestos')
   })
@@ -1757,8 +2231,9 @@ describe('Ahorro (fase 4)', () => {
       'GET /api/v1/insights/month': { body: OVERVIEW },
     })
     render(<App />)
-    expect(await screen.findByText('300 € de 310 €')).toBeInTheDocument()
-    expect(screen.getByText(/Sobre: arrastra un exceso de 40 € del mes anterior/)).toBeInTheDocument()
+    const row = await screen.findByRole('row', { name: /Restaurantes/ })
+    expect(row).toHaveTextContent('310 €')
+    expect(row).toHaveTextContent('Sobre: arrastra un exceso de 40 € del mes anterior')
   })
 
   it('Presupuestos muestra el arrastre de un sobre y cambia de tipo', async () => {
@@ -1814,12 +2289,13 @@ describe('Ahorro (fase 4)', () => {
     render(<App />)
     expect(await screen.findByText(/Ahorráis de media/)).toHaveTextContent('588 €')
     const fund = screen.getByRole('article', { name: 'Fondo de emergencia' })
-    expect(within(fund).getByRole('img', { name: 'Fondo de emergencia: 68 %' })).toBeInTheDocument()
+    expect(within(fund).getByRole('progressbar', { name: 'Progreso de Fondo de emergencia' })).toHaveAttribute('aria-valuetext', '68 % de la meta')
     expect(fund).toHaveTextContent('lo alcanzáis en enero de 2028')
     const holidays = screen.getByRole('article', { name: 'Vacaciones' })
-    expect(holidays).toHaveTextContent('haría falta apartar 180 €/mes')
+    expect(holidays).toHaveTextContent('Para julio de 2027 necesitáis 180 €/mes')
     expect(screen.getByText('648 €/año')).toBeInTheDocument()
-    expect(screen.getByText(/13,99 € → 17,99 € en julio de 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/\+4,00 € desde jul/)).toBeInTheDocument()
+    expect(screen.getByText(/13,99 € → 17,99 €/)).toBeInTheDocument()
   })
 
   it('anota una aportación a un objetivo, la lista y la borra con «Deshacer»', async () => {
@@ -1840,6 +2316,8 @@ describe('Ahorro (fase 4)', () => {
     })
     render(<App />)
     const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
+    await userEvent.click(within(fund).getByRole('button', { name: 'Aportar' }))
+    expect(within(fund).getByLabelText('Cantidad para Fondo de emergencia')).toHaveFocus()
     await userEvent.type(within(fund).getByLabelText('Cantidad para Fondo de emergencia'), '150')
     await userEvent.type(within(fund).getByLabelText('Nota para Fondo de emergencia'), 'Paga extra')
     await userEvent.click(within(fund).getByRole('button', { name: 'Aportar a Fondo de emergencia' }))
@@ -1847,7 +2325,8 @@ describe('Ahorro (fase 4)', () => {
     expect(JSON.parse(String(post.body))).toEqual({ amount: '150', note: 'Paga extra' })
     expect(await screen.findByText('Aportación anotada')).toBeInTheDocument()
 
-    await userEvent.click(within(fund).getByRole('button', { name: 'Ver aportaciones' }))
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Historial' }))
     const list = await within(fund).findByRole('list', { name: 'Aportaciones a Fondo de emergencia' })
     expect(list).toHaveTextContent('+150,00 €')
     expect(list).toHaveTextContent('Paga extra')
@@ -1867,6 +2346,8 @@ describe('Ahorro (fase 4)', () => {
     })
     render(<App />)
     const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Retirar' }))
     await userEvent.type(within(fund).getByLabelText('Cantidad para Fondo de emergencia'), '40')
     await userEvent.click(within(fund).getByRole('button', { name: 'Retirar de Fondo de emergencia' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
@@ -1878,7 +2359,12 @@ describe('Ahorro (fase 4)', () => {
     loggedIn({ 'GET /api/v1/savings/overview': { body: { ...SAVINGS, goals: [{ ...GOAL, account_id: 'a-pocket' }] } } })
     render(<App />)
     const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
-    expect(within(fund).queryByRole('button', { name: /Aportar a/ })).toBeNull()
+    expect(within(fund).queryByRole('button', { name: 'Aportar' })).toBeNull()
+    expect(fund).toHaveTextContent('saldo de la hucha vinculada')
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    const items = screen.getAllByRole('menuitem').map((m) => m.textContent)
+    expect(items).not.toContain('Retirar')
+    expect(items).not.toContain('Historial')
   })
 
   it('propone repartir una cantidad por prioridad y enlaza el recordatorio mensual', async () => {
@@ -1894,13 +2380,16 @@ describe('Ahorro (fase 4)', () => {
     })
     render(<App />)
     const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
-    const reminder = within(fund).getByRole('link', { name: 'Programar la aportación mensual a Fondo de emergencia' })
-    const href = new URLSearchParams(reminder.getAttribute('href')!.split('?')[1])
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Programar la aportación mensual' }))
+    const href = new URLSearchParams(window.location.hash.split('?')[1])
+    expect(window.location.hash).toMatch(/^#pagos\?/)
     expect(href.get('nombre')).toBe('Aportación a Fondo de emergencia')
     expect(href.get('importe')).toBe('-200.00')
     expect(href.get('fecha')).toBe('2026-11-01')
+    window.location.hash = '#objetivos'
 
-    await userEvent.type(screen.getByLabelText('Cantidad a repartir'), '300')
+    await userEvent.type(await screen.findByLabelText('Cantidad a repartir'), '300')
     await userEvent.click(screen.getByRole('button', { name: 'Sugerir reparto' }))
     const shares = await screen.findByRole('list', { name: 'Reparto sugerido' })
     expect(shares).toHaveTextContent('Fondo de emergencia: 200,00 €')
@@ -1949,13 +2438,14 @@ describe('Ahorro (fase 4)', () => {
       'PATCH /api/v1/goals/g1': { body: GOAL },
     })
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Nuevo objetivo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo objetivo' }))
     await userEvent.type(screen.getByLabelText('Nombre del objetivo'), 'Coche')
     await userEvent.type(screen.getByLabelText('Meta'), '12000')
     await userEvent.type(screen.getByLabelText('Al mes'), '250,50')
     await userEvent.click(screen.getByRole('button', { name: 'Crear objetivo' }))
     const fund = screen.getByRole('article', { name: 'Fondo de emergencia' })
-    await userEvent.click(within(fund).getByRole('button', { name: 'Actualizar' }))
+    await userEvent.click(within(fund).getByRole('button', { name: 'Más acciones de Fondo de emergencia' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Editar' }))
     const monthly = within(fund).getByDisplayValue('200.00')
     await userEvent.clear(monthly)
     await userEvent.type(monthly, '300')
@@ -1963,7 +2453,7 @@ describe('Ahorro (fase 4)', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
     const writes = calls.filter((c) => c.method !== 'GET').map((c) => [c.method, JSON.parse(String(c.body))])
     expect(writes).toEqual([
-      ['POST', { name: 'Coche', icon: '🎯', target: '12000', monthly: '250.50', saved: '0', deadline: null, priority: 50 }],
+      ['POST', { name: 'Coche', icon: 'savings', target: '12000', monthly: '250.50', saved: '0', deadline: null, priority: 50 }],
       ['PATCH', { clear_account: false, monthly: '300', saved: '6120.00', priority: 50 }],
     ])
   })
@@ -1971,7 +2461,7 @@ describe('Ahorro (fase 4)', () => {
 
 describe('Errores al cargar (OF-605)', () => {
   it('si fallan los movimientos de una categoría se ve el error con «Reintentar»', async () => {
-    window.location.hash = '#gastos'
+    window.location.hash = '#gastos?cat=c-super'
     let failures = 1
     loggedIn({
       'GET /api/v1/insights/month': { body: OVERVIEW },
@@ -2010,15 +2500,20 @@ describe('Estado en la URL y menú (OF-801)', () => {
     window.location.hash = '#movimientos?q=luz&sin=1&mes=2026-08'
     const calls = loggedIn()
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     const first = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(first.url.searchParams.get('q')).toBe('luz')
     expect(first.url.searchParams.get('uncategorized')).toBe('true')
-    expect(screen.getByRole('searchbox')).toHaveValue('luz')
+    expect(within(screen.getByRole('main')).getByRole('searchbox')).toHaveValue('luz')
 
-    await userEvent.click(screen.getByLabelText(/Solo sin categoría/))
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Vistas' })).getByRole('link', { name: /Gastos/ }))
     await waitFor(() => expect(window.location.hash).not.toContain('sin=1'))
     expect(window.location.hash).toContain('q=luz')
+    expect(window.location.hash).toContain('tipo=gastos')
+    await waitFor(() => {
+      const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
+      expect(last.url.searchParams.get('kind')).toBe('expense')
+    })
   })
 
   it('el mes elegido va en la URL y el menú lo conserva al cambiar de pantalla', async () => {
@@ -2026,7 +2521,7 @@ describe('Estado en la URL y menú (OF-801)', () => {
     loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Mes anterior' }))
-    await waitFor(() => expect(window.location.hash).toBe('#mes?mes=2026-09'))
+    await waitFor(() => expect(window.location.hash).toBe('#resumen?mes=2026-09'))
     const nav = screen.getByRole('navigation', { name: 'Secciones' })
     expect(within(nav).getByRole('link', { name: /Movimientos/ })).toHaveAttribute('href', '#movimientos?mes=2026-09')
   })
@@ -2035,7 +2530,7 @@ describe('Estado en la URL y menú (OF-801)', () => {
     window.location.hash = '#movimientos?mes=basura'
     const calls = loggedIn()
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     const last = calls.filter((c) => c.url.pathname === '/api/v1/transactions/page').at(-1)!
     expect(last.url.searchParams.get('month')).toBe('2026-10')
   })
@@ -2054,9 +2549,12 @@ describe('Este mes honesto (OF-802)', () => {
     is_partial: true,
     days_elapsed: 20,
     forecast: eur('1400.00'),
+    fixed_charged: eur('120.00'),
+    fixed_total: eur('150.00'),
     pending_charges: [
-      { merchant: 'Gimnasio', category_id: null, amount: eur('30.00'), expected_day: 25, late: false },
-      { merchant: 'Seguro hogar', category_id: null, amount: eur('45.00'), expected_day: 10, late: true },
+      { merchant: 'Gimnasio', category_id: null, amount: eur('30.00'), expected_day: 25, late: false, previous_amount: null, changed_on: null },
+      { merchant: 'Seguro hogar', category_id: null, amount: eur('45.00'), expected_day: 10, late: true, previous_amount: null, changed_on: null },
+      { merchant: 'Netflix', category_id: null, amount: eur('17.99'), expected_day: 27, late: false, previous_amount: eur('13.99'), changed_on: '2026-09' },
     ],
   }
 
@@ -2064,20 +2562,59 @@ describe('Este mes honesto (OF-802)', () => {
     window.location.hash = '#mes'
     loggedIn({ 'GET /api/v1/insights/month': { body: PARTIAL } })
     render(<App />)
-    expect(await screen.findByText(/Al ritmo actual cerraríais el mes en torno a/)).toHaveTextContent('1400 €')
+    expect(await screen.findByText(/Al ritmo actual cerraríais el mes en torno a/)).toHaveTextContent(
+      'en torno a 1.400 € (con las cuotas que faltan).',
+    )
     const list = screen.getByRole('list', { name: 'Cargos pendientes' })
-    expect(within(list).getByText('Gimnasio')).toBeInTheDocument()
-    expect(within(list).getByText(/día 25/)).toBeInTheDocument()
-    expect(within(list).getByText(/Seguro hogar/).closest('li')).toHaveTextContent('aún no ha llegado')
+    expect(within(list).getByText('Gimnasio').closest('li')).toHaveTextContent('Cuota habitual')
+    expect(within(list).getByLabelText('Día 25')).toBeInTheDocument()
+    expect(within(list).getByText(/Seguro hogar/).closest('li')).toHaveTextContent('Solía llegar el día 10 y aún no ha llegado')
+    expect(within(list).getByText('Netflix').closest('li')).toHaveTextContent('Subió de 13,99 € en sept.')
+    // Lo que falta por cobrar de las cuotas fijas: 150 € − 120 € ya cargados.
+    const kpis = screen.getByRole('region', { name: 'Indicadores del mes' })
+    expect(kpis).toHaveTextContent('Cargos fijos pendientes30,00 €')
+    expect(kpis).toHaveTextContent('3 cargos hasta el 27 de')
+    expect(kpis).toHaveTextContent('120,00 € de 150,00 € ya cargados')
   })
 
   it('un mes cerrado no hace previsión ni lista cargos', async () => {
     window.location.hash = '#mes'
     loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Este mes' })
+    await screen.findByRole('heading', { level: 1, name: /^Resumen de / })
     expect(screen.queryByText(/Al ritmo actual/)).toBeNull()
     expect(screen.queryByRole('list', { name: 'Cargos pendientes' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Próximos cargos' })).toBeNull()
+    expect(screen.getByText(/Octubre cerró en 1\.000 €; septiembre, en 800 €\./)).toBeInTheDocument()
+  })
+
+  it('sin presupuestos la tabla invita a ponerlos y no inventa columnas vacías de datos', async () => {
+    window.location.hash = '#resumen'
+    loggedIn({
+      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/budgets': { body: { ...BUDGETS, items: [], total_amount: null, total_spent: eur('0.00') } },
+    })
+    render(<App />)
+    expect(await screen.findByText(/Aún no tenéis presupuestos/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Poner presupuestos' })).toHaveAttribute('href', '#presupuestos')
+    const row = screen.getByRole('row', { name: /Supermercado/ })
+    expect(row).toHaveTextContent('600,00 €')
+    expect(within(row).queryByRole('progressbar')).toBeNull()
+    // Lo que no tiene categoría se manda a clasificar.
+    expect(within(screen.getByRole('row', { name: /Sin categoría/ })).getByRole('link', { name: 'Clasificar' })).toHaveAttribute(
+      'href',
+      '#movimientos?sin=1',
+    )
+  })
+
+  it('una categoría de la tabla lleva a su análisis', async () => {
+    window.location.hash = '#resumen'
+    loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW } })
+    render(<App />)
+    const row = await screen.findByRole('row', { name: /Restaurantes/ })
+    expect(within(row).getByRole('link', { name: /Restaurantes/ }).getAttribute('href')).toMatch(/^#analisis\?.*cat=c-rest/)
+    expect(row).toHaveTextContent('+200 €')
+    expect(screen.getByRole('row', { name: /Supermercado/ })).toHaveTextContent('+100 €')
   })
 
   it('explica que parte de un presupuesto son cuotas fijas', async () => {
@@ -2092,7 +2629,7 @@ describe('Este mes honesto (OF-802)', () => {
       },
     })
     render(<App />)
-    expect(await screen.findByText(/120 € son cuotas fijas/)).toBeInTheDocument()
+    expect(await screen.findByText(/120 € en cuotas fijas/)).toBeInTheDocument()
     expect(screen.queryByText(/cerca/)).toBeNull()
   })
 })
@@ -2121,26 +2658,20 @@ describe('Accesibilidad (OF-804)', () => {
     'GET /api/v1/me/patterns': { body: [] },
   })
 
-  /** Reglas de WCAG 2.1 A/AA. El contraste se comprueba aparte: jsdom no calcula estilos de CSS. */
-  async function violations(): Promise<string[]> {
-    const result = await axe.run(document.body, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-      rules: { 'color-contrast': { enabled: false } },
-    })
-    return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
-  }
+  const violations = () => axeViolations()
 
   const SCREENS: Array<[string, string, string]> = [
-    ['mes', 'Este mes', 'heading'],
-    ['gastos', '¿En qué gastamos?', 'heading'],
-    ['evolucion', 'Evolución', 'heading'],
-    ['ahorrar', 'Ahorrar', 'heading'],
+    ['resumen', 'Resumen', 'heading'],
+    ['analisis', 'Análisis', 'heading'],
+    ['objetivos', 'Objetivos y ahorro', 'heading'],
     ['movimientos', 'Movimientos', 'heading'],
     ['importar', 'Importar extracto', 'heading'],
     ['categorias', 'Categorías', 'heading'],
     ['presupuestos', 'Presupuestos', 'heading'],
-    ['reglas', 'Reglas', 'heading'],
+    ['reglas', 'Reglas aprendidas', 'heading'],
+    ['condiciones', 'Reglas con condiciones', 'heading'],
     ['comercios', 'Comercios', 'heading'],
+    ['exportar', 'Exportar datos', 'heading'],
     ['ajustes', 'Ajustes', 'heading'],
     ['cambios', 'Mis cambios', 'heading'],
   ]
@@ -2149,7 +2680,8 @@ describe('Accesibilidad (OF-804)', () => {
     window.location.hash = `#${hash}`
     loggedIn(mocks())
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    // Resumen titula con el mes: «Resumen de Octubre 2026».
+    expect(await screen.findByRole('heading', { level: 1, name: hash === 'resumen' ? /^Resumen de / : title })).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
     expect(await violations()).toEqual([])
     expect(document.title).toBe(`${title} · OpenFinance`)
@@ -2180,10 +2712,10 @@ describe('Accesibilidad (OF-804)', () => {
   it('al cambiar de pantalla el foco pasa al contenido y hay un enlace para saltar el menú', async () => {
     loggedIn(mocks())
     render(<App />)
-    await screen.findByRole('table')
+    await screen.findByRole('region', { name: 'Lista de movimientos' })
     expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveAttribute('href', '#contenido')
-    const nav = screen.getByRole('navigation', { name: 'Secciones' })
-    await userEvent.click(within(nav).getByRole('link', { name: /Importar/ }))
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    await userEvent.click(within(nav).getByRole('link', { name: 'Importar extracto' }))
     await screen.findByRole('heading', { level: 1, name: 'Importar extracto' })
     expect(screen.getByRole('main')).toHaveFocus()
   })
@@ -2191,7 +2723,7 @@ describe('Accesibilidad (OF-804)', () => {
   it('un importe mal escrito se avisa junto al campo y le devuelve el foco', async () => {
     loggedIn(mocks())
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: '+ Añadir a mano' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Añadir a mano' }))
     await userEvent.type(screen.getByLabelText(/Concepto/), 'Pan')
     await userEvent.type(screen.getByLabelText(/Importe/), 'abc')
     await userEvent.click(screen.getByRole('button', { name: 'Añadir' }))
@@ -2202,7 +2734,7 @@ describe('Accesibilidad (OF-804)', () => {
   })
 
   it('Ajustes dice qué versión hay y cómo activar el aviso de versiones nuevas', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=version'
     loggedIn(mocks())
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'Versión' })).toBeInTheDocument()
@@ -2211,7 +2743,7 @@ describe('Accesibilidad (OF-804)', () => {
   })
 
   it('una contraseña actual incorrecta se señala en su campo, sin cerrar la sesión', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuenta'
     loggedIn({
       ...mocks(),
       'POST /api/v1/me/password': { status: 422, body: { detail: 'La contraseña actual no es correcta' } },
@@ -2248,21 +2780,21 @@ describe('Apariencia y app instalable (OF-805)', () => {
   })
 
   it('el tema oscuro se elige en Ajustes, se aplica y se recuerda', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=apariencia'
     loggedIn({ 'GET /api/v1/me/patterns': { body: [] } })
     render(<App />)
     const group = await screen.findByRole('radiogroup', { name: 'Apariencia' })
-    expect(within(group).getByLabelText('Como el sistema')).toBeChecked()
+    expect(within(group).getByLabelText('Sistema')).toBeChecked()
     await userEvent.click(within(group).getByLabelText('Oscuro'))
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     expect(window.localStorage.getItem('openfinance-theme')).toBe('dark')
-    await userEvent.click(within(group).getByLabelText('Como el sistema'))
+    await userEvent.click(within(group).getByLabelText('Sistema'))
     expect(document.documentElement).not.toHaveAttribute('data-theme')
     expect(window.localStorage.getItem('openfinance-theme')).toBeNull()
   })
 
   it('si el navegador no deja guardar, el tema vale para esta visita', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=apariencia'
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('bloqueado')
     })
@@ -2277,8 +2809,8 @@ describe('Simulador e ideas (OF-806)', () => {
   const MANY = Array.from({ length: 9 }, (_, i) => ({
     id: `c-${i}`,
     name: `Categoría ${i}`,
-    icon: '🏷️',
-    color: '#000000',
+    icon: 'sell',
+    color: 'slate',
     hidden: false,
     slug: `cat-${i}`,
   }))
@@ -2459,6 +2991,8 @@ describe('Pagos programados', () => {
   })
 
   const eurm = (amount: string) => ({ amount, currency: 'EUR' })
+  // «¿Cuánto podéis gastar al día?» va con los próximos cargos: solo en el mes en curso.
+  const NOW = { ...OVERVIEW, is_partial: true, days_elapsed: 10, daily: OVERVIEW.daily.slice(0, 10) }
   const ALLOWANCE = {
     status: 'ok',
     balance: eurm('1227.26'),
@@ -2477,14 +3011,14 @@ describe('Pagos programados', () => {
   it('Este mes enseña cuánto se puede gastar hoy, con su cuenta y los sobres', async () => {
     window.location.hash = '#mes'
     loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/insights/month': { body: NOW },
       'GET /api/v1/allowance': { body: ALLOWANCE },
     })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Hoy podéis gastar' })
+    const card = await screen.findByRole('region', { name: '¿Cuánto podéis gastar al día?' })
     expect(card).toHaveTextContent('18,18 € al día')
     expect(card).toHaveTextContent('cuando llega Nómina (18 días)')
-    expect(card).toHaveTextContent('1227,26 € menos 900,00 € de pagos pendientes')
+    expect(card).toHaveTextContent('1.227,26 € menos 900,00 € de pagos pendientes')
     expect(within(card).getByRole('list', { name: 'Pagos que se descuentan' })).toHaveTextContent('Alquiler')
     expect(within(card).getByRole('list', { name: 'Sobres' })).toHaveTextContent('quedan 52,66 € en el sobre')
   })
@@ -2538,27 +3072,27 @@ describe('Pagos programados', () => {
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Avisos' })
     expect(card).toHaveTextContent('La conexión con Bankinter caduca')
-    expect(within(card).getByRole('link', { name: 'Ir a Ajustes' })).toHaveAttribute('href', '#ajustes')
+    expect(within(card).getByRole('link', { name: 'Ir a Ajustes' })).toHaveAttribute('href', '#ajustes?seccion=banco')
   })
 
   it('sin avisos no hay tarjeta, y si no se pueden pedir Este mes sigue funcionando', async () => {
     window.location.hash = '#mes'
     loggedIn({ 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/alerts': { body: [] } })
     render(<App />)
-    await screen.findByRole('heading', { name: '¿En qué se ha ido?' })
+    await screen.findByRole('heading', { name: 'Categorías y presupuestos' })
     expect(screen.queryByRole('region', { name: 'Avisos' })).toBeNull()
   })
 
   it('si no llega, la tarjeta lo dice en lugar de repartir', async () => {
     window.location.hash = '#mes'
     loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/insights/month': { body: NOW },
       'GET /api/v1/allowance': {
         body: { ...ALLOWANCE, short: true, available: eurm('-400.00'), per_day: eurm('0.00'), committed: eurm('1627.26') },
       },
     })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Hoy podéis gastar' })
+    const card = await screen.findByRole('region', { name: '¿Cuánto podéis gastar al día?' })
     expect(within(card).getByRole('alert')).toHaveTextContent('no llega hasta el')
     expect(card).not.toHaveTextContent(/€ al día/)
   })
@@ -2566,13 +3100,13 @@ describe('Pagos programados', () => {
   it('sin pagos programados no se inventa ninguna cifra', async () => {
     window.location.hash = '#mes'
     loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/insights/month': { body: NOW },
       'GET /api/v1/allowance': {
         body: { ...ALLOWANCE, status: 'no_schedule', balance: null, committed: null, available: null, per_day: null, days: null, until: null, horizon: null, pending: [], next_income: null, envelopes: [] },
       },
     })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Hoy podéis gastar' })
+    const card = await screen.findByRole('region', { name: '¿Cuánto podéis gastar al día?' })
     expect(card).toHaveTextContent('Programad el alquiler')
     expect(card).not.toHaveTextContent(/€ al día/)
     expect(within(card).getByRole('link', { name: /Programad el alquiler/ })).toHaveAttribute('href', '#pagos')
@@ -2581,12 +3115,12 @@ describe('Pagos programados', () => {
   it('sin cuenta conjunta la tarjeta no aparece', async () => {
     window.location.hash = '#mes'
     loggedIn({
-      'GET /api/v1/insights/month': { body: OVERVIEW },
+      'GET /api/v1/insights/month': { body: NOW },
       'GET /api/v1/allowance': { body: { ...ALLOWANCE, status: 'no_balance' } },
     })
     render(<App />)
-    await screen.findByRole('heading', { name: 'Este mes' })
-    expect(screen.queryByRole('region', { name: 'Hoy podéis gastar' })).toBeNull()
+    await screen.findByRole('heading', { name: 'Próximos cargos' })
+    expect(screen.queryByRole('region', { name: '¿Cuánto podéis gastar al día?' })).toBeNull()
   })
 
   it('un cargo detectado llega con su nombre, importe y fecha ya puestos', async () => {
@@ -2647,7 +3181,7 @@ describe('Notificaciones push (OF-1302)', () => {
   })
 
   it('sin claves VAPID Ajustes lo dice y no ofrece activar nada', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=notificaciones'
     loggedIn(base({ ...NOTIFICATIONS, configured: false, public_key: null }))
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Notificaciones' })
@@ -2656,7 +3190,7 @@ describe('Notificaciones push (OF-1302)', () => {
   })
 
   it('si el navegador no admite push, explica qué hace falta', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=notificaciones'
     loggedIn(base(NOTIFICATIONS))
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Notificaciones' })
@@ -2665,7 +3199,7 @@ describe('Notificaciones push (OF-1302)', () => {
 
   it('guarda qué avisos se quieren recibir', async () => {
     supportPush()
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=notificaciones'
     const calls = loggedIn({
       ...base(NOTIFICATIONS),
       'PUT /api/v1/notifications/preferences': {
@@ -2684,7 +3218,7 @@ describe('Notificaciones push (OF-1302)', () => {
   it('sin permiso del navegador no se suscribe nada', async () => {
     supportPush()
     vi.stubGlobal('Notification', Object.assign(class {}, { requestPermission: async () => 'denied' }))
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=notificaciones'
     const calls = loggedIn(base(NOTIFICATIONS))
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Activar en este dispositivo' }))
@@ -2783,7 +3317,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('sin configuración lo dice y no ofrece conectar', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     loggedIn(base({ configured: false, connections: [] }))
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Banco' })
@@ -2792,7 +3326,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('enseña la conexión, enlaza una cuenta y se puede revocar', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     const calls = loggedIn({
       ...base({ configured: true, connections: [connection()] }),
       'PUT /api/v1/bank/connections/conn-1/link': {
@@ -2815,7 +3349,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('sincronizar ahora cuenta los movimientos nuevos o dice por qué no', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     const calls = loggedIn({
       ...base({ configured: true, connections: [connection({ links: [link({ account_id: 'a-joint' })] })] }),
       'POST /api/v1/bank/connections/conn-1/sync': {
@@ -2831,7 +3365,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('al sincronizar cuenta también lo conciliado y enseña la diferencia con el saldo del banco', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     const eur = (amount: string) => ({ amount, currency: 'EUR' })
     loggedIn({
       ...base({
@@ -2853,13 +3387,13 @@ describe('Conexión con el banco (OF-1401)', () => {
     })
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Banco' })
-    expect(card).toHaveTextContent('Diferencia con el saldo del banco: -12,50 €')
+    expect(card).toHaveTextContent('Diferencia con el saldo del banco: −12,50 €')
     await userEvent.click(within(card).getByRole('button', { name: 'Sincronizar ahora' }))
     expect(await screen.findByText('1 movimiento nuevo · 2 conciliados con lo que ya tenías')).toBeInTheDocument()
   })
 
   it('un fallo del banco al sincronizar se enseña tal cual', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     loggedIn({
       ...base({ configured: true, connections: [connection()] }),
       'POST /api/v1/bank/connections/conn-1/sync': {
@@ -2877,7 +3411,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('avisa cuando el consentimiento caduca pronto', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     loggedIn(base({ configured: true, connections: [connection({ expires_soon: true })] }))
     render(<App />)
     expect(await screen.findByText(/caduca pronto/)).toBeInTheDocument()
@@ -2892,15 +3426,29 @@ describe('Conexión con el banco (OF-1401)', () => {
     })
     render(<App />)
     expect(await screen.findByText(/Banco conectado/)).toBeInTheDocument()
-    expect(window.location.hash).toBe('#ajustes')
+    expect(window.location.hash).toBe('#ajustes?seccion=banco')
     expect(window.location.search).toBe('')
     const posts = calls.filter((c) => c.url.pathname === '/api/v1/bank/connections/complete')
     expect(posts).toHaveLength(1)
     expect(JSON.parse(String(posts[0]?.body))).toEqual({ state: 's3cret', code: 'c0de' })
   })
 
+  it('al volver del banco a #ajustes sin sección se abre Banco y se queda ahí (OF-1816)', async () => {
+    window.history.replaceState(null, '', '/?code=c0de&state=otro#ajustes')
+    loggedIn({
+      ...base({ configured: true, connections: [] }),
+      'POST /api/v1/bank/connections/complete': { body: connection() },
+    })
+    render(<App />)
+    expect(await screen.findByText(/Banco conectado/)).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+    const nav = screen.getByRole('navigation', { name: 'Secciones de Ajustes' })
+    expect(within(nav).getByRole('link', { name: 'Banco' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('region', { name: 'Banco' })).toBeInTheDocument()
+  })
+
   it('conectar lleva a la dirección que da el banco', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign })
     const calls = loggedIn({
@@ -2909,7 +3457,7 @@ describe('Conexión con el banco (OF-1401)', () => {
     })
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Banco' })
-    await userEvent.type(within(card).getByLabelText('Banco'), 'Revolut')
+    await userEvent.type(within(card).getByRole('combobox', { name: 'Banco' }), 'Revolut')
     await userEvent.click(within(card).getByRole('button', { name: 'Conectar' }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://bank.example/auth'))
     const post = calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/v1/bank/connections')
@@ -2947,11 +3495,14 @@ describe('Patrimonio neto (OF-1501)', () => {
     window.location.hash = '#patrimonio'
     loggedIn({ 'GET /api/v1/net-worth': { body: WORTH } })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Patrimonio neto' })
-    expect(card).toHaveTextContent('1500,00 €')
-    expect(card).toHaveTextContent('2000,00 € de activos menos 500,00 € de deudas')
-    expect(card).toHaveTextContent('No entran las cuentas en USD')
-    expect(screen.getByRole('region', { name: 'Por tipo de cuenta' })).toHaveTextContent('Tarjetas · -500,00 €')
+    const kpis = await screen.findByRole('region', { name: 'Indicadores del patrimonio' })
+    const card = within(kpis).getByRole('article', { name: 'Patrimonio neto' })
+    expect(card).toHaveTextContent('1.500,00 €')
+    expect(card).toHaveTextContent('2.000,00 € de activos menos 500,00 € de deudas')
+    expect(within(kpis).getByRole('article', { name: 'Deudas' })).toHaveTextContent('500 €')
+    expect(screen.getByText(/No entran las cuentas en USD/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Patrimonio neto' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Por tipo de cuenta' })).toHaveTextContent('Tarjetas · −500,00 €')
     expect(screen.getByRole('region', { name: 'Cuentas del patrimonio' })).toHaveTextContent('Viajes USD')
     expect(screen.getByRole('region', { name: 'Cuentas del patrimonio' })).toHaveTextContent('sin tipo de cambio, no entra')
     expect(screen.getByRole('img', { name: 'Patrimonio neto a fin de cada mes' })).toBeInTheDocument()
@@ -2967,9 +3518,9 @@ describe('Patrimonio neto (OF-1501)', () => {
       },
     })
     render(<App />)
-    await screen.findByRole('region', { name: 'Patrimonio neto' })
+    await screen.findByRole('region', { name: 'Indicadores del patrimonio' })
     expect(screen.queryByRole('img', { name: 'Patrimonio neto a fin de cada mes' })).toBeNull()
-    expect(screen.getByRole('table', { name: 'Patrimonio a fin de cada mes' })).toHaveTextContent('-200,00 €')
+    expect(screen.getByRole('table', { name: 'Patrimonio a fin de cada mes' })).toHaveTextContent('−200,00 €')
   })
 
   it('si no se puede cargar lo dice y deja reintentar', async () => {
@@ -3004,14 +3555,16 @@ describe('Flujo de caja (OF-1502)', () => {
     window.location.hash = '#flujo'
     loggedIn({ 'GET /api/v1/cash-flow': { body: FLOW } })
     render(<App />)
-    const card = await screen.findByRole('region', { name: 'Flujo de caja' })
-    expect(card).toHaveTextContent('3 cuentas bancarias y de efectivo')
-    const table = within(card).getByRole('table', { name: 'Flujo de caja por mes' })
+    const kpis = await screen.findByRole('region', { name: 'Indicadores del flujo de caja' })
+    expect(within(kpis).getByRole('article', { name: 'Saldo líquido' })).toHaveTextContent('1.150 €3 cuentas bancarias y de efectivo')
+    // La variación es la del último mes completo, no la del que está en curso.
+    expect(within(kpis).getByRole('article', { name: 'Variación de octubre de 2026' })).toHaveTextContent('+200,00 €')
+    const table = screen.getByRole('table', { name: 'Flujo de caja por mes' })
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(4)
     expect(rows[1]).toHaveTextContent('noviembre de 2026 (en curso)')
-    expect(rows[1]).toHaveTextContent('-50,00 €')
-    expect(within(card).getByRole('img', { name: 'Saldo líquido a fin de cada mes' })).toBeInTheDocument()
+    expect(rows[1]).toHaveTextContent('−50,00 €')
+    expect(screen.getByRole('img', { name: 'Saldo líquido a fin de cada mes' })).toBeInTheDocument()
   })
 
   it('avisa de las cuentas en otra moneda que no entran', async () => {
@@ -3025,7 +3578,7 @@ describe('Flujo de caja (OF-1502)', () => {
     window.location.hash = '#flujo'
     loggedIn({ 'GET /api/v1/cash-flow': { body: { ...FLOW, months: [month('2026-10', '-300.00', '-100.00'), FLOW.months[2]] } } })
     render(<App />)
-    await screen.findByRole('region', { name: 'Flujo de caja' })
+    await screen.findByRole('heading', { level: 1, name: 'Flujo de caja' })
     expect(screen.queryByRole('img', { name: 'Saldo líquido a fin de cada mes' })).toBeNull()
   })
 })
@@ -3160,7 +3713,7 @@ describe('Personas del hogar (OF-1601)', () => {
   })
 
   it('quien administra cambia roles y quita personas, pero no se quita a sí mismo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=hogar'
     const calls = loggedIn(
       base({
         'PUT /api/v1/household/members/u-elena/role': { status: 204 },
@@ -3181,7 +3734,7 @@ describe('Personas del hogar (OF-1601)', () => {
   })
 
   it('la invitación enseña el enlace una vez y se puede revocar', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=hogar'
     const pending = { id: 'i-1', role: 'editor', created_at: '2026-11-03T10:00:00Z', expires_at: '2026-11-10T10:00:00Z' }
     const calls = loggedIn(
       base({
@@ -3203,7 +3756,7 @@ describe('Personas del hogar (OF-1601)', () => {
   })
 
   it('quien solo mira ve el aviso y ningún control de gestión', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=hogar'
     mockApi({
       'GET /api/v1/me': { body: { ...ME, role: 'viewer' } },
       'GET /api/v1/accounts': { body: ACCOUNTS },
@@ -3233,7 +3786,7 @@ describe('Personas del hogar (OF-1601)', () => {
     await userEvent.type(screen.getByLabelText(/^Contraseña/), 'contraseña-larga-1')
     await userEvent.type(screen.getByLabelText('Repite la contraseña'), 'contraseña-larga-1')
     await userEvent.click(screen.getByRole('button', { name: 'Unirme' }))
-    expect(await screen.findByText('Nuestra casa')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Nuestra casa/ })).toBeInTheDocument()
     const sent = calls.find((c) => c.url.pathname === '/api/v1/auth/invitations/accept')!
     expect(JSON.parse(String(sent.body))).toEqual({
       token: 'tok-abc_123',
@@ -3277,7 +3830,7 @@ describe('Tokens de la API (OF-1701)', () => {
   })
 
   it('crea un token, lo enseña una vez y lo revoca', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=integraciones'
     let listed: object[] = []
     const calls = loggedIn(
       base({
@@ -3308,7 +3861,7 @@ describe('Tokens de la API (OF-1701)', () => {
   })
 
   it('explica cómo conectar un cliente MCP si está encendido', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=integraciones'
     loggedIn(base({ 'GET /api/v1/me/tokens': { body: [] }, 'GET /api/v1/integrations': { body: { mcp_enabled: true, mcp_path: '/mcp' } } }))
     render(<App />)
     const mcp = await screen.findByLabelText('Servidor MCP')
@@ -3317,7 +3870,7 @@ describe('Tokens de la API (OF-1701)', () => {
   })
 
   it('dice cómo encender el MCP si está apagado', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=integraciones'
     loggedIn(base({ 'GET /api/v1/me/tokens': { body: [] }, 'GET /api/v1/integrations': { body: { mcp_enabled: false, mcp_path: '/mcp' } } }))
     render(<App />)
     const mcp = await screen.findByLabelText('Servidor MCP')
@@ -3325,7 +3878,7 @@ describe('Tokens de la API (OF-1701)', () => {
   })
 
   it('marca los caducados y los que no se han usado', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=integraciones'
     loggedIn(
       base({
         'GET /api/v1/me/tokens': {
@@ -3407,7 +3960,10 @@ describe('Reparto de gastos (OF-1602)', () => {
     loggedIn(data())
     render(<App />)
     const balances = await screen.findByRole('region', { name: 'Quién debe a quién' })
-    expect(within(balances).getByRole('list', { name: 'Saldos' })).toHaveTextContent('Raúl · +60,00 €')
+    const raul = within(within(balances).getByRole('list', { name: 'Saldos' })).getAllByRole('listitem')[0]
+    expect(raul).toHaveTextContent('Raúl')
+    expect(raul).toHaveTextContent('pagó 90,00 € · le tocaba 30,00 €')
+    expect(within(raul).getByText('+60,00 €')).toHaveClass('pos')
     const suggested = within(balances).getByRole('list', { name: 'Pagos sugeridos' })
     expect(suggested).toHaveTextContent('Elena paga 30,00 € a Raúl')
     expect(screen.getByRole('region', { name: 'Gastos compartidos' })).toHaveTextContent('Luz')
@@ -3502,7 +4058,7 @@ describe('Reparto de gastos (OF-1602)', () => {
     expect(await screen.findByRole('button', { name: /Reintentar/ })).toBeInTheDocument()
   })
 
-  const TRIP = { id: 'ev-1', name: 'Roma', icon: '🧳', starts_on: null, ends_on: null, closed: false }
+  const TRIP = { id: 'ev-1', name: 'Roma', icon: 'luggage', starts_on: null, ends_on: null, closed: false }
   const SUMMARY = {
     event: TRIP,
     total: eurs('120.00'),
@@ -3550,7 +4106,7 @@ describe('Reparto de gastos (OF-1602)', () => {
     render(<App />)
     const form = await screen.findByRole('region', { name: 'Nuevo gasto compartido' })
     const select = within(form).getByLabelText('Viaje o evento')
-    expect(within(select).getByRole('option', { name: '🧳 Roma' })).toBeInTheDocument()
+    expect(within(select).getByRole('option', { name: 'Roma' })).toBeInTheDocument()
     expect(within(select).queryByRole('option', { name: /Cerrado/ })).toBeNull()
   })
 
@@ -3672,5 +4228,514 @@ describe('Asistente (OF-1704)', () => {
     expect(within(list).queryByRole('button', { name: 'Aprobar' })).toBeNull()
     expect(within(list).getByRole('button', { name: 'Retirar' })).toBeInTheDocument()
     expect(within(list).getByText(/otra persona del hogar/)).toBeInTheDocument()
+  })
+})
+
+describe('Sin emoji en pantalla (OF-1803)', () => {
+  const EMOJI = /\p{Extended_Pictographic}|️/u
+  const SCREENS: Array<[string, string | RegExp, Parameters<typeof mockApi>[0]]> = [
+    ['#resumen', /^Resumen de /, { 'GET /api/v1/insights/month': { body: OVERVIEW }, 'GET /api/v1/budgets': { body: BUDGETS } }],
+    ['#analisis', 'Análisis', { 'GET /api/v1/insights/trends': { body: TRENDS } }],
+    ['#gastos?cat=c-super', 'Supermercado', { 'GET /api/v1/insights/category': { body: DETAIL } }],
+    ['#objetivos', 'Objetivos y ahorro', { 'GET /api/v1/categories': { body: CATS_WITH_SLUGS }, 'GET /api/v1/savings/overview': { body: SAVINGS } }],
+    ['#movimientos', 'Movimientos', {}],
+    ['#categorias', 'Categorías', {}],
+  ]
+
+  it.each(SCREENS)('%s no pinta emoji: los iconos son SVG', async (hash, heading, routes) => {
+    window.location.hash = hash
+    loggedIn(routes)
+    const { container } = render(<App />)
+    await screen.findByRole('heading', { name: heading, level: 1 })
+    await waitFor(() => expect(container.querySelector('[data-icon]')).not.toBeNull())
+    expect(container.textContent).not.toMatch(EMOJI)
+    const labels = [...container.querySelectorAll('[aria-label],[title]')].map(
+      (el) => `${el.getAttribute('aria-label') ?? ''}${el.getAttribute('title') ?? ''}`,
+    )
+    expect(labels.filter((l) => EMOJI.test(l))).toEqual([])
+  })
+})
+
+describe('Análisis (OF-1811)', () => {
+  const PARTIAL = { ...TRENDS, months: TRENDS.months.map((m, i) => (i === 11 ? { ...m, is_partial: true } : m)) }
+  const trendsCalls = (calls: ReturnType<typeof loggedIn>) => calls.filter((c) => c.url.pathname === '/api/v1/insights/trends')
+
+  it('resume el periodo con indicadores, gráficos y la tabla de categorías', async () => {
+    window.location.hash = '#analisis'
+    const calls = loggedIn({ 'GET /api/v1/insights/trends': { body: PARTIAL } })
+    const { container } = render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Análisis' })).toBeInTheDocument()
+    expect(screen.getByText('Hogar · noviembre 2025 – octubre 2026')).toBeInTheDocument()
+    const req = trendsCalls(calls).at(-1)!
+    expect([req.url.searchParams.get('months'), req.url.searchParams.get('view')]).toEqual(['12', 'household'])
+
+    const kpis = screen.getByRole('region', { name: 'Indicadores del periodo' })
+    expect(within(kpis).getByRole('article', { name: 'Ahorrado en el periodo' })).toHaveTextContent('21.500 €60 % de todo lo que entró')
+    expect(within(kpis).getByRole('article', { name: 'Gasto medio mensual' })).toHaveTextContent('1.000 €12.000 € en total · meses completos')
+    expect(within(kpis).getByRole('article', { name: 'Mejor y peor mes' })).toHaveTextContent(
+      'Enero 2.000 €Peor: agosto, −500 €. En agosto el gasto superó a los ingresos',
+    )
+
+    // Barras apiladas: 12 meses, la media y el mes en curso marcado también en la tabla accesible.
+    expect(container.querySelectorAll('[data-stack]')).toHaveLength(12)
+    expect(container.querySelectorAll('[data-partial]')).toHaveLength(1)
+    expect(screen.getByText('Octubre está en curso. Línea discontinua: media mensual.')).toBeInTheDocument()
+    expect(screen.getByText('Media 1.000 €')).toBeInTheDocument()
+    const stacked = screen.getByRole('table', { name: /^Gasto mensual por categoría/ })
+    expect(within(stacked).getByRole('rowheader', { name: 'oct (en curso)' })).toBeInTheDocument()
+    expect(within(stacked).getAllByRole('row')).toHaveLength(12)
+
+    // Ahorro con negativos: el mes de agosto va por debajo de cero.
+    const savings = screen.getByRole('table', { name: /^Ahorro mensual/ })
+    expect(within(savings).getAllByRole('row')[9]).toHaveTextContent('ago−500,00 €')
+
+    const table = screen.getByRole('table', { name: 'Gasto por categoría en el periodo' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('Supermercado600 €60 %')
+    expect(rows[1]).toHaveTextContent('Sin categoría400 €40 %')
+    expect(within(rows[0]).getByRole('img', { name: /^7\.200,00\s€ en el periodo; el mes más alto, nov con 600\s€$/ })).toBeInTheDocument()
+    expect(within(rows[0]).getByRole('link', { name: 'Supermercado' })).toHaveAttribute('href', '#analisis?cat=c-super')
+    expect(within(rows[1]).getByRole('link', { name: 'Sin categoría' })).toHaveAttribute('href', '#analisis?cat=none')
+    expect(screen.getByRole('link', { name: 'Exportar informe' })).toHaveAttribute('href', '#informes')
+  })
+
+  it('el periodo se elige con 3, 6 o 12 meses y va en la URL', async () => {
+    window.location.hash = '#analisis?mes=2026-05'
+    const calls = loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS } })
+    render(<App />)
+    const group = await screen.findByRole('radiogroup', { name: 'Periodo' })
+    expect(within(group).getByRole('radio', { name: '12 meses' })).toBeChecked()
+    await userEvent.click(within(group).getByRole('radio', { name: '6 meses' }))
+    // Un periodo fijo son los últimos meses hasta hoy.
+    expect(window.location.hash).toBe('#analisis?periodo=6')
+    await waitFor(() => expect(trendsCalls(calls).at(-1)!.url.searchParams.get('months')).toBe('6'))
+    expect(trendsCalls(calls).at(-1)!.url.searchParams.get('month')).toBe('2026-10')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(within(group).getByRole('radio', { name: '3 meses' })).toHaveFocus()
+    await waitFor(() => expect(trendsCalls(calls).at(-1)!.url.searchParams.get('months')).toBe('3'))
+  })
+
+  it('el periodo personalizado elige el mes final y hasta 36 meses', async () => {
+    window.location.hash = '#analisis?periodo=personalizado&meses=40&mes=2026-03'
+    const calls = loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS } })
+    render(<App />)
+    const months = await screen.findByRole('spinbutton', { name: 'Meses' })
+    expect(months).toHaveValue(36)
+    const req = trendsCalls(calls).at(-1)!
+    expect([req.url.searchParams.get('months'), req.url.searchParams.get('month')]).toEqual(['36', '2026-03'])
+    fireEvent.change(months, { target: { value: '24' } })
+    await waitFor(() => expect(trendsCalls(calls).at(-1)!.url.searchParams.get('months')).toBe('24'))
+    expect(window.location.hash).toContain('meses=24')
+    expect(screen.getByText('Hogar · abril 2024 – marzo 2026')).toBeInTheDocument()
+  })
+
+  it('una categoría abre su detalle y «Volver a Análisis» regresa con el mismo periodo', async () => {
+    window.location.hash = '#analisis?periodo=6'
+    loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS }, 'GET /api/v1/insights/category': { body: DETAIL } })
+    render(<App />)
+    const table = await screen.findByRole('table', { name: 'Gasto por categoría en el periodo' })
+    await userEvent.click(within(table).getByRole('link', { name: 'Supermercado' }))
+    expect(await screen.findByRole('heading', { name: /Supermercado · últimos 12 meses/ })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveFocus()
+    const back = screen.getByRole('link', { name: 'Volver a Análisis' })
+    expect(back).toHaveAttribute('href', '#analisis?periodo=6')
+    await userEvent.click(back)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Análisis' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '6 meses' })).toBeChecked()
+  })
+
+  it('«Solo mío» pide la evolución de tus cuentas', async () => {
+    window.location.hash = '#analisis?vista=mine'
+    const calls = loggedIn({ 'GET /api/v1/insights/trends': { body: TRENDS } })
+    render(<App />)
+    expect(await screen.findByText('Tus cuentas personales · noviembre 2025 – octubre 2026')).toBeInTheDocument()
+    expect(trendsCalls(calls).at(-1)!.url.searchParams.get('view')).toBe('mine')
+  })
+
+  it('sin datos en el periodo invita a importar', async () => {
+    window.location.hash = '#analisis'
+    loggedIn({ 'GET /api/v1/insights/trends': { body: { ...TRENDS, months: TRENDS.months.map((m) => ({ ...m, has_data: false })) } } })
+    render(<App />)
+    expect(await screen.findByText(/No hay movimientos de la cuenta conjunta en este periodo/)).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Periodo' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['#analisis', 'Análisis'],
+    ['#analisis?periodo=personalizado', 'Análisis'],
+    ['#analisis?cat=c-super', 'Supermercado'],
+  ])('%s no tiene violaciones de axe', async (hash, title) => {
+    window.location.hash = hash
+    loggedIn({ 'GET /api/v1/insights/trends': { body: PARTIAL }, 'GET /api/v1/insights/category': { body: DETAIL } })
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: title })
+    await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('Objetivos y ahorro (OF-1813)', () => {
+  const LATE = SAVINGS.goals[1]
+  const status = (card: HTMLElement) => card.querySelector('.status-chip')?.textContent?.trim()
+
+  it('cada objetivo dice si va en camino, con retraso o sin fecha, con la marca de dónde debería ir', async () => {
+    window.location.hash = '#objetivos'
+    const reached = { ...GOAL, id: 'g4', name: 'Bici', saved: eur('9000.00'), remaining: eur('0.00'), progress: 100, months_to_go: 0 }
+    const idle = { ...GOAL, id: 'g5', name: 'Piano', monthly: eur('0.00'), months_to_go: null, eta: null }
+    loggedIn({ 'GET /api/v1/savings/overview': { body: { ...SAVINGS, goals: [GOAL, LATE, reached, idle] } } })
+    render(<App />)
+    const fund = await screen.findByRole('article', { name: 'Fondo de emergencia' })
+    // Sin fecha límite: va en camino y no hay marca.
+    expect(status(fund)).toBe('En camino')
+    expect(within(fund).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '68 % de la meta')
+    expect(fund).toHaveTextContent('200 €/mes programados · lo alcanzáis en enero de 2028')
+
+    const late = screen.getByRole('article', { name: 'Vacaciones' })
+    expect(status(late)).toBe('Va con retraso · objetivo julio 2027')
+    expect(within(late).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '35 % de la meta · donde debería ir hoy: 40 %')
+    expect(late).toHaveTextContent('Con 100 €/mes llegáis en marzo de 2028. Para julio de 2027 necesitáis 180 €/mes.')
+
+    expect(status(screen.getByRole('article', { name: 'Bici' }))).toBe('Conseguido')
+    expect(screen.getByRole('article', { name: 'Bici' })).toHaveTextContent('Habéis llegado a la meta.')
+    expect(status(screen.getByRole('article', { name: 'Piano' }))).toBe('Sin aportación mensual')
+  })
+
+  it('el menú de un objetivo va con teclado y «Subir a» guarda lo que hace falta', async () => {
+    window.location.hash = '#objetivos'
+    const calls = loggedIn({
+      'GET /api/v1/savings/overview': { body: SAVINGS },
+      'PATCH /api/v1/goals/g2': { body: LATE },
+    })
+    render(<App />)
+    const late = await screen.findByRole('article', { name: 'Vacaciones' })
+    const button = within(late).getByRole('button', { name: 'Más acciones de Vacaciones' })
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    const menu = screen.getByRole('menu', { name: 'Más acciones de Vacaciones' })
+    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent?.replace(/\s/g, ' '))).toEqual([
+      'Retirar',
+      'Subir a 180 €/mes',
+      'Editar',
+      'Historial',
+      'Programar la aportación mensual',
+      'Borrar',
+    ])
+    await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'Retirar' })).toHaveFocus())
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(button).toHaveFocus()
+
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Retirar' })).toHaveFocus())
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
+    expect(JSON.parse(String(calls.find((c) => c.method === 'PATCH')!.body))).toEqual({ clear_account: false, monthly: '180.00' })
+    expect(await screen.findByText('Ahora apartáis 180 €/mes para «Vacaciones»')).toBeInTheDocument()
+    // Un objetivo en camino no ofrece subir la aportación.
+    await userEvent.click(within(screen.getByRole('article', { name: 'Fondo de emergencia' })).getByRole('button', { name: /Más acciones/ }))
+    expect(screen.queryByRole('menuitem', { name: /Subir a/ })).toBeNull()
+  })
+
+  it('ideas en una línea con lo que suman y cuotas fijas con día y aviso de precio', async () => {
+    window.location.hash = '#objetivos'
+    loggedIn({ 'GET /api/v1/savings/overview': { body: SAVINGS } })
+    render(<App />)
+    const ideas = await screen.findByRole('region', { name: 'Ideas para ahorrar' })
+    expect(ideas).toHaveTextContent('Hasta 648 €/año')
+    expect(within(ideas).getByRole('button', { name: /Descartar: Restaurantes/ })).toBeInTheDocument()
+
+    const fixed = screen.getByRole('region', { name: 'Cuotas fijas' })
+    expect(fixed).toHaveTextContent('17,99 €/mes')
+    const row = within(fixed).getByRole('row', { name: /Netflix/ })
+    expect(row).toHaveTextContent('día 12')
+    expect(row).toHaveTextContent('+4,00 € desde jul')
+    expect(within(row).getByRole('link', { name: 'Programar el pago de Netflix' }).getAttribute('href')).toMatch(/^#pagos\?nombre=Netflix/)
+  })
+
+  it('sin objetivos invita a crear uno', async () => {
+    window.location.hash = '#objetivos'
+    loggedIn({ 'GET /api/v1/savings/overview': { body: { ...SAVINGS, goals: [] } } })
+    render(<App />)
+    expect(await screen.findByText(/Aún no tenéis objetivos/)).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Repartir entre objetivos' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo objetivo' }))
+    expect(screen.getByLabelText('Nombre del objetivo')).toHaveFocus()
+  })
+
+  it('con un objetivo con retraso y su menú abierto no tiene violaciones de axe', async () => {
+    window.location.hash = '#objetivos'
+    loggedIn({ 'GET /api/v1/categories': { body: CATS_WITH_SLUGS }, 'GET /api/v1/savings/overview': { body: SAVINGS } })
+    render(<App />)
+    const late = await screen.findByRole('article', { name: 'Vacaciones' })
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(within(late).getByRole('button', { name: 'Más acciones de Vacaciones' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Editar' }))
+    await userEvent.click(within(late).getByRole('button', { name: 'Aportar' }))
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('Pagos programados: calendario (OF-1813)', () => {
+  const pay = (id: string, name: string, amount: string) => ({
+    id,
+    name,
+    amount: eur(amount),
+    account_id: 'a-joint',
+    frequency: 'monthly',
+    interval: 1,
+    first_due: '2026-10-01',
+    ends_on: null,
+    category_id: null,
+    merchant: '',
+    variable: false,
+    active: true,
+  })
+  const ITEMS = [
+    {
+      payment: pay('s1', 'Alquiler', '-900.00'),
+      occurrences: [
+        { due: '2026-10-01', amount: eur('-900.00'), status: 'paid', transaction_id: 't9' },
+        { due: '2026-11-01', amount: eur('-900.00'), status: 'pending', transaction_id: null },
+      ],
+    },
+    {
+      payment: pay('s2', 'Nómina', '2100.00'),
+      occurrences: [
+        { due: '2026-10-28', amount: eur('2100.00'), status: 'pending', transaction_id: null },
+        { due: '2026-10-10', amount: eur('2100.00'), status: 'late', transaction_id: null },
+      ],
+    },
+  ]
+
+  it('ordena las fechas pendientes por mes y no enseña lo ya cobrado', async () => {
+    window.location.hash = '#pagos'
+    loggedIn({ 'GET /api/v1/schedule': { body: ITEMS } })
+    render(<App />)
+    const calendar = await screen.findByRole('region', { name: 'Calendario' })
+    const october = within(calendar).getByRole('list', { name: 'Fechas de octubre de 2026' })
+    const rows = within(october).getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent(/^10.*Nómina.*Atrasado.*\+2\.100,00/)
+    expect(rows[1]).toHaveTextContent(/^28.*Nómina.*Pendiente/)
+    const november = within(calendar).getByRole('list', { name: 'Fechas de noviembre de 2026' })
+    expect(november).toHaveTextContent(/Alquiler.*Pendiente.*−900,00/)
+    expect(calendar).not.toHaveTextContent('Cobrado')
+    expect(screen.getByRole('heading', { level: 1, name: 'Pagos programados' })).toBeInTheDocument()
+  })
+
+  it('no tiene violaciones de axe con pagos y el formulario abierto', async () => {
+    window.location.hash = '#pagos'
+    loggedIn({ 'GET /api/v1/schedule': { body: ITEMS } })
+    render(<App />)
+    await screen.findByRole('region', { name: 'Calendario' })
+    await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Editar el pago Alquiler' }))
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('Otras pantallas (OF-1817)', () => {
+  const eu = (amount: string) => ({ amount, currency: 'EUR' })
+  const PEOPLE = [
+    { id: 'u-raul', name: 'Raúl', is_guest: false, active: true },
+    { id: 'g-marta', name: 'Marta', is_guest: true, active: true },
+  ]
+  const SHARING = {
+    'GET /api/v1/sharing/participants': { body: PEOPLE },
+    'GET /api/v1/sharing/expenses': {
+      body: [
+        {
+          id: 'e-1',
+          on: '2026-11-01',
+          description: 'Luz',
+          amount: eu('90.00'),
+          method: 'equal',
+          payers: [{ participant_id: 'u-raul', amount: eu('90.00') }],
+          parts: PEOPLE.map((p) => ({ participant_id: p.id, amount: eu('45.00') })),
+          category_id: null,
+          created_by: 'u-raul',
+          voided: false,
+        },
+      ],
+    },
+    'GET /api/v1/sharing/balances': {
+      body: {
+        balances: [
+          { participant: PEOPLE[0], paid: eu('90.00'), share: eu('45.00'), settled: eu('0.00'), net: eu('45.00') },
+          { participant: PEOPLE[1], paid: eu('0.00'), share: eu('45.00'), settled: eu('0.00'), net: eu('-45.00') },
+        ],
+        suggestions: [{ from_id: 'g-marta', to_id: 'u-raul', amount: eu('45.00') }],
+      },
+    },
+    'GET /api/v1/sharing/settlements': {
+      body: [
+        { id: 's-1', from_id: 'g-marta', to_id: 'u-raul', amount: eu('10.00'), on: '2026-11-02', status: 'pending', reference: null, created_by: 'u-raul', confirmed_by: null },
+      ],
+    },
+    'GET /api/v1/sharing/events': { body: [{ id: 'ev-1', name: 'Roma', icon: 'luggage', starts_on: null, ends_on: null, closed: true }] },
+  }
+
+  it('Reparto y viajes: cabecera, saldos con su signo, gastos en tabla y sin violaciones de axe', async () => {
+    window.location.hash = '#reparto'
+    loggedIn(SHARING)
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reparto y viajes' })).toBeInTheDocument()
+    expect(document.title).toBe('Reparto y viajes · OpenFinance')
+    const saldos = screen.getByRole('list', { name: 'Saldos' })
+    expect(within(saldos).getByText('−45,00 €')).toHaveClass('neg')
+    expect(within(saldos).getByText('Invitado')).toBeInTheDocument()
+    const table = within(screen.getByRole('region', { name: 'Gastos compartidos' })).getByRole('table')
+    expect(within(table).getByRole('rowheader', { name: /Luz/ })).toBeInTheDocument()
+    expect(within(table).getByRole('button', { name: 'Anular Luz' })).toBeInTheDocument()
+    const pagos = screen.getByRole('region', { name: 'Pagos entre personas' })
+    expect(within(pagos).getByText('Pendiente de confirmar')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Viajes y eventos' })).getByText('Cerrado')).toBeInTheDocument()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('Resumen de la semana: vuelve a Resumen, compara y no tiene violaciones de axe', async () => {
+    window.location.hash = '#semana'
+    loggedIn({
+      'GET /api/v1/summary/weekly': {
+        body: {
+          start: '2026-10-26',
+          end: '2026-11-01',
+          spent: eu('120.00'),
+          previous: eu('150.00'),
+          change_percent: -20,
+          top: [{ category_id: 'c-super', amount: eu('80.00') }],
+          upcoming: [],
+          open_alerts: 1,
+        },
+      },
+    })
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Resumen de la semana' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Resumen', current: false })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Gasto de la semana' })).toHaveTextContent('20 % menos que la semana anterior (150,00 €)')
+    expect(screen.getByText('No hay pagos programados')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Verlos en Resumen' })).toHaveAttribute('href', '#resumen')
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('Mis cambios vacío explica qué aparecerá y no tiene violaciones de axe', async () => {
+    window.location.hash = '#cambios'
+    loggedIn({ 'GET /api/v1/changes': { body: [] } })
+    render(<App />)
+    expect(await screen.findByText('Aún no has corregido nada')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tu cuenta' })).toHaveAttribute('href', '#ajustes?seccion=cuenta')
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('Asistente apagado: estado vacío con cómo encenderlo y sin violaciones de axe', async () => {
+    window.location.hash = '#asistente'
+    loggedIn({ 'GET /api/v1/assistant': { body: { enabled: false, provider: null, model: null, sends_data_out: false } } })
+    render(<App />)
+    expect(await screen.findByText('El asistente está apagado')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Asistente' })).toBeInTheDocument()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('Asistente: abre una conversación guardada, enseña propuestas y no tiene violaciones de axe', async () => {
+    window.location.hash = '#asistente'
+    const PROPOSAL = {
+      id: 'p-1',
+      kind: 'categorize',
+      summary: 'Clasificar 1 gasto como «Restaurantes»',
+      status: 'pending_approval',
+      fingerprint: 'f'.repeat(64),
+      created_at: '2026-10-15T10:00:00Z',
+      expires_at: '2026-10-16T10:00:00Z',
+      mine: false,
+      decided_by_me: false,
+      can_decide: true,
+      decided_at: null,
+      reason: null,
+      operation_id: null,
+      details: ['Mercadona 12/10: 23,40 € → Restaurantes'],
+    }
+    const SUMMARY = { id: 'r-1', title: '¿Cuánto gastamos?', status: 'ok', created_at: '2026-10-15T10:00:00Z', updated_at: '2026-10-15T10:00:00Z' }
+    const deleted: string[] = []
+    loggedIn({
+      'GET /api/v1/assistant': { body: { enabled: true, provider: 'anthropic', model: 'claude-opus-5-5', sends_data_out: true } },
+      'GET /api/v1/assistant/runs': { body: [SUMMARY] },
+      'GET /api/v1/assistant/proposals': { body: [PROPOSAL] },
+      'GET /api/v1/assistant/runs/r-1': {
+        body: {
+          ...SUMMARY,
+          tool_calls: 1,
+          tokens: 10,
+          messages: [
+            { role: 'user', text: '¿Cuánto gastamos?', tools: [] },
+            { role: 'assistant', text: 'En octubre, 112,74 €.', tools: ['insights.month'] },
+          ],
+          proposals: [],
+        },
+      },
+      'DELETE /api/v1/assistant/runs/r-1': () => {
+        deleted.push('r-1')
+        return { status: 204 }
+      },
+    })
+    render(<App />)
+    const runs = await screen.findByRole('list', { name: 'Tus conversaciones' })
+    await userEvent.click(within(runs).getByRole('button', { name: '¿Cuánto gastamos?' }))
+    const chat = await screen.findByRole('list', { name: 'Conversación' })
+    expect(within(chat).getAllByRole('listitem')[0]).toHaveClass('mine')
+    expect(screen.getByRole('heading', { level: 2, name: '¿Cuánto gastamos?' })).toBeInTheDocument()
+    const proposals = screen.getByRole('list', { name: 'Propuestas' })
+    expect(within(proposals).getByText('Pendiente')).toBeInTheDocument()
+    expect(within(proposals).getByText(/^Caduca el /)).toBeInTheDocument()
+    expect(within(proposals).getByRole('list', { name: 'Qué hará: Clasificar 1 gasto como «Restaurantes»' })).toHaveTextContent('Mercadona')
+    expect(await axeViolations()).toEqual([])
+    await userEvent.click(within(runs).getByRole('button', { name: 'Borrar «¿Cuánto gastamos?»' }))
+    await waitFor(() => expect(deleted).toEqual(['r-1']))
+  })
+
+  it('unirse al hogar: tarjeta de acceso con su título y sin violaciones de axe', async () => {
+    window.location.hash = '#unirse?token=abc-123'
+    mockApi({ 'GET /api/v1/me': { status: 401 } })
+    render(<App />)
+    const form = await screen.findByRole('form', { name: 'Unirse al hogar' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Unirte al hogar' })).toBeInTheDocument()
+    expect(within(form).getByLabelText('Contraseña (10 caracteres o más)')).toHaveAttribute('autocomplete', 'new-password')
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('el acceso tiene título y no tiene violaciones de axe', async () => {
+    mockApi({ 'GET /api/v1/me': { status: 401 } })
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Entrar' })).toBeInTheDocument()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('sin API lo dice en una tarjeta', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    render(<App />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se puede conectar con OpenFinance.')
+  })
+
+  it('el aviso de versión nueva va en el armazón, con icono y «Ahora no»', async () => {
+    window.location.hash = '#cambios'
+    loggedIn({
+      'GET /api/v1/changes': { body: [] },
+      'GET /api/v1/version': { body: { current: '0.2.0', enabled: true, latest: '0.3.0', url: null, update_available: true } },
+    })
+    render(<App />)
+    const notice = await screen.findByText(/Hay una versión nueva/)
+    expect(notice.closest('.notice')).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
+    expect(screen.queryByText(/Hay una versión nueva/)).toBeNull()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('un filtro sin resultados en Movimientos usa el estado vacío común', async () => {
+    window.location.hash = '#movimientos?q=nada'
+    loggedIn({ 'GET /api/v1/transactions/page': { body: page([]) } })
+    render(<App />)
+    expect(await screen.findByText('No hay movimientos con estos filtros.')).toHaveClass('empty-title')
+    expect(screen.getByRole('link', { name: 'Importar un extracto' })).toHaveAttribute('href', '#importar')
   })
 })

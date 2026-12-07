@@ -6,6 +6,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from openfinance.api.deps import ActorDep, ParsersDep, UowDep
 from openfinance.api.v1.schemas import (
+    ImportCommitIn,
     ImportListItemOut,
     ImportPreviewOut,
     ImportResultOut,
@@ -51,10 +52,17 @@ async def create_import(
 
 @router.post("/imports/{import_id}/commit", response_model=ImportResultOut)
 def commit_import(
-    import_id: UUID, actor: ActorDep, uow: UowDep, parsers: ParsersDep
+    import_id: UUID,
+    actor: ActorDep,
+    uow: UowDep,
+    parsers: ParsersDep,
+    body: ImportCommitIn | None = None,
 ) -> ImportResultOut:
     """Guarda los movimientos nuevos. Repetir la llamada no vuelve a guardarlos."""
-    return ImportResultOut.of(imports.commit_import(uow, parsers, actor, import_id, utc_now()))
+    categories = {c.line: c.category_id for c in body.categories} if body else None
+    return ImportResultOut.of(
+        imports.commit_import(uow, parsers, actor, import_id, utc_now(), categories)
+    )
 
 
 @router.get("/imports", response_model=list[ImportListItemOut])

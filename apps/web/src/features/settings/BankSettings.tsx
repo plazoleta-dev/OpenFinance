@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, api, type Account, type Bank, type BankConnection } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 import { formatMoney } from '../../lib/format'
+import { syncMessage } from './bankSync'
 
 const STATUS: Record<BankConnection['status'], string> = {
   pending: 'Sin terminar',
@@ -89,14 +90,7 @@ export function BankSettings() {
     run(async () => {
       const result = await api.syncBank(c.id)
       setBank(await api.bank())
-      const error = result.links.find((l) => l.error)?.error
-      if (result.skipped_reason) notify(result.skipped_reason)
-      else if (error) notify(`El banco no respondió: ${error}`)
-      else {
-        const reconciled = result.links.reduce((total, l) => total + l.reconciled, 0)
-        const news = result.created === 1 ? '1 movimiento nuevo' : `${result.created} movimientos nuevos`
-        notify(reconciled > 0 ? `${news} · ${reconciled} conciliados con lo que ya tenías` : news)
-      }
+      notify(syncMessage(result))
     }, 'No se ha podido sincronizar')
 
   const revoke = (c: BankConnection) =>

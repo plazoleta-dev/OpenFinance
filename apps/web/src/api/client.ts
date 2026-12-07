@@ -3,6 +3,7 @@ import type { components, operations } from './schema'
 type Schemas = components['schemas']
 export type Me = Schemas['MeOut']
 export type CsvProfile = Schemas['CsvProfileOut']
+export type CategorySuggestion = Schemas['CategorySuggestionOut']
 export type CsvProfileInput = Schemas['CsvProfileIn']
 export type CsvSample = Schemas['CsvSampleOut']
 export type CsvTest = Schemas['CsvTestOut']
@@ -62,6 +63,8 @@ export type VersionInfo = Schemas['VersionOut']
 export type Account = Schemas['AccountOut']
 export type Transaction = Schemas['TransactionOut']
 export type TransactionPage = Schemas['TransactionPageOut']
+/** Pestañas del listado: gastos, lo que entra, traspasos (OF-1808). */
+export type TransactionGroup = Schemas['KindGroup']
 export type TransactionKind = Schemas['TransactionKind']
 export type Money = Schemas['MoneyOut']
 export type ImportPreview = Schemas['ImportPreviewOut']
@@ -97,8 +100,9 @@ export type ExportFormat = NonNullable<
   NonNullable<operations['export_api_v1_export_get']['parameters']['query']>['format']
 >
 
-/** Descarga directa (GET con la cookie de sesión): no pasa por fetch. */
-export const exportUrl = (format: ExportFormat) => `/api/v1/export?format=${format}`
+/** Descarga directa (GET con la cookie de sesión): no pasa por fetch. Sin versión, la 2 (OF-1504). */
+export const exportUrl = (format: ExportFormat, version: 1 | 2 = 2) =>
+  `/api/v1/export?format=${format}${version === 1 ? '&version=1' : ''}`
 
 export const CSRF_HEADER = { 'X-Requested-With': 'OpenFinance' } as const
 
@@ -173,9 +177,9 @@ export const api = {
     query: { month?: string; q?: string; uncategorized?: boolean; account_id?: string; category_id?: string; tag?: string; reviewed?: 'true' | 'false'; shared_only?: boolean; mine_only?: boolean },
     signal?: AbortSignal,
   ) => request<Transaction[]>('GET', '/api/v1/transactions', { query, signal }),
-  /** Movimientos de 50 en 50 con el total del filtro (OF-803). */
+  /** Movimientos de 50 en 50 con el total del filtro, lo que entra, lo que sale y el de cada día (OF-803, OF-1808). */
   transactionsPage: (
-    query: { month?: string; q?: string; uncategorized?: boolean; account_id?: string; tag?: string; reviewed?: 'true' | 'false'; cursor?: string },
+    query: { month?: string; q?: string; uncategorized?: boolean; account_id?: string; category_id?: string; tag?: string; reviewed?: 'true' | 'false'; kind?: TransactionGroup; cursor?: string },
     signal?: AbortSignal,
   ) => request<TransactionPage>('GET', '/api/v1/transactions/page', { query, signal }),
   previewImport: (accountId: string, file: File, profileId?: string) => {
@@ -185,8 +189,11 @@ export const api = {
     form.set('file', file)
     return request<ImportPreview>('POST', '/api/v1/imports', { form })
   },
-  commitImport: (importId: string) =>
-    request<ImportResult>('POST', `/api/v1/imports/${encodeURIComponent(importId)}/commit`),
+  /** `categories`: lo elegido en la vista previa para gastos sin categoría (OF-1815). */
+  commitImport: (importId: string, categories: { line: number; category_id: string }[] = []) =>
+    request<ImportResult>('POST', `/api/v1/imports/${encodeURIComponent(importId)}/commit`, {
+      json: { categories },
+    }),
   categories: (signal?: AbortSignal) => request<Category[]>('GET', '/api/v1/categories', { signal }),
   createCategory: (input: CategoryInput) => request<Category>('POST', '/api/v1/categories', { json: input }),
   updateCategory: (id: string, patch: CategoryPatch) =>
@@ -407,6 +414,9 @@ export const api = {
     }),
   reconciliations: (accountId: string, signal?: AbortSignal) =>
     request<Reconciliation[]>('GET', `/api/v1/accounts/${encodeURIComponent(accountId)}/reconciliations`, { signal }),
+  /** Categoría que más se repite en los otros gastos del comercio, o `null` (OF-1821). */
+  categorySuggestion: (transactionId: string, signal?: AbortSignal) =>
+    request<CategorySuggestion | null>('GET', `/api/v1/transactions/${encodeURIComponent(transactionId)}/category-suggestion`, { signal }),
   /** Traspasos entre cuentas propias: candidatos, enlazar y desenlazar (OF-1004). */
   transferCandidates: (transactionId: string, signal?: AbortSignal) =>
     request<Transaction[]>('GET', `/api/v1/transactions/${encodeURIComponent(transactionId)}/transfer-candidates`, { signal }),
@@ -442,8 +452,9 @@ export const api = {
       query: { month, category_id: categoryId ?? undefined, view },
       signal,
     }),
-  insightsTrends: (month: string, signal?: AbortSignal) =>
-    request<Trends>('GET', '/api/v1/insights/trends', { query: { month, months: 12 }, signal }),
+  /** Evolución de `months` meses hasta `month`, del hogar o de tus cuentas, con el resumen de cada categoría (OF-1810). */
+  insightsTrends: (month: string, view: InsightsView, signal?: AbortSignal, months = 12) =>
+    request<Trends>('GET', '/api/v1/insights/trends', { query: { month, months, view }, signal }),
   budgets: (month: string, signal?: AbortSignal) =>
     request<Budgets>('GET', '/api/v1/budgets', { query: { month }, signal }),
   /** `mode` solo viaja si es un sobre: un límite es lo de siempre (OF-1203). */

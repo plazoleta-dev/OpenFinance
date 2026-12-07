@@ -23,7 +23,7 @@ OpenFinance is a modular monolith: `services/api` (Python 3.12, FastAPI, SQLAlch
 
 - Work is organized by tickets in `docs/product/roadmap.md` (`OF-xxx`). Each change references its ticket and, when finished, its status is updated in that file.
 - Criteria marked with 🧪 become automated tests.
-- The prototype in `docs/product/prototypes/` is the visual reference for the screens.
+- The visual reference for the screens is the redesign in `docs/product/prototypes/redesign/` (read its `README.md` first); `docs/product/screenshots/` shows the result. The `archive-*` prototypes are history: do not take styles from them.
 
 ## Architecture rules (checked with `lint-imports`)
 

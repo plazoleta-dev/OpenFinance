@@ -33,6 +33,14 @@ from openfinance.domain.reconciliation import Reconciliation
 from openfinance.domain.savings import BudgetMode, GoalContribution
 from openfinance.domain.schedule import Frequency, Occurrence, OccurrenceStatus, ScheduledPayment
 from openfinance.domain.shared import Money
+from openfinance.domain.shared.appearance import (
+    DEFAULT_CATEGORY_COLOR,
+    DEFAULT_CATEGORY_ICON,
+    DEFAULT_EVENT_ICON,
+    DEFAULT_GOAL_ICON,
+    IconName,
+    PaletteKey,
+)
 from openfinance.domain.templates import TransactionTemplate
 from openfinance.domain.workspaces import Household
 
@@ -163,6 +171,11 @@ class TransactionOut(BaseModel):
         )
 
 
+class DayTotalOut(BaseModel):
+    date: date
+    total: MoneyOut
+
+
 class TransactionPageOut(BaseModel):
     items: list[TransactionOut]
     next_cursor: str | None = Field(
@@ -174,6 +187,16 @@ class TransactionPageOut(BaseModel):
     )
     other_currencies: list[str] = Field(
         description="Monedas de movimientos del filtro que no entran en `total`"
+    )
+    inflow: MoneyOut = Field(
+        description="Suma de los importes positivos del filtro, en la moneda del hogar"
+    )
+    outflow: MoneyOut = Field(
+        description="Suma de los importes negativos del filtro (con signo), en la moneda del hogar"
+    )
+    days: list[DayTotalOut] = Field(
+        description="Total del filtro en cada día de esta página, en el orden del listado; se "
+        "calcula sobre todo el filtro, no solo sobre la página"
     )
 
 
@@ -187,6 +210,10 @@ class PreviewRowOut(BaseModel):
     category_id: UUID | None = Field(description="Categoría propuesta por una regla")
     tags: list[str] = Field(description="Etiquetas que pondrán las reglas")
     duplicate: bool
+    rule_applied: bool = Field(
+        description="Alguna regla (aprendida o con condiciones) decide la categoría, el tipo, "
+        "las etiquetas, la nota o el comercio de esta fila"
+    )
 
 
 class SkippedRowOut(BaseModel):
@@ -205,9 +232,20 @@ class ImportPreviewOut(BaseModel):
     id: UUID
     account_id: UUID
     filename: str
+    institution: Institution = Field(description="Banco de la cuenta, cuyo lector se ha usado")
+    period_start: date | None = Field(
+        description="Primer día con movimientos en el extracto (duplicados incluidos)"
+    )
+    period_end: date | None = Field(description="Último día con movimientos en el extracto")
     new_count: int
     duplicate_count: int
     skipped_count: int
+    categorized_count: int = Field(
+        description="Filas nuevas que entran clasificadas: gastos con categoría de una regla y "
+        "filas cuyo tipo ya es su categoría (ingreso, aportación, traspaso…). Con "
+        "uncategorized_count suma new_count; un duplicado no cuenta"
+    )
+    uncategorized_count: int = Field(description="Gastos nuevos que entrarán sin categoría")
     rows: list[PreviewRowOut]
     skipped: list[SkippedRowOut]
     balance_mismatches: list[BalanceMismatchOut]
@@ -224,9 +262,14 @@ class ImportPreviewOut(BaseModel):
             id=p.batch.id,
             account_id=p.account.id,
             filename=p.batch.filename,
+            institution=p.account.institution,
+            period_start=p.period_start,
+            period_end=p.period_end,
             new_count=p.new_count,
             duplicate_count=p.duplicate_count,
             skipped_count=len(p.skipped),
+            categorized_count=p.categorized_count,
+            uncategorized_count=p.uncategorized_count,
             rows=[
                 PreviewRowOut(
                     line=r.row.line,
@@ -238,6 +281,7 @@ class ImportPreviewOut(BaseModel):
                     category_id=r.category_id,
                     tags=list(r.tags),
                     duplicate=r.duplicate,
+                    rule_applied=r.rule_applied,
                 )
                 for r in p.rows
             ],
@@ -322,6 +366,20 @@ class UndoImportOut(BaseModel):
     )
 
 
+class ChosenCategoryIn(BaseModel):
+    line: int = Field(ge=1, description="Línea del extracto, como en la vista previa")
+    category_id: UUID
+
+
+class ImportCommitIn(BaseModel):
+    categories: list[ChosenCategoryIn] = Field(
+        default_factory=list,
+        max_length=5000,
+        description="Categorías elegidas en la vista previa para gastos nuevos. No enseñan "
+        "reglas; una línea que no sea un gasto nuevo da 422",
+    )
+
+
 class ImportResultOut(BaseModel):
     id: UUID
     status: str
@@ -340,14 +398,11 @@ class ImportResultOut(BaseModel):
         )
 
 
-COLOR_PATTERN = r"^#[0-9a-fA-F]{6}$"
-
-
 class CategoryOut(BaseModel):
     id: UUID
     name: str
-    icon: str
-    color: str
+    icon: IconName = Field(description="Material Symbols Rounded, del catálogo cerrado (OF-1803)")
+    color: PaletteKey = Field(description="Clave de la paleta: la web pone los tonos de cada tema")
     hidden: bool
     slug: str | None
 
@@ -358,14 +413,14 @@ class CategoryOut(BaseModel):
 
 class CategoryIn(BaseModel):
     name: str = Field(min_length=1, max_length=50)
-    icon: str = Field(default="🏷️", min_length=1, max_length=8)
-    color: str = Field(default="#64748b", pattern=COLOR_PATTERN)
+    icon: IconName = DEFAULT_CATEGORY_ICON
+    color: PaletteKey = DEFAULT_CATEGORY_COLOR
 
 
 class CategoryPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=50)
-    icon: str | None = Field(default=None, min_length=1, max_length=8)
-    color: str | None = Field(default=None, pattern=COLOR_PATTERN)
+    icon: IconName | None = None
+    color: PaletteKey | None = None
     hidden: bool | None = None
 
 
@@ -402,6 +457,14 @@ class CategorizeOut(BaseModel):
     rule: RuleOut | None
     also_categorized: int
     operation_id: UUID | None = Field(description="Para deshacer la corrección (ADR-0017)")
+
+
+class CategorySuggestionOut(BaseModel):
+    category_id: UUID
+    count: int = Field(
+        description="Otros movimientos del comercio, de los que ves, que están en esa categoría"
+    )
+    merchant: str = Field(description="Nombre legible del comercio")
 
 
 AMOUNT_PATTERN = r"^\d{1,9}([.,]\d{1,2})?$"
@@ -521,6 +584,12 @@ class PendingChargeOut(BaseModel):
     amount: MoneyOut
     expected_day: int = Field(description="Día del mes en que suele cobrarse")
     late: bool = Field(description="Ya tocaba cobrarla este mes y no ha llegado; no se suma")
+    previous_amount: MoneyOut | None = Field(
+        default=None, description="Cuota de antes si la última vez cambió de precio (OF-1806)"
+    )
+    changed_on: str | None = Field(
+        default=None, description="Mes (AAAA-MM) en que cambió de precio por última vez"
+    )
 
 
 class MonthOverviewOut(BaseModel):
@@ -557,6 +626,15 @@ class MonthOverviewOut(BaseModel):
     )
     pending_charges: list[PendingChargeOut] = Field(
         description="Cuotas habituales que este mes aún no han llegado (solo el mes en curso)"
+    )
+    fixed_charged: MoneyOut = Field(
+        description="Lo que ya han cobrado este mes las cuotas habituales (OF-1806)"
+    )
+    fixed_total: MoneyOut = Field(
+        description=(
+            "Cuotas habituales del mes: fixed_charged más las pendientes, también las que se "
+            "retrasan; en un mes cerrado, igual a fixed_charged"
+        )
     )
 
 
@@ -602,6 +680,15 @@ class MonthSavedOut(BaseModel):
     saved: MoneyOut
 
 
+class PeriodCategoryOut(BaseModel):
+    category_id: UUID | None
+    total: MoneyOut = Field(description="Gastado en el periodo, el mes en curso incluido")
+    average: MoneyOut | None = Field(
+        description="Media mensual de los meses completos (los mismos que `average_spent`)"
+    )
+    share: int = Field(description="% del gasto del periodo, redondeado")
+
+
 class TrendsOut(BaseModel):
     months: list[TrendMonthOut]
     total_saved: MoneyOut
@@ -612,6 +699,9 @@ class TrendsOut(BaseModel):
     saving_rate: int | None
     best: MonthSavedOut | None
     worst: MonthSavedOut | None
+    categories: list[PeriodCategoryOut] = Field(
+        description="Por categoría, de más a menos gasto en el periodo"
+    )
 
 
 class BudgetIn(BaseModel):
@@ -679,7 +769,7 @@ MONTH_PATTERN = r"^(19|2\d)\d{2}-(0[1-9]|1[0-2])$"
 
 class GoalIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
-    icon: str = Field(default="🎯", min_length=1, max_length=8)
+    icon: IconName = DEFAULT_GOAL_ICON
     target: str = Field(pattern=AMOUNT_PATTERN)
     monthly: str = Field(default="0", pattern=AMOUNT_PATTERN)
     saved: str = Field(default="0", pattern=AMOUNT_PATTERN)
@@ -690,7 +780,7 @@ class GoalIn(BaseModel):
 
 class GoalPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=60)
-    icon: str | None = Field(default=None, min_length=1, max_length=8)
+    icon: IconName | None = None
     target: str | None = Field(default=None, pattern=AMOUNT_PATTERN)
     monthly: str | None = Field(default=None, pattern=AMOUNT_PATTERN)
     saved: str | None = Field(default=None, pattern=AMOUNT_PATTERN)
@@ -705,7 +795,7 @@ class GoalPatch(BaseModel):
 class GoalOut(BaseModel):
     id: UUID
     name: str
-    icon: str
+    icon: IconName
     target: MoneyOut
     monthly: MoneyOut
     saved: MoneyOut = Field(description="Lo ahorrado (saldo de la hucha si está vinculada)")
@@ -717,6 +807,12 @@ class GoalOut(BaseModel):
     eta: str | None
     needed_monthly: MoneyOut | None
     on_track: bool | None
+    expected_progress: int | None = Field(
+        description=(
+            "Dónde debería ir hoy, en % de la meta, ahorrando a ritmo constante desde que se "
+            "creó hasta el último día de la fecha límite; 100 pasada la fecha, null sin ella"
+        )
+    )
     priority: int
 
     @classmethod
@@ -737,6 +833,7 @@ class GoalOut(BaseModel):
             eta=str(p.eta) if p.eta else None,
             needed_monthly=MoneyOut.of(p.needed_monthly) if p.needed_monthly else None,
             on_track=p.on_track,
+            expected_progress=v.expected_progress,
             priority=g.priority,
         )
 
@@ -793,7 +890,7 @@ class RecurringOut(BaseModel):
 
 class IdeaOut(BaseModel):
     id: str
-    icon: str
+    icon: IconName
     title: str
     detail: str
     yearly_saving: MoneyOut
@@ -1787,7 +1884,7 @@ class SettlementOut(BaseModel):
 
 class EventIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    icon: str = Field(default="🧳", min_length=1, max_length=8)
+    icon: IconName = DEFAULT_EVENT_ICON
     starts_on: date | None = None
     ends_on: date | None = None
 
@@ -1795,7 +1892,7 @@ class EventIn(BaseModel):
 class EventOut(BaseModel):
     id: UUID
     name: str
-    icon: str
+    icon: IconName
     starts_on: date | None
     ends_on: date | None
     closed: bool

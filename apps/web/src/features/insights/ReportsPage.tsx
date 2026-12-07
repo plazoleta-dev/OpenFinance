@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { ApiError, api, downloadReportCsv, type Account, type Category, type Report, type ReportDefinition, type SavedReport } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
 import { currentMonth, formatMoney, shiftMonth } from '../../lib/format'
@@ -101,15 +102,16 @@ export function ReportsPage() {
     }, 'No se ha podido borrar el informe')
 
   return (
-    <div className="stack">
+    <section className="analysis">
+      <PageHeader eyebrow="Análisis · con las cuentas que ves tú" title="Informes a medida" />
       <section className="card stack" aria-label="Definir informe">
-        <h2>Informe a medida</h2>
+        <h2>Definir el informe</h2>
         <p className="small muted">
           Se calcula con las cuentas que ves tú. Si lo compartes, la otra persona lo ejecuta con las suyas: se comparte la definición,
           no los datos.
         </p>
         <form
-          className="stack"
+          className="report-form"
           onSubmit={(e) => {
             e.preventDefault()
             void execute()
@@ -183,7 +185,7 @@ export function ReportsPage() {
           </div>
         </form>
         <form
-          className="stack"
+          className="report-form"
           onSubmit={(e) => {
             e.preventDefault()
             void save()
@@ -275,6 +277,6 @@ export function ReportsPage() {
           </ul>
         )}
       </section>
-    </div>
+    </section>
   )
 }

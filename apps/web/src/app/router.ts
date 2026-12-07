@@ -1,30 +1,109 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import type { IconName } from '../components/icons/Icon'
 
-/** `icon` y `short` son para la barra inferior del móvil y el carril de la tableta (OF-801). */
+/**
+ * Navegación principal (OF-1805): Resumen · Movimientos · Análisis · Objetivos y ahorro. Van en la
+ * barra lateral y, en el móvil, en la barra inferior (`short` cuando el nombre no cabe).
+ */
 export const ROUTES = [
-  { id: 'mes', label: 'Este mes', short: 'Mes', icon: '📅' },
-  { id: 'gastos', label: '¿En qué gastamos?', short: 'Gastos', icon: '🍩' },
-  { id: 'evolucion', label: 'Evolución', short: 'Evolución', icon: '📈' },
-  { id: 'ahorrar', label: 'Ahorrar', short: 'Ahorrar', icon: '🐷' },
-  { id: 'movimientos', label: 'Movimientos', short: 'Movim.', icon: '🧾' },
-  { id: 'importar', label: 'Importar', short: 'Importar', icon: '⬆️' },
+  { id: 'resumen', label: 'Resumen', short: 'Resumen', icon: 'space_dashboard' },
+  { id: 'movimientos', label: 'Movimientos', short: 'Movim.', icon: 'receipt_long' },
+  { id: 'analisis', label: 'Análisis', short: 'Análisis', icon: 'query_stats' },
+  { id: 'objetivos', label: 'Objetivos y ahorro', short: 'Objetivos', icon: 'savings' },
+] as const satisfies ReadonlyArray<{ id: string; label: string; short: string; icon: IconName }>
+
+const OTHER_ROUTES = [
+  'importar',
+  'flujo',
+  'patrimonio',
+  'informes',
+  'semana',
+  'pagos',
+  'categorias',
+  'reglas',
+  'condiciones',
+  'comercios',
+  'exportar',
+  'presupuestos',
+  'ajustes',
+  'cambios',
+  'reparto',
+  'asistente',
 ] as const
 
-const HIDDEN_ROUTES = ['categorias', 'presupuestos', 'reglas', 'ajustes', 'cambios', 'comercios', 'pagos', 'semana', 'patrimonio', 'flujo', 'informes', 'reparto', 'asistente'] as const
+export type RouteId = (typeof ROUTES)[number]['id'] | (typeof OTHER_ROUTES)[number]
 
-export type RouteId = (typeof ROUTES)[number]['id'] | (typeof HIDDEN_ROUTES)[number]
+/**
+ * Direcciones de antes del rediseño (OF-1805): un enlace guardado o compartido sigue llevando a su
+ * sitio, con sus parámetros (`#gastos?cat=…` → `#analisis?cat=…`).
+ */
+export const REDIRECTS: Readonly<Record<string, RouteId>> = {
+  mes: 'resumen',
+  gastos: 'analisis',
+  // Evolución se fundió con ¿En qué gastamos? en Análisis (OF-1811).
+  evolucion: 'analisis',
+  ahorrar: 'objetivos',
+}
+
+/**
+ * Qué elemento de la barra lateral representa cada pantalla: el suyo o el de la sección en la que
+ * vive (Flujo de caja está en Análisis; Reglas, en Categorías y reglas).
+ */
+export const NAV_OWNER: Record<RouteId, RouteId> = {
+  resumen: 'resumen',
+  semana: 'resumen',
+  movimientos: 'movimientos',
+  analisis: 'analisis',
+  flujo: 'analisis',
+  patrimonio: 'analisis',
+  informes: 'analisis',
+  objetivos: 'objetivos',
+  pagos: 'objetivos',
+  importar: 'importar',
+  categorias: 'categorias',
+  reglas: 'categorias',
+  condiciones: 'categorias',
+  comercios: 'categorias',
+  exportar: 'exportar',
+  presupuestos: 'presupuestos',
+  ajustes: 'ajustes',
+  cambios: 'ajustes',
+  reparto: 'reparto',
+  asistente: 'asistente',
+}
+
+/** Pestañas de las secciones con varias pantallas, mientras cada una tiene su propia dirección. */
+export const SECTION_TABS: Partial<Record<RouteId, ReadonlyArray<{ id: RouteId; label: string }>>> = {
+  analisis: [
+    { id: 'analisis', label: 'Gasto y ahorro' },
+    { id: 'flujo', label: 'Flujo de caja' },
+    { id: 'patrimonio', label: 'Patrimonio' },
+    { id: 'informes', label: 'Informes' },
+  ],
+  objetivos: [
+    { id: 'objetivos', label: 'Objetivos' },
+    { id: 'pagos', label: 'Pagos programados' },
+  ],
+  categorias: [
+    { id: 'categorias', label: 'Categorías' },
+    { id: 'reglas', label: 'Reglas aprendidas' },
+    { id: 'condiciones', label: 'Reglas con condiciones' },
+    { id: 'comercios', label: 'Comercios' },
+  ],
+}
 
 /** Título de la pestaña del navegador y de lectores de pantalla para cada pantalla (OF-804). */
 export const TITLES: Record<RouteId, string> = {
-  mes: 'Este mes',
-  gastos: '¿En qué gastamos?',
-  evolucion: 'Evolución',
-  ahorrar: 'Ahorrar',
+  resumen: 'Resumen',
+  analisis: 'Análisis',
+  objetivos: 'Objetivos y ahorro',
   movimientos: 'Movimientos',
   importar: 'Importar extracto',
   categorias: 'Categorías',
   presupuestos: 'Presupuestos',
-  reglas: 'Reglas',
+  reglas: 'Reglas aprendidas',
+  condiciones: 'Reglas con condiciones',
+  exportar: 'Exportar datos',
   ajustes: 'Ajustes',
   cambios: 'Mis cambios',
   comercios: 'Comercios',
@@ -33,7 +112,7 @@ export const TITLES: Record<RouteId, string> = {
   patrimonio: 'Patrimonio neto',
   flujo: 'Flujo de caja',
   informes: 'Informes a medida',
-  reparto: 'Reparto de gastos',
+  reparto: 'Reparto y viajes',
   asistente: 'Asistente',
 }
 
@@ -48,14 +127,28 @@ function split(hash: string): { id: string; params: URLSearchParams } {
 
 function parse(hash: string): RouteId {
   const { id } = split(hash)
-  const hidden = HIDDEN_ROUTES.find((r) => r === id)
-  return hidden ?? ROUTES.find((r) => r.id === id)?.id ?? 'mes'
+  return OTHER_ROUTES.find((r) => r === id) ?? ROUTES.find((r) => r.id === id)?.id ?? 'resumen'
+}
+
+/** Cambia una dirección antigua por la nueva sin añadir una entrada al historial. */
+function redirectOld(): void {
+  const { id, params } = split(window.location.hash)
+  const to = REDIRECTS[id]
+  if (!to) return
+  const qs = params.toString()
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${to}${qs ? `?${qs}` : ''}`)
 }
 
 export function useRoute(): RouteId {
-  const [route, setRoute] = useState<RouteId>(() => parse(window.location.hash))
+  const [route, setRoute] = useState<RouteId>(() => {
+    redirectOld()
+    return parse(window.location.hash)
+  })
   useEffect(() => {
-    const onChange = () => setRoute(parse(window.location.hash))
+    const onChange = () => {
+      redirectOld()
+      setRoute(parse(window.location.hash))
+    }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])

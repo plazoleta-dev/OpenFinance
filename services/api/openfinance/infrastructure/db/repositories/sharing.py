@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from openfinance.domain.shared import Currency, Money
+from openfinance.domain.shared.appearance import as_icon
 from openfinance.domain.shared.ids import UserId, WorkspaceId
 from openfinance.domain.sharing import (
     Event,
@@ -38,7 +39,7 @@ def _event(row: EventRow) -> Event:
         household_id=WorkspaceId(row.household_id),
         name=row.name,
         created_at=_as_utc(row.created_at),
-        icon=row.icon,
+        icon=as_icon(row.icon),
         starts_on=row.starts_on,
         ends_on=row.ends_on,
         closed=row.closed,

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date, datetime
 from uuid import uuid4
 
@@ -16,6 +17,7 @@ from openfinance.domain.savings import (
     budget_status,
     build_ideas,
     detect_recurring,
+    expected_progress,
     project_goal,
 )
 from openfinance.domain.shared import Currency, Money
@@ -57,7 +59,7 @@ def goal(target="9000.00", monthly="200.00", saved="6120.00", deadline=None) -> 
         GoalId(uuid4()),
         HOUSE,
         "Fondo de emergencia",
-        "🛟",
+        "shield",
         m(target),
         m(monthly),
         m(saved),
@@ -93,6 +95,32 @@ class TestGoals:
         p = project_goal(goal(deadline=Month(2026, 1)), m("10.00"), Month(2026, 10))
         assert p.on_track is False
         assert p.needed_monthly is None
+
+    def test_expected_progress_follows_the_calendar(self) -> None:
+        # Del 1 de enero al 31 de diciembre de 2026: 364 días.
+        g = replace(goal(deadline=Month(2026, 12)), started_on=date(2026, 1, 1))
+        assert expected_progress(g, date(2026, 1, 1)) == 0
+        assert expected_progress(g, date(2026, 7, 2)) == 50  # 182 / 364
+        assert expected_progress(g, date(2026, 12, 30)) == 100  # 363 / 364 = 99,7
+
+    def test_expected_progress_without_deadline_is_none(self) -> None:
+        g = replace(goal(), started_on=date(2026, 1, 1))
+        assert expected_progress(g, date(2026, 6, 1)) is None
+        # Sin fecha de inicio conocida no hay calendario.
+        assert expected_progress(goal(deadline=Month(2026, 12)), date(2026, 6, 1)) is None
+
+    def test_expected_progress_after_the_deadline_is_100(self) -> None:
+        g = replace(goal(deadline=Month(2026, 3)), started_on=date(2026, 1, 1))
+        assert expected_progress(g, date(2026, 3, 31)) == 100
+        assert expected_progress(g, date(2026, 10, 1)) == 100
+        # Una fecha límite anterior al inicio: ya debería estar hecho.
+        late = replace(goal(deadline=Month(2025, 12)), started_on=date(2026, 1, 1))
+        assert expected_progress(late, date(2026, 1, 1)) == 100
+
+    def test_a_reached_goal_keeps_its_calendar_point(self) -> None:
+        g = replace(goal(saved="9500.00", deadline=Month(2026, 12)), started_on=date(2026, 1, 1))
+        assert project_goal(g, m("9500.00"), Month(2026, 7)).progress == 105
+        assert expected_progress(g, date(2026, 7, 2)) == 50
 
     @pytest.mark.parametrize(
         "kwargs", [{"target": "0.00"}, {"monthly": "-1.00"}, {"saved": "-1.00"}]

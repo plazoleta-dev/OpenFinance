@@ -104,7 +104,7 @@ def data(session_factory, seed):
                 id=GoalId(uuid4()),
                 household_id=household,
                 name=name,
-                icon="🎯",
+                icon="savings",
                 target=Money.of("3000", "EUR"),
                 monthly=Money.of("150", "EUR"),
                 saved=Money.of("40.5", "EUR"),

@@ -1201,7 +1201,8 @@ export interface paths {
         };
         /**
          * Trends
-         * @description Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría.
+         * @description Evolución mensual hasta ``month``: gasto, entradas, ahorro y gasto por categoría, del
+         *     hogar o de tus cuentas personales (``view``), con el resumen de cada categoría (OF-1810).
          */
         get: operations["trends_api_v1_insights_trends_get"];
         put?: never;
@@ -2200,6 +2201,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/{transaction_id}/category-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Category Suggestion
+         * @description Categoría que más se repite en los otros gastos del mismo comercio que ves (OF-1821).
+         *
+         *     ``null`` si el movimiento ya tiene categoría, no es un gasto, está dividido o ningún otro
+         *     movimiento la respalda. Nunca cuenta la cuenta personal de otra persona.
+         */
+        get: operations["category_suggestion_api_v1_transactions__transaction_id__category_suggestion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/{transaction_id}/history": {
         parameters: {
             query?: never;
@@ -3043,25 +3067,35 @@ export interface components {
         CategoryIn: {
             /**
              * Color
-             * @default #64748b
+             * @default slate
+             * @enum {string}
              */
-            color: string;
+            color: "teal" | "mint" | "amber" | "blue" | "yellow" | "orange" | "violet" | "slate" | "gray" | "sky" | "pink" | "purple" | "red" | "green";
             /**
              * Icon
-             * @default 🏷️
+             * @default sell
+             * @enum {string}
              */
-            icon: string;
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /** Name */
             name: string;
         };
         /** CategoryOut */
         CategoryOut: {
-            /** Color */
-            color: string;
+            /**
+             * Color
+             * @description Clave de la paleta: la web pone los tonos de cada tema
+             * @enum {string}
+             */
+            color: "teal" | "mint" | "amber" | "blue" | "yellow" | "orange" | "violet" | "slate" | "gray" | "sky" | "pink" | "purple" | "red" | "green";
             /** Hidden */
             hidden: boolean;
-            /** Icon */
-            icon: string;
+            /**
+             * Icon
+             * @description Material Symbols Rounded, del catálogo cerrado (OF-1803)
+             * @enum {string}
+             */
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /**
              * Id
              * Format: uuid
@@ -3075,13 +3109,31 @@ export interface components {
         /** CategoryPatch */
         CategoryPatch: {
             /** Color */
-            color?: string | null;
+            color?: ("teal" | "mint" | "amber" | "blue" | "yellow" | "orange" | "violet" | "slate" | "gray" | "sky" | "pink" | "purple" | "red" | "green") | null;
             /** Hidden */
             hidden?: boolean | null;
             /** Icon */
-            icon?: string | null;
+            icon?: ("home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change") | null;
             /** Name */
             name?: string | null;
+        };
+        /** CategorySuggestionOut */
+        CategorySuggestionOut: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Count
+             * @description Otros movimientos del comercio, de los que ves, que están en esa categoría
+             */
+            count: number;
+            /**
+             * Merchant
+             * @description Nombre legible del comercio
+             */
+            merchant: string;
         };
         /** ChangeOut */
         ChangeOut: {
@@ -3093,6 +3145,19 @@ export interface components {
             entity: string;
             /** Field */
             field: string;
+        };
+        /** ChosenCategoryIn */
+        ChosenCategoryIn: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Line
+             * @description Línea del extracto, como en la vista previa
+             */
+            line: number;
         };
         /** ConditionIn */
         ConditionIn: {
@@ -3329,6 +3394,15 @@ export interface components {
             /** Line */
             line: number;
         };
+        /** DayTotalOut */
+        DayTotalOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            total: components["schemas"]["MoneyOut"];
+        };
         /** DecisionIn */
         DecisionIn: {
             /**
@@ -3362,9 +3436,10 @@ export interface components {
             ends_on?: string | null;
             /**
              * Icon
-             * @default 🧳
+             * @default luggage
+             * @enum {string}
              */
-            icon: string;
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /** Name */
             name: string;
             /** Starts On */
@@ -3376,8 +3451,11 @@ export interface components {
             closed: boolean;
             /** Ends On */
             ends_on: string | null;
-            /** Icon */
-            icon: string;
+            /**
+             * Icon
+             * @enum {string}
+             */
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /**
              * Id
              * Format: uuid
@@ -3535,9 +3613,10 @@ export interface components {
             deadline?: string | null;
             /**
              * Icon
-             * @default 🎯
+             * @default savings
+             * @enum {string}
              */
-            icon: string;
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /**
              * Monthly
              * @default 0
@@ -3567,8 +3646,16 @@ export interface components {
             deadline: string | null;
             /** Eta */
             eta: string | null;
-            /** Icon */
-            icon: string;
+            /**
+             * Expected Progress
+             * @description Dónde debería ir hoy, en % de la meta, ahorrando a ritmo constante desde que se creó hasta el último día de la fecha límite; 100 pasada la fecha, null sin ella
+             */
+            expected_progress: number | null;
+            /**
+             * Icon
+             * @enum {string}
+             */
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /**
              * Id
              * Format: uuid
@@ -3606,7 +3693,7 @@ export interface components {
              */
             deadline?: string | null;
             /** Icon */
-            icon?: string | null;
+            icon?: ("home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change") | null;
             /** Monthly */
             monthly?: string | null;
             /** Name */
@@ -3665,13 +3752,24 @@ export interface components {
             dismissed: boolean;
             /** Evidence */
             evidence: string;
-            /** Icon */
-            icon: string;
+            /**
+             * Icon
+             * @enum {string}
+             */
+            icon: "home" | "shopping_cart" | "bolt" | "restaurant" | "directions_car" | "subscriptions" | "fitness_center" | "local_activity" | "checkroom" | "chair" | "flight" | "redeem" | "category" | "sell" | "pets" | "school" | "child_care" | "medical_services" | "local_pharmacy" | "local_cafe" | "local_bar" | "local_gas_station" | "train" | "local_taxi" | "local_parking" | "sports_esports" | "music_note" | "menu_book" | "mobile" | "wifi" | "water_drop" | "spa" | "content_cut" | "volunteer_activism" | "celebration" | "work" | "computer" | "build" | "favorite" | "receipt_long" | "account_balance" | "payments" | "savings" | "shield" | "beach_access" | "luggage" | "hiking" | "trending_up" | "price_change";
             /** Id */
             id: string;
             /** Title */
             title: string;
             yearly_saving: components["schemas"]["MoneyOut"];
+        };
+        /** ImportCommitIn */
+        ImportCommitIn: {
+            /**
+             * Categories
+             * @description Categorías elegidas en la vista previa para gastos nuevos. No enseñan reglas; una línea que no sea un gasto nuevo da 422
+             */
+            categories?: components["schemas"]["ChosenCategoryIn"][];
         };
         /** ImportListItemOut */
         ImportListItemOut: {
@@ -3722,6 +3820,11 @@ export interface components {
             /** Balance Mismatches */
             balance_mismatches: components["schemas"]["BalanceMismatchOut"][];
             bank_balance: components["schemas"]["MoneyOut"] | null;
+            /**
+             * Categorized Count
+             * @description Filas nuevas que entran clasificadas: gastos con categoría de una regla y filas cuyo tipo ya es su categoría (ingreso, aportación, traspaso…). Con uncategorized_count suma new_count; un duplicado no cuenta
+             */
+            categorized_count: number;
             /** Duplicate Count */
             duplicate_count: number;
             /** Filename */
@@ -3731,6 +3834,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** @description Banco de la cuenta, cuyo lector se ha usado */
+            institution: components["schemas"]["Institution"];
             /**
              * Members Without Recharge
              * @description Quién no tiene guardada su tarjeta de recarga: sus recargas entrarían como ingreso. La web pide confirmación antes de importar.
@@ -3738,12 +3843,27 @@ export interface components {
             members_without_recharge: string[];
             /** New Count */
             new_count: number;
+            /**
+             * Period End
+             * @description Último día con movimientos en el extracto
+             */
+            period_end: string | null;
+            /**
+             * Period Start
+             * @description Primer día con movimientos en el extracto (duplicados incluidos)
+             */
+            period_start: string | null;
             /** Rows */
             rows: components["schemas"]["PreviewRowOut"][];
             /** Skipped */
             skipped: components["schemas"]["SkippedRowOut"][];
             /** Skipped Count */
             skipped_count: number;
+            /**
+             * Uncategorized Count
+             * @description Gastos nuevos que entrarán sin categoría
+             */
+            uncategorized_count: number;
         };
         /** ImportResultOut */
         ImportResultOut: {
@@ -3834,6 +3954,12 @@ export interface components {
              */
             role: "owner" | "editor" | "viewer";
         };
+        /**
+         * KindGroup
+         * @description Cómo se agrupan los tipos de movimiento en las pestañas del listado (OF-1808).
+         * @enum {string}
+         */
+        KindGroup: "expense" | "income" | "transfer";
         /** LinkIn */
         LinkIn: {
             /**
@@ -4118,6 +4244,10 @@ export interface components {
             daily: string[];
             /** Days Elapsed */
             days_elapsed: number;
+            /** @description Lo que ya han cobrado este mes las cuotas habituales (OF-1806) */
+            fixed_charged: components["schemas"]["MoneyOut"];
+            /** @description Cuotas habituales del mes: fixed_charged más las pendientes, también las que se retrasan; en un mes cerrado, igual a fixed_charged */
+            fixed_total: components["schemas"]["MoneyOut"];
             /** @description Gasto con el que cerraría el mes en curso; null si hay pocos días de datos */
             forecast: components["schemas"]["MoneyOut"] | null;
             /** Has Data */
@@ -4334,6 +4464,11 @@ export interface components {
             /** Category Id */
             category_id: string | null;
             /**
+             * Changed On
+             * @description Mes (AAAA-MM) en que cambió de precio por última vez
+             */
+            changed_on?: string | null;
+            /**
              * Expected Day
              * @description Día del mes en que suele cobrarse
              */
@@ -4345,6 +4480,22 @@ export interface components {
             late: boolean;
             /** Merchant */
             merchant: string;
+            /** @description Cuota de antes si la última vez cambió de precio (OF-1806) */
+            previous_amount?: components["schemas"]["MoneyOut"] | null;
+        };
+        /** PeriodCategoryOut */
+        PeriodCategoryOut: {
+            /** @description Media mensual de los meses completos (los mismos que `average_spent`) */
+            average: components["schemas"]["MoneyOut"] | null;
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Share
+             * @description % del gasto del periodo, redondeado
+             */
+            share: number;
+            /** @description Gastado en el periodo, el mes en curso incluido */
+            total: components["schemas"]["MoneyOut"];
         };
         /**
          * Phase
@@ -4373,6 +4524,11 @@ export interface components {
             line: number;
             /** Member Id */
             member_id: string | null;
+            /**
+             * Rule Applied
+             * @description Alguna regla (aprendida o con condiciones) decide la categoría, el tipo, las etiquetas, la nota o el comercio de esta fila
+             */
+            rule_applied: boolean;
             /**
              * Tags
              * @description Etiquetas que pondrán las reglas
@@ -5393,6 +5549,13 @@ export interface components {
              * @description Movimientos que cumplen el filtro en total
              */
             count: number;
+            /**
+             * Days
+             * @description Total del filtro en cada día de esta página, en el orden del listado; se calcula sobre todo el filtro, no solo sobre la página
+             */
+            days: components["schemas"]["DayTotalOut"][];
+            /** @description Suma de los importes positivos del filtro, en la moneda del hogar */
+            inflow: components["schemas"]["MoneyOut"];
             /** Items */
             items: components["schemas"]["TransactionOut"][];
             /**
@@ -5405,6 +5568,8 @@ export interface components {
              * @description Monedas de movimientos del filtro que no entran en `total`
              */
             other_currencies: string[];
+            /** @description Suma de los importes negativos del filtro (con signo), en la moneda del hogar */
+            outflow: components["schemas"]["MoneyOut"];
             /** @description Suma con signo de los que cumplen el filtro y van en la moneda del hogar */
             total: components["schemas"]["MoneyOut"];
         };
@@ -5450,6 +5615,11 @@ export interface components {
             average_saved: components["schemas"]["MoneyOut"] | null;
             average_spent: components["schemas"]["MoneyOut"] | null;
             best: components["schemas"]["MonthSavedOut"] | null;
+            /**
+             * Categories
+             * @description Por categoría, de más a menos gasto en el periodo
+             */
+            categories: components["schemas"]["PeriodCategoryOut"][];
             /** Months */
             months: components["schemas"]["TrendMonthOut"][];
             /** Saving Rate */
@@ -7847,7 +8017,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ImportCommitIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -7976,6 +8150,8 @@ export interface operations {
                 /** @description AAAA-MM; por defecto, el actual */
                 month?: string | null;
                 months?: number;
+                /** @description household = conjunta y huchas; mine = tus cuentas personales */
+                view?: components["schemas"]["View"];
             };
             header?: never;
             path?: never;
@@ -9842,6 +10018,8 @@ export interface operations {
                 tag?: string | null;
                 /** @description Solo revisados o solo sin revisar */
                 reviewed?: boolean | null;
+                /** @description Solo gastos, solo lo que entra o solo traspasos (los de la hucha también) */
+                kind?: components["schemas"]["KindGroup"] | null;
                 /** @description `next_cursor` anterior */
                 cursor?: string | null;
                 limit?: number;
@@ -10044,6 +10222,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttachmentAddedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    category_suggestion_api_v1_transactions__transaction_id__category_suggestion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorySuggestionOut"] | null;
                 };
             };
             /** @description Validation Error */

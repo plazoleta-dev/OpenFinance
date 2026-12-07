@@ -31,6 +31,7 @@ from openfinance.domain.ledger import (
     TransactionKind,
     normalize_note,
 )
+from openfinance.domain.shared.appearance import IconName, PaletteKey
 from openfinance.domain.shared.ids import TransactionId, UserId, WorkspaceId
 from openfinance.domain.workspaces import Actor
 
@@ -73,14 +74,16 @@ def _check_unique(uow: UnitOfWork, category: Category) -> None:
             raise ConflictError(f"Ya existe la categoría «{other.name}»")
 
 
-def create_category(uow: UnitOfWork, actor: Actor, name: str, icon: str, color: str) -> Category:
+def create_category(
+    uow: UnitOfWork, actor: Actor, name: str, icon: IconName, color: PaletteKey
+) -> Category:
     existing = uow.categories.for_household(actor.household_id)
     try:
         category = Category(
             id=CategoryId(uuid4()),
             household_id=actor.household_id,
             name=name.strip(),
-            icon=icon.strip(),
+            icon=icon,
             color=color,
             position=max((c.position for c in existing), default=-1) + 1,
         )
@@ -98,8 +101,8 @@ def update_category(
     category_id: CategoryId,
     *,
     name: str | None = None,
-    icon: str | None = None,
-    color: str | None = None,
+    icon: IconName | None = None,
+    color: PaletteKey | None = None,
     hidden: bool | None = None,
 ) -> Category:
     """Renombrar, cambiar icono o color, u ocultar. Ocultar no toca los movimientos."""
@@ -110,7 +113,7 @@ def update_category(
         updated = replace(
             current,
             name=name.strip() if name is not None else current.name,
-            icon=icon.strip() if icon is not None else current.icon,
+            icon=icon if icon is not None else current.icon,
             color=color if color is not None else current.color,
             hidden=hidden if hidden is not None else current.hidden,
         )

@@ -12,6 +12,7 @@ from openfinance.api.v1.schemas import (
     AccountOut,
     BulkCategorizeIn,
     BulkCategorizeOut,
+    DayTotalOut,
     LinkIn,
     LinkOut,
     ManualTransactionIn,
@@ -35,7 +36,7 @@ from openfinance.application import tags as tags_app
 from openfinance.application.decorate import decorate
 from openfinance.application.ports import TransactionQuery, UnitOfWork
 from openfinance.domain.categories import CategoryId
-from openfinance.domain.ledger import AccountType
+from openfinance.domain.ledger import AccountType, KindGroup
 from openfinance.domain.shared.ids import AccountId, TransactionId
 from openfinance.domain.workspaces import Actor
 from openfinance.infrastructure.time import utc_now
@@ -133,6 +134,12 @@ def page_transactions(
     category_id: UUID | None = None,
     tag: Annotated[str | None, Query(max_length=40, description="Solo con esta etiqueta")] = None,
     reviewed: Annotated[bool | None, Query(description="Solo revisados o solo sin revisar")] = None,
+    kind: Annotated[
+        KindGroup | None,
+        Query(
+            description="Solo gastos, solo lo que entra o solo traspasos (los de la hucha también)"
+        ),
+    ] = None,
     cursor: Annotated[
         str | None, Query(max_length=200, description="`next_cursor` anterior")
     ] = None,
@@ -150,6 +157,7 @@ def page_transactions(
             category_id=CategoryId(category_id) if category_id else None,
             tag=tag or None,
             reviewed=reviewed,
+            kind=kind,
             limit=limit,
             after=_decode_cursor(cursor) if cursor else None,
         )
@@ -163,6 +171,9 @@ def page_transactions(
         count=page.count,
         total=MoneyOut.of(page.total),
         other_currencies=page.other_currencies,
+        inflow=MoneyOut.of(page.inflow),
+        outflow=MoneyOut.of(page.outflow),
+        days=[DayTotalOut(date=d, total=MoneyOut.of(m)) for d, m in page.days],
     )
 
 

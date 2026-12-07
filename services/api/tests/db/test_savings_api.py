@@ -123,7 +123,7 @@ class TestBudgets:
 
 class TestGoals:
     def create(self, client, **extra):
-        body = {"name": "Vacaciones", "icon": "🏖️", "target": "1000", "monthly": "100",
+        body = {"name": "Vacaciones", "icon": "beach_access", "target": "1000", "monthly": "100",
                 "saved": "250", "deadline": "2027-06"} | extra  # fmt: skip
         return client.post("/api/v1/goals", json=body)
 
@@ -137,6 +137,20 @@ class TestGoals:
         assert g["eta"] == "2027-07"
         assert g["needed_monthly"] == eur("107.15")  # 750 / 7 meses, hacia arriba
         assert g["on_track"] is False
+        assert g["icon"] == "beach_access"
+
+    def test_icon_from_the_catalogue(self, as_raul) -> None:
+        """OF-1803: un emoji o un nombre inventado no se guardan; sin icono, la hucha."""
+        assert self.create(as_raul, icon="🏖️").status_code == 422
+        assert self.create(as_raul, icon="beach").status_code == 422
+        body = {"name": "Coche", "target": "5000"}
+        assert as_raul.post("/api/v1/goals", json=body).json()["icon"] == "savings"
+        gid = self.create(as_raul).json()["id"]
+        assert as_raul.patch(f"/api/v1/goals/{gid}", json={"icon": "✈️"}).status_code == 422
+        assert (
+            as_raul.patch(f"/api/v1/goals/{gid}", json={"icon": "flight"}).json()["icon"]
+            == "flight"
+        )
 
     def test_update_and_clear_deadline(self, as_raul) -> None:
         gid = self.create(as_raul).json()["id"]
@@ -208,6 +222,10 @@ class TestOverview:
         ideas = {i["id"]: i for i in o["ideas"]}
         assert ideas["price-increases"]["yearly_saving"] == eur("48.00")
         assert ideas["subscriptions"]["yearly_saving"] == eur("215.88")
+        assert (ideas["price-increases"]["icon"], ideas["subscriptions"]["icon"]) == (
+            "trending_up",
+            "subscriptions",
+        )
         assert ideas["cut-super"]["yearly_saving"] == eur("58.93")  # 49,11 x 10 % x 12
         # (-13.99 - 77.99 + 1469.27) / 3
         assert o["average_saved"] == eur("459.10")
@@ -256,7 +274,7 @@ class TestOverview:
                     id=GoalId(uuid4()),
                     household_id=seed.joint.household_id,
                     name="Antiguo",
-                    icon="🎯",
+                    icon="savings",
                     target=Money.of("5000", "EUR"),
                     monthly=Money.of("0", "EUR"),
                     saved=Money.of("12.34", "EUR"),

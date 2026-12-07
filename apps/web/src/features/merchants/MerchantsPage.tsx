@@ -1,7 +1,12 @@
+import { EmptyState } from '../../components/EmptyState'
 import { type FormEvent, useState } from 'react'
 import { ApiError, api, type MerchantGroup } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
+import { Button } from '../../components/Button'
+import { buttonClass } from '../../components/buttonClass'
+import { Icon } from '../../components/icons/Icon'
 import { ErrorState, Loading } from '../../components/LoadState'
+import { PageHeader } from '../../components/PageHeader'
 import { formatMoney } from '../../lib/format'
 import { notifyUndoable } from '../../lib/undo'
 import { useLoad } from '../../lib/useLoad'
@@ -43,44 +48,58 @@ export function MerchantsPage() {
   }
 
   return (
-    <section>
-      <h1>Comercios</h1>
+    <div className="config-page">
+      <PageHeader eyebrow="Categorías y reglas" title="Comercios" />
       <p className="lead">
         El banco escribe un mismo comercio de varias formas. Aquí puedes ponerle el nombre que quieras y fusionar los que son el mismo:
-        sus gastos se juntan en los informes y, si uno ya tenía categoría, los demás sin categoría la toman. Todo se puede deshacer.{' '}
-        <a href="#reglas">Reglas</a>
+        sus gastos se juntan en los informes y, si uno ya tenía categoría, los demás sin categoría la toman. Todo se puede deshacer.
       </p>
       {merchants.error && <ErrorState message={merchants.error} onRetry={merchants.reload} />}
       {!merchants.data && !merchants.error && <Loading />}
       {merchants.data && list.length === 0 && (
-        <div className="card empty">
-          <p>Aún no hay comercios. Aparecen al importar un extracto.</p>
-          <a className="btn" href="#importar">
-            Importar
-          </a>
+        <div className="card">
+          <EmptyState
+            icon="storefront"
+            title="Aún no hay comercios"
+            action={
+              <a className={buttonClass('secondary')} href="#importar">
+                Importar
+              </a>
+            }
+          >
+            Aparecen al importar un extracto.
+          </EmptyState>
         </div>
       )}
       {list.length > 0 && (
-        <div className="card">
-          <table role="table" className="rows">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th role="columnheader">Comercio</th>
-                <th role="columnheader" className="num">
-                  Movimientos
-                </th>
-                <th role="columnheader" className="num">
-                  Total
-                </th>
-                <th role="columnheader">
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
+        <section className="card" aria-labelledby="merchants-title">
+          <div className="card-head">
+            <h2 id="merchants-title">
+              <Icon name="storefront" className="accent" /> Comercios y sus variantes
+            </h2>
+            <span className="muted small">{list.length === 1 ? '1 comercio' : `${list.length} comercios`}</span>
+          </div>
+          <div className="table-wrap">
+            <table className="table merchants-table">
+              <caption className="sr-only">Comercios</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Comercio</th>
+                  <th scope="col" className="num">
+                    Movimientos
+                  </th>
+                  <th scope="col" className="num">
+                    Total
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
               {list.map((m) => (
-                <tr role="row" key={m.id ?? first(m)}>
-                  <td role="cell">
+                <tr key={m.id ?? first(m)}>
+                  <td>
                     {renaming === first(m) ? (
                       <form className="toolbar" onSubmit={(e) => void rename(e, m)} aria-label={`Renombrar ${m.name}`}>
                         <label className="small">
@@ -99,12 +118,12 @@ export function MerchantsPage() {
                             aria-describedby={nameError ? 'merchant-name-error' : undefined}
                           />
                         </label>
-                        <button className="btn small primary" type="submit">
+                        <Button size="sm" variant="primary" type="submit">
                           Guardar
-                        </button>
-                        <button className="btn small" type="button" onClick={() => setRenaming(null)}>
+                        </Button>
+                        <Button size="sm" onClick={() => setRenaming(null)}>
                           Cancelar
-                        </button>
+                        </Button>
                         {nameError && (
                           <p id="merchant-name-error" className="error small" role="alert">
                             {nameError}
@@ -118,17 +137,17 @@ export function MerchantsPage() {
                       </>
                     )}
                   </td>
-                  <td role="cell" className="num">
+                  <td className="num">
                     {m.count}
                   </td>
-                  <td role="cell" className="num">
+                  <td className="num">
                     {formatMoney(m.total)}
                   </td>
-                  <td role="cell">
+                  <td>
                     <div className="toolbar">
-                      <button
-                        className="btn small"
-                        type="button"
+                      <Button
+                        size="sm"
+                        icon="edit"
                         aria-label={`Renombrar ${m.name}`}
                         onClick={() => {
                           setRenaming(first(m))
@@ -137,7 +156,7 @@ export function MerchantsPage() {
                         }}
                       >
                         Renombrar
-                      </button>
+                      </Button>
                       <select
                         className="field small"
                         aria-label={`Fusionar otro comercio en ${m.name}`}
@@ -157,10 +176,11 @@ export function MerchantsPage() {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
-    </section>
+    </div>
   )
 }

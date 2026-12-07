@@ -223,7 +223,9 @@ def run_proposals(
     uow: UnitOfWork, actor: Actor, run: AgentRun, now: datetime
 ) -> list[ActionProposal]:
     return [
-        proposals_app.effective(p, now) for p in uow.proposals.for_run(actor.household_id, run.id)
+        proposals_app.effective(p, now)
+        for p in uow.proposals.for_run(actor.household_id, run.id)
+        if proposals_app.sees(uow, actor, p)
     ]
 
 
@@ -362,5 +364,6 @@ def _answer(
             now=now,
         )
     except ApplicationError as exc:
-        return ToolAnswer(call.id, call.name, str(exc), True)
+        # el error puede citar textos del hogar (el nombre de una categoría): también son datos
+        return ToolAnswer(call.id, call.name, untrusted_block({"error": str(exc)}), True)
     return ToolAnswer(call.id, call.name, untrusted_block(result.data), False)

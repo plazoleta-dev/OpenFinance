@@ -6,7 +6,7 @@ Sin SDK, con ``urllib`` como el adaptador del banco (ADR-0024):
 - ``openai_compatible``: cualquier servidor con ``/chat/completions`` (Ollama, llama.cpp,
   vLLM…), normalmente en la misma red: con un modelo local no sale nada de casa.
 
-Las pruebas usan un modelo simulado; estos adaptadores se prueban con ``urlopen`` sustituido.
+Las pruebas usan un modelo simulado; estos adaptadores se prueban con ``_urlopen`` sustituido.
 """
 
 from __future__ import annotations
@@ -44,6 +44,20 @@ FALLBACK_MODELS = frozenset(
 clasificadores de seguridad, Anthropic la repite en otro modelo dentro de la misma llamada."""
 
 
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Una redirección llevaría la clave del proveedor a otra dirección: no se sigue."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirects)
+
+
+def _urlopen(request: urllib.request.Request, timeout: float) -> Any:
+    return _OPENER.open(request, timeout=timeout)
+
+
 def _post(url: str, headers: dict[str, str], body: dict[str, Any], who: str) -> Any:
     request = urllib.request.Request(  # noqa: S310 - URL de la configuración, http(s)
         url,
@@ -52,7 +66,7 @@ def _post(url: str, headers: dict[str, str], body: dict[str, Any], who: str) -> 
         headers={"Content-Type": "application/json", "Accept": "application/json", **headers},
     )
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310
+        with _urlopen(request, TIMEOUT_SECONDS) as response:
             raw = response.read()
     except urllib.error.HTTPError as exc:
         log.warning("%s respondió %s", who, exc.code)
@@ -175,8 +189,13 @@ class OpenAICompatibleModel:
         self._url = _check_url(base_url) + "/chat/completions"
         self.model = model
         self._key = api_key
-        host = urllib.parse.urlparse(base_url).hostname or ""
-        self.sends_data_out = not _local(host)
+        parsed = urllib.parse.urlparse(base_url)
+        self.sends_data_out = not _local(parsed.hostname or "")
+        if self.sends_data_out and parsed.scheme != "https":
+            raise ValueError(
+                "OPENFINANCE_LLM_BASE_URL: un modelo fuera de casa solo por https, "
+                "para que ni la clave ni los datos viajen en claro"
+            )
 
     def _messages(self, system: str, messages: Sequence[Message]) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = [{"role": "system", "content": system}]
@@ -259,16 +278,20 @@ class OpenAICompatibleModel:
 
 
 def _local(host: str) -> bool:
-    """Si el servidor del modelo está en esta máquina o en la red de casa."""
-    if host in ("localhost", "host.docker.internal") or "." not in host:
-        return True
-    if host.endswith((".local", ".lan", ".home.arpa", ".internal")):
-        return True
+    """Si el servidor del modelo está en esta máquina o en la red de casa.
+
+    Una dirección IP decide por sí misma (también las IPv6, que no llevan puntos); un nombre sin
+    puntos es un servicio de Docker Compose o de la red local.
+    """
     try:
         address = ipaddress.ip_address(host)
     except ValueError:
-        return False
-    return address.is_private or address.is_loopback
+        address = None
+    if address is not None:
+        return address.is_private or address.is_loopback
+    if host in ("localhost", "host.docker.internal") or "." not in host:
+        return True
+    return host.endswith((".local", ".lan", ".home.arpa", ".internal"))
 
 
 def language_model(settings: Settings) -> LanguageModel | None:

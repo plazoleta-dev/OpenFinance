@@ -5028,6 +5028,11 @@ label.field > textarea {
   gap: 6px;
 }
 
+.proposal-details {
+  margin: 0;
+  padding-left: 18px;
+  white-space: pre-wrap;
+}
 .proposal-head {
   display: flex;
   align-items: center;

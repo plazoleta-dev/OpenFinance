@@ -264,7 +264,7 @@ def _prepare(uow: UnitOfWork, actor: Actor, kind: ProposalKind, args: _Args) -> 
     return _Prepared(
         data,
         f"Programar «{' '.join(args.name.split())}»: {args.amount} {account.currency.code}, "
-        f"{_FREQUENCY[args.frequency]} desde el {args.first_due.isoformat()}",
+        f"{_every(args.frequency, args.interval)} desde el {args.first_due.isoformat()}",
         [account],
     )
 
@@ -275,6 +275,15 @@ _FREQUENCY = {
     "monthly": "cada mes",
     "yearly": "cada año",
 }
+
+
+_EVERY = {"weekly": ("semana", "semanas"), "monthly": ("mes", "meses"), "yearly": ("año", "años")}
+
+
+def _every(frequency: str, interval: int) -> str:
+    if frequency == "once" or interval == 1:
+        return _FREQUENCY[frequency]
+    return f"cada {interval} {_EVERY[frequency][1]}"
 
 
 def _category_of(uow: UnitOfWork, actor: Actor, transaction_id: TransactionId) -> str | None:
@@ -329,8 +338,107 @@ def create_proposal(
 
 # --- ver ---------------------------------------------------------------------------------------
 
+_KIND_LABEL = {
+    "expense": "gasto",
+    "income": "ingreso",
+    "internal_transfer": "traspaso entre cuentas",
+    "savings_transfer": "traspaso a ahorro",
+}
+_TEXT_OP = {"contains": "contiene", "starts_with": "empieza por", "equals": "es igual a"}
 
-def _sees(uow: UnitOfWork, actor: Actor, proposal: ActionProposal) -> bool:
+
+def describe(uow: UnitOfWork, actor: Actor, proposal: ActionProposal) -> list[str]:
+    """Todo lo que la propuesta hará, línea a línea, para que quien la aprueba lo revise.
+
+    El resumen cabe en una línea; esto enseña cada movimiento, condición, acción y campo, con los
+    datos de ahora. Los textos que vienen del banco salen tal cual: son lo que hay que revisar.
+    """
+    args = proposal.parsed()
+    visible = _visible(uow, actor)
+    kind = proposal.kind
+    if kind in (ProposalKind.CATEGORIZE, ProposalKind.TAG):
+        lines = (
+            [f"Categoría: «{_category_label(uow, actor, args['category_id'])}»"]
+            if kind is ProposalKind.CATEGORIZE
+            else [f"Etiqueta: «{args['tag']}»"]
+        )
+        for raw in args["transaction_ids"]:
+            t = uow.transactions.get(actor.household_id, TransactionId(UUID(raw)))
+            if t is None or t.account_id not in visible:
+                lines.append("· Un movimiento que ya no está disponible")
+                continue
+            lines.append(
+                f"· {t.value_date.isoformat()} · {' '.join(t.description.split())} · "
+                f"{t.amount.amount} {t.amount.currency.code} · {visible[t.account_id].name}"
+            )
+        return lines
+    if kind is ProposalKind.RULE:
+        lines = [
+            "Solo para tus cuentas personales"
+            if args["personal"]
+            else "Para todo el hogar, también las cuentas personales de cada persona"
+        ]
+        lines += [_condition_label(c, visible) for c in args["conditions"]]
+        lines += [_action_label(uow, actor, a) for a in args["actions"]]
+        return lines
+    if kind is ProposalKind.BUDGET:
+        return [
+            f"Categoría: «{_category_label(uow, actor, args['category_id'])}»",
+            f"Tope: {args['amount']} al mes",
+        ]
+    account = visible.get(AccountId(UUID(args["account_id"])))
+    lines = [
+        f"Nombre: «{args['name']}»",
+        f"Importe: {args['amount']}" + (f" {account.currency.code}" if account else ""),
+        f"Cuenta: {account.name if account else 'no disponible'}",
+        f"Frecuencia: {_every(args['frequency'], int(args['interval']))}",
+        f"Primer vencimiento: {args['first_due']}",
+    ]
+    if args.get("category_id"):
+        lines.append(f"Categoría: «{_category_label(uow, actor, args['category_id'])}»")
+    if args.get("merchant"):
+        lines.append(f"Comercio: «{args['merchant']}»")
+    return lines
+
+
+def _category_label(uow: UnitOfWork, actor: Actor, raw: str) -> str:
+    category = uow.categories.get(actor.household_id, CategoryId(UUID(raw)))
+    return category.name if category is not None else "categoría borrada"
+
+
+def _condition_label(raw: Mapping[str, Any], visible: Mapping[AccountId, Account]) -> str:
+    field, op, value = raw["field"], raw["op"], raw["value"]
+    if field == "description":
+        return f"Si el concepto {_TEXT_OP.get(op, op)} «{value}»"
+    if field == "merchant":
+        return f"Si el comercio es «{value}»"
+    if field == "bank_type":
+        return f"Si el tipo del banco es «{value}»"
+    if field == "amount":
+        return f"Si el importe está entre {value[0]} y {value[1]}"
+    if field == "direction":
+        return "Si sale dinero" if value == "expense" else "Si entra dinero"
+    names = [
+        visible[AccountId(UUID(v))].name if AccountId(UUID(v)) in visible else "otra cuenta"
+        for v in value
+    ]
+    return "Si la cuenta es " + ", ".join(names)
+
+
+def _action_label(uow: UnitOfWork, actor: Actor, raw: Mapping[str, Any]) -> str:
+    kind, value = raw["type"], raw["value"]
+    if kind == "set_category":
+        return f"→ Poner la categoría «{_category_label(uow, actor, value)}»"
+    if kind == "set_kind":
+        return f"→ Marcarlo como {_KIND_LABEL.get(value, value)}"
+    if kind == "add_tags":
+        return "→ Añadir las etiquetas " + ", ".join(f"«{t}»" for t in value)
+    if kind == "set_note":
+        return f"→ Poner la nota «{value}»"
+    return f"→ Poner el comercio «{value}»"
+
+
+def sees(uow: UnitOfWork, actor: Actor, proposal: ActionProposal) -> bool:
     """Ve una propuesta quien ve todo lo que toca; si es personal, solo su titular."""
     if proposal.owner_id is not None and proposal.owner_id != actor.user_id:
         return False
@@ -347,34 +455,37 @@ def effective(proposal: ActionProposal, now: datetime) -> ActionProposal:
 
 def list_proposals(uow: UnitOfWork, actor: Actor, now: datetime) -> list[ActionProposal]:
     found = uow.proposals.for_household(actor.household_id, now - LIST_WINDOW, LIST_LIMIT)
-    return [effective(p, now) for p in found if _sees(uow, actor, p)]
+    return [effective(p, now) for p in found if sees(uow, actor, p)]
 
 
 def get_proposal(uow: UnitOfWork, actor: Actor, proposal_id: UUID, now: datetime) -> ActionProposal:
     return effective(_visible_proposal(uow, actor, proposal_id), now)
 
 
-def _visible_proposal(uow: UnitOfWork, actor: Actor, proposal_id: UUID) -> ActionProposal:
-    proposal = uow.proposals.get(actor.household_id, proposal_id)
-    if proposal is None or not _sees(uow, actor, proposal):
+def _visible_proposal(
+    uow: UnitOfWork, actor: Actor, proposal_id: UUID, lock: bool = False
+) -> ActionProposal:
+    proposal = uow.proposals.get(actor.household_id, proposal_id, lock)
+    if proposal is None or not sees(uow, actor, proposal):
         raise NotFoundError("Propuesta no encontrada")
     return proposal
 
 
 def can_decide(uow: UnitOfWork, actor: Actor, proposal: ActionProposal) -> bool:
-    return actor.role.can_write and _sees(uow, actor, proposal)
+    return actor.role.can_write and sees(uow, actor, proposal)
 
 
 # --- decidir -----------------------------------------------------------------------------------
 
 
 def _decidable(
-    uow: UnitOfWork, actor: Actor, proposal_id: UUID, seen: str | None, now: datetime
+    uow: UnitOfWork, actor: Actor, proposal_id: UUID, seen: str, now: datetime
 ) -> ActionProposal:
-    proposal = _visible_proposal(uow, actor, proposal_id)
+    # bloqueada hasta confirmar: aprobar, rechazar y retirar a la vez no se pisan
+    proposal = _visible_proposal(uow, actor, proposal_id, lock=True)
     if not actor.role.can_write:
         raise ForbiddenError("Tu rol en el hogar solo permite leer: no puedes decidir propuestas")
-    if seen is not None and seen != proposal.fingerprint:
+    if seen != proposal.fingerprint:
         raise ConflictError("La propuesta no es la que has revisado")
     if proposal.status is ProposalStatus.PENDING and proposal.expired(now):
         uow.proposals.save(replace(proposal, status=ProposalStatus.EXPIRED))
@@ -384,7 +495,7 @@ def _decidable(
 
 
 def reject(
-    uow: UnitOfWork, actor: Actor, proposal_id: UUID, now: datetime, seen: str | None = None
+    uow: UnitOfWork, actor: Actor, proposal_id: UUID, now: datetime, seen: str
 ) -> ActionProposal:
     proposal = _decidable(uow, actor, proposal_id, seen, now)
     if proposal.status is ProposalStatus.REJECTED:
@@ -404,7 +515,7 @@ def reject(
 
 def cancel(uow: UnitOfWork, actor: Actor, proposal_id: UUID, now: datetime) -> ActionProposal:
     """Quien la pidió la retira mientras nadie la ha decidido."""
-    proposal = _visible_proposal(uow, actor, proposal_id)
+    proposal = _visible_proposal(uow, actor, proposal_id, lock=True)
     if proposal.created_by != actor.user_id:
         raise ForbiddenError("Solo quien pidió la propuesta puede retirarla")
     if proposal.status is ProposalStatus.CANCELLED:
@@ -418,7 +529,7 @@ def cancel(uow: UnitOfWork, actor: Actor, proposal_id: UUID, now: datetime) -> A
 
 
 def approve(
-    uow: UnitOfWork, actor: Actor, proposal_id: UUID, now: datetime, seen: str | None = None
+    uow: UnitOfWork, actor: Actor, proposal_id: UUID, now: datetime, seen: str
 ) -> ActionProposal:
     """Aprueba y ejecuta. Repetir la llamada devuelve el mismo resultado sin repetir nada."""
     proposal = _decidable(uow, actor, proposal_id, seen, now)

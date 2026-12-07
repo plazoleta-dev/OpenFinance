@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -92,8 +92,12 @@ class SqlProposalRepository:
         )
         _flush(self._s)
 
-    def get(self, household_id: WorkspaceId, proposal_id: UUID) -> ActionProposal | None:
-        row = self._s.get(ActionProposalRow, proposal_id)
+    def get(
+        self, household_id: WorkspaceId, proposal_id: UUID, lock: bool = False
+    ) -> ActionProposal | None:
+        row = self._s.get(
+            ActionProposalRow, proposal_id, with_for_update=lock, populate_existing=lock
+        )
         if row is None or row.household_id != household_id:
             return None
         return _proposal(row)
@@ -274,6 +278,8 @@ class SqlAgentRunRepository:
         row = self._s.get(AgentRunRow, run_id)
         if row is None or row.household_id != household_id or row.user_id != user_id:
             return None
+        if row.deleted_at is not None:
+            return None
         return row
 
     def get(self, household_id: WorkspaceId, user_id: UserId, run_id: UUID) -> AgentRun | None:
@@ -290,7 +296,11 @@ class SqlAgentRunRepository:
     def for_user(self, household_id: WorkspaceId, user_id: UserId, limit: int) -> list[AgentRun]:
         rows = self._s.scalars(
             select(AgentRunRow)
-            .where(AgentRunRow.household_id == household_id, AgentRunRow.user_id == user_id)
+            .where(
+                AgentRunRow.household_id == household_id,
+                AgentRunRow.user_id == user_id,
+                AgentRunRow.deleted_at.is_(None),
+            )
             .order_by(AgentRunRow.updated_at.desc(), AgentRunRow.id)
             .limit(limit)
         )
@@ -334,10 +344,14 @@ class SqlAgentRunRepository:
         _flush(self._s)
 
     def delete(self, household_id: WorkspaceId, user_id: UserId, run_id: UUID) -> bool:
-        if self._row(household_id, user_id, run_id) is None:
+        row = self._row(household_id, user_id, run_id)
+        if row is None:
             return False
+        # el contenido se borra ya; la fila vacía queda hasta la purga para que borrar no
+        # devuelva el cupo del día (revisión OF-1705)
         self._s.execute(delete(AgentMessageRow).where(AgentMessageRow.run_id == run_id))
-        self._s.execute(delete(AgentRunRow).where(AgentRunRow.id == run_id))
+        row.title = ""
+        row.deleted_at = datetime.now(UTC)
         _flush(self._s)
         return True
 

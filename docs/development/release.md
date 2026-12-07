@@ -59,3 +59,16 @@ rm release-notes.md
 - [ ] Go back to a development version (`0.2.0.dev0` / `0.2.0-dev`), with `uv lock`, `npm install --package-lock-only` and `make openapi`.
 - [ ] Mark OF-504 as done in [roadmap.md](../product/roadmap.md) and update the status in the README.
 - [ ] Update the home installation to the tag following "8. Actualizar" (8. Upgrade) in [Install at home](../deployment/home.md).
+
+## v1.0.0
+
+The 1.0 release (OF-1705) follows the same checklist, with `1.0.0` in place of `0.1.0` in steps 3, 4 and 6, and these extra prerequisites:
+
+- [ ] `v0.1.0` is already published (the month of real use is behind it).
+- [ ] All phase 17 tickets closed in [roadmap.md](../product/roadmap.md).
+- [ ] **External security review** done following [docs/security/external-audit-scope.md](../security/external-audit-scope.md). Its critical and high findings are fixed, each with a test, and re-tested by the reviewer.
+- [ ] The report, or its summary, is in [docs/security/](../security/README.md), and the status table there is up to date.
+- [ ] In the CHANGELOG, the `## [1.0.0]` section mentions the audit and links to the report.
+
+After the release, the development version becomes `1.1.0.dev0` / `1.1.0-dev`.
+

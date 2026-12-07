@@ -963,6 +963,8 @@ class AgentRunRow(Base):
     output_tokens: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """Borrada por su persona: sin mensajes ni título, pero sigue contando en el cupo del día."""
 
 
 class AgentMessageRow(Base):

@@ -4099,6 +4099,7 @@ describe('Asistente (OF-1704)', () => {
     id: 'p-1',
     kind: 'categorize',
     summary: 'Clasificar 1 gasto como «Restaurantes»',
+    details: ['Categoría: «Restaurantes»', '· 2026-10-14 · GLOVO 50% DTO · -23.40 EUR · Conjunta'],
     status: 'pending_approval',
     fingerprint: 'f'.repeat(64),
     created_at: '2026-10-15T10:00:00Z',
@@ -4146,7 +4147,7 @@ describe('Asistente (OF-1704)', () => {
         return { status: 201, body: RUN }
       },
       'POST /api/v1/assistant/proposals/p-1/approve': () => {
-        proposals = [{ ...PROPOSAL, status: 'succeeded', can_decide: false, decided_by_me: true, operation_id: 'op-1' }]
+        proposals = [{ ...PROPOSAL, details: [], status: 'succeeded', can_decide: false, decided_by_me: true, operation_id: 'op-1' }]
         return { body: proposals[0] }
       },
     })
@@ -4158,6 +4159,9 @@ describe('Asistente (OF-1704)', () => {
     expect(within(chat).getByText('En octubre, 112,74 €.')).toBeInTheDocument()
     expect(within(chat).getByText('Ha consultado: insights.month')).toBeInTheDocument()
     const list = await screen.findByRole('list', { name: 'Propuestas' })
+    // antes de aprobar se ve todo lo que hará, no solo el resumen (revisión OF-1705)
+    const details = within(list).getByRole('list', { name: /^Qué hará/ })
+    expect(details).toHaveTextContent('GLOVO 50% DTO · -23.40 EUR · Conjunta')
     await userEvent.click(within(list).getByRole('button', { name: 'Aprobar' }))
     expect(await screen.findByText(/Hecho\. Puedes deshacerlo/)).toBeInTheDocument()
     const approve = calls.find((c) => c.url.pathname === '/api/v1/assistant/proposals/p-1/approve')
@@ -4604,6 +4608,7 @@ describe('Otras pantallas (OF-1817)', () => {
       decided_at: null,
       reason: null,
       operation_id: null,
+      details: ['Mercadona 12/10: 23,40 € → Restaurantes'],
     }
     const SUMMARY = { id: 'r-1', title: '¿Cuánto gastamos?', status: 'ok', created_at: '2026-10-15T10:00:00Z', updated_at: '2026-10-15T10:00:00Z' }
     const deleted: string[] = []
@@ -4637,6 +4642,7 @@ describe('Otras pantallas (OF-1817)', () => {
     const proposals = screen.getByRole('list', { name: 'Propuestas' })
     expect(within(proposals).getByText('Pendiente')).toBeInTheDocument()
     expect(within(proposals).getByText(/^Caduca el /)).toBeInTheDocument()
+    expect(within(proposals).getByRole('list', { name: 'Qué hará: Clasificar 1 gasto como «Restaurantes»' })).toHaveTextContent('Mercadona')
     expect(await axeViolations()).toEqual([])
     await userEvent.click(within(runs).getByRole('button', { name: 'Borrar «¿Cuánto gastamos?»' }))
     await waitFor(() => expect(deleted).toEqual(['r-1']))

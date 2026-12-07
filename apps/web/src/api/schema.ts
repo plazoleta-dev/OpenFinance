@@ -3368,7 +3368,7 @@ export interface components {
              * Fingerprint
              * @description La huella de la propuesta que has revisado: si no coincide, no se decide
              */
-            fingerprint?: string | null;
+            fingerprint: string;
         };
         /** EnvelopeLeftOut */
         EnvelopeLeftOut: {
@@ -4520,6 +4520,11 @@ export interface components {
              * @description Si la decidiste tú: solo tú puedes deshacerla
              */
             decided_by_me: boolean;
+            /**
+             * Details
+             * @description Todo lo que hará, línea a línea, mientras está pendiente de decidir
+             */
+            details: string[];
             /**
              * Expires At
              * Format: date-time

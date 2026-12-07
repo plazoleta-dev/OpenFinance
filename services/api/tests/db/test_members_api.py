@@ -284,6 +284,24 @@ def test_changing_a_role_takes_effect_at_once(app, as_raul, seed):
     assert viewer.post("/api/v1/transactions", json=body).status_code == 403
 
 
+def test_an_owner_who_is_demoted_cannot_come_back_with_an_old_invitation(app, as_raul, as_elena):
+    """Revisión OF-1705: sus invitaciones pendientes se revocan y, además, una invitación solo
+    vale mientras quien la creó sigue administrando el hogar."""
+    elena = as_elena.get("/api/v1/me").json()["user"]["id"]
+    kept = invite(as_elena, "owner")
+    assert (
+        as_raul.put(f"/api/v1/household/members/{elena}/role", json={"role": "editor"}).status_code
+        == 204
+    )
+    assert as_raul.get("/api/v1/household/invitations").json() == []
+    _, r = accept(app, kept["token"], email="otra-elena@example.org")
+    assert r.status_code == 422
+    # aunque vuelva a administrar, la invitación revocada sigue sin valer
+    as_raul.put(f"/api/v1/household/members/{elena}/role", json={"role": "owner"})
+    _, r = accept(app, kept["token"], email="otra-elena@example.org")
+    assert r.status_code == 422
+
+
 def test_the_household_always_keeps_an_owner(as_raul, as_elena):
     raul = as_raul.get("/api/v1/me").json()["user"]["id"]
     elena = as_elena.get("/api/v1/me").json()["user"]["id"]

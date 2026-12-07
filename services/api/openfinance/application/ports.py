@@ -713,7 +713,12 @@ class ProposalRepository(Protocol):
     """Propuestas, aprobaciones y ejecuciones (ADR-0005, OF-1704)."""
 
     def add(self, proposal: ActionProposal) -> None: ...
-    def get(self, household_id: WorkspaceId, proposal_id: UUID) -> ActionProposal | None: ...
+    def get(
+        self, household_id: WorkspaceId, proposal_id: UUID, lock: bool = False
+    ) -> ActionProposal | None:
+        """``lock`` bloquea la fila hasta confirmar: dos decisiones a la vez no se pisan."""
+        ...
+
     def for_household(
         self, household_id: WorkspaceId, since: datetime, limit: int
     ) -> list[ActionProposal]:

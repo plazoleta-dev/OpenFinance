@@ -227,6 +227,11 @@ class TestPrivacy:
         assert get(as_raul, shared)["kind"] == "internal_transfer"
         assert as_raul.delete(f"/api/v1/transactions/{shared}/link").status_code == 422
         assert hers not in str(as_raul.get("/api/v1/export", params={"format": "json"}).json())
+        # ni el concepto de Elena en el historial de la entrada (revisión OF-1705)
+        history = as_raul.get(f"/api/v1/transactions/{shared}/history")
+        assert history.status_code == 200 and history.json()
+        assert "Traspaso de Elena" not in history.text
+        assert "Traspaso de Elena" in as_elena.get(f"/api/v1/transactions/{shared}/history").text
 
     def test_other_households_get_404(self, as_ana, seed, pair) -> None:
         out, inn = pair

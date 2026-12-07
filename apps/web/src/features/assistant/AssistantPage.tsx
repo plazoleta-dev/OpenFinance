@@ -243,6 +243,13 @@ function Proposals({
               <span className={`status-chip ${STATUS[p.status].tone}`}>{STATUS[p.status].label}</span>
             </span>
             {p.status === 'pending_approval' && <span className="small muted">Caduca el {formatDate(p.expires_at)}</span>}
+            {p.details.length > 0 && (
+              <ul className="small proposal-details" aria-label={`Qué hará: ${p.summary}`}>
+                {p.details.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            )}
             {p.reason && <p className="small">{p.reason}</p>}
             {p.status === 'pending_approval' && !p.can_decide && (
               <p className="small muted">La tiene que aprobar otra persona del hogar con permiso para cambiar datos.</p>

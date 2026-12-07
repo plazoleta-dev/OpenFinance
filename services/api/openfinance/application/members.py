@@ -113,6 +113,10 @@ def accept_invitation(
     invitation = uow.invitations.by_token_hash(_hash(token))
     if invitation is None or not invitation.is_pending(now):
         raise InvalidRequestError(INVALID_INVITATION)
+    # solo vale mientras quien la creó sigue administrando el hogar (revisión OF-1705)
+    creator = uow.households.role_of(invitation.household_id, invitation.created_by)
+    if creator is not Role.OWNER:
+        raise InvalidRequestError(INVALID_INVITATION)
     try:
         normalized = normalize_email(email)
         validate_password(password)
@@ -144,7 +148,17 @@ def set_role(uow: UnitOfWork, actor: Actor, user_id: UserId, role: Role) -> None
     if current is Role.OWNER and role is not Role.OWNER and _owners(uow, actor) == [user_id]:
         raise InvalidRequestError("El hogar no puede quedarse sin quien lo administre")
     uow.households.set_role(actor.household_id, user_id, role)
+    if role is not Role.OWNER:
+        _revoke_invitations_by(uow, actor, user_id)
     uow.commit()
+
+
+def _revoke_invitations_by(uow: UnitOfWork, actor: Actor, user_id: UserId) -> None:
+    """Quien deja de administrar no puede volver con una invitación que creó antes."""
+    for invitation in uow.invitations.for_household(actor.household_id):
+        mine = invitation.created_by == user_id
+        if mine and not invitation.revoked and invitation.accepted_at is None:
+            uow.invitations.save(replace(invitation, revoked=True))
 
 
 def remove_member(uow: UnitOfWork, actor: Actor, user_id: UserId) -> None:
@@ -166,6 +180,7 @@ def remove_member(uow: UnitOfWork, actor: Actor, user_id: UserId) -> None:
             "Esa persona tiene cuentas personales: sus movimientos no se pueden dejar sin dueño"
         )
     uow.households.remove_member(actor.household_id, user_id)
+    _revoke_invitations_by(uow, actor, user_id)
     uow.sessions.delete_for_user(user_id)
     uow.tokens.revoke_for_user(user_id, datetime.now(UTC))
     uow.commit()

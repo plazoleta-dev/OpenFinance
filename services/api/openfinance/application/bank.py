@@ -371,7 +371,14 @@ def sync_connection(
         return SyncReport(current, skipped_reason="El consentimiento ha caducado: conecta de nuevo")
     if current.last_sync_at is not None and now - current.last_sync_at < min_interval:
         return SyncReport(current, skipped_reason="Se sincronizó hace poco; inténtalo más tarde")
-    actor = Actor(user_id=current.owner_id, household_id=current.household_id)
+    # con el rol de hoy: quien ya no está en el hogar o solo puede leer no importa nada
+    # (revisión OF-1705)
+    role = uow.households.role_of(current.household_id, current.owner_id)
+    if role is None or not role.can_write:
+        return SyncReport(
+            current, skipped_reason="Quien dio el consentimiento ya no puede cambiar datos"
+        )
+    actor = Actor(user_id=current.owner_id, household_id=current.household_id, role=role)
     reports: list[LinkReport] = []
     working = current
     for link in current.links:

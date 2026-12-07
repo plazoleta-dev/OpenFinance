@@ -1,0 +1,193 @@
+"""Cómo se enchufa un módulo en los puntos de extensión del Core (ADR-0028, OF-1904).
+
+Un módulo no ve el ``UnitOfWork``: implementa estos protocolos, que reciben un ``ModuleContext``
+con la persona y las fachadas de sus permisos, y se publica como un ``Module``. ``ModuleHost``
+es lo que el Core usa como ``ExtensionHost``: para cada punto, el módulo que lo implementa y,
+si no hay ninguno, lo que responda el host de respaldo (``BUILT_IN``).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Protocol
+
+from openfinance.application import extensions as core
+from openfinance.application.extensions import ExtensionHost
+from openfinance.application.ports import UnitOfWork
+from openfinance.domain.automation import Decision, RowToCategorize
+from openfinance.domain.categories import CategorySuggestion
+from openfinance.domain.events import DomainEvent
+from openfinance.domain.ledger import Account
+from openfinance.domain.modules import EventName, ExtensionPoint, ModuleError, ModuleManifest
+from openfinance.domain.shared.ids import TransactionId, WorkspaceId
+from openfinance.domain.workspaces import Actor
+from openfinance.modules.sdk.context import Clock, ModuleContext
+
+
+class Categorizer(Protocol):
+    def decide(
+        self, ctx: ModuleContext, account: Account, rows: Sequence[RowToCategorize]
+    ) -> list[Decision]:
+        """Una decisión por fila, en el mismo orden; una decisión vacía no cambia nada."""
+        ...
+
+
+class CategorySuggester(Protocol):
+    def suggest(
+        self, ctx: ModuleContext, transaction_id: TransactionId
+    ) -> CategorySuggestion | None:
+        """``NotFoundError`` si la persona no ve el movimiento; ``None`` si no hay sugerencia."""
+        ...
+
+
+class HouseholdSeeder(Protocol):
+    def seed(self, ctx: ModuleContext) -> None:
+        """Datos de partida de un hogar recién creado, por cuenta de quien lo funda."""
+        ...
+
+
+class EventHandler(Protocol):
+    def handle(self, ctx: ModuleContext | None, event: DomainEvent) -> None:
+        """Un evento ya ocurrido; ``ctx`` es ``None`` si quien lo causó ya no está en el hogar.
+        Puede llegar dos veces: tiene que tolerarlo."""
+        ...
+
+
+@dataclass(frozen=True)
+class Module:
+    """Un módulo: su manifiesto y lo que implementa de lo que declara."""
+
+    manifest: ModuleManifest
+    categorizer: Categorizer | None = None
+    category_suggester: CategorySuggester | None = None
+    household_seeder: HouseholdSeeder | None = None
+    events: EventHandler | None = None
+
+    def implemented(self) -> frozenset[str]:
+        points = {
+            ExtensionPoint.CATEGORIZER: self.categorizer,
+            ExtensionPoint.CATEGORY_SUGGESTER: self.category_suggester,
+            ExtensionPoint.HOUSEHOLD_SEEDER: self.household_seeder,
+        }
+        return frozenset(p.value for p, impl in points.items() if impl is not None)
+
+
+def check_module(module: Module) -> None:
+    """Lo que declara el manifiesto es lo que implementa, ni más ni menos."""
+    where = f"Módulo «{module.manifest.id}»"
+    declared, implemented = module.manifest.extension_points, module.implemented()
+    if declared != implemented:
+        missing = sorted(declared - implemented)
+        extra = sorted(implemented - declared)
+        detail = "; ".join(
+            part
+            for part in (
+                f"declara sin implementar: {', '.join(missing)}" if missing else "",
+                f"implementa sin declarar: {', '.join(extra)}" if extra else "",
+            )
+            if part
+        )
+        raise ModuleError(f"{where}: {detail}")
+    if bool(module.manifest.events) != (module.events is not None):
+        raise ModuleError(f"{where}: si recibe eventos, necesita quien los atienda, y al revés")
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class _Categorizer:
+    def __init__(self, module: Module, impl: Categorizer, clock: Clock) -> None:
+        self._module, self._impl, self._clock = module, impl, clock
+
+    def decide(
+        self, uow: UnitOfWork, actor: Actor, account: Account, rows: Sequence[RowToCategorize]
+    ) -> list[Decision]:
+        ctx = ModuleContext(self._module.manifest, uow, actor, self._clock)
+        return self._impl.decide(ctx, account, rows)
+
+
+class _Suggester:
+    def __init__(self, module: Module, impl: CategorySuggester, clock: Clock) -> None:
+        self._module, self._impl, self._clock = module, impl, clock
+
+    def suggest(
+        self, uow: UnitOfWork, actor: Actor, transaction_id: TransactionId
+    ) -> CategorySuggestion | None:
+        ctx = ModuleContext(self._module.manifest, uow, actor, self._clock)
+        return self._impl.suggest(ctx, transaction_id)
+
+
+class _Seeder:
+    def __init__(self, module: Module, impl: HouseholdSeeder, clock: Clock) -> None:
+        self._module, self._impl, self._clock = module, impl, clock
+
+    def seed(self, uow: UnitOfWork, actor: Actor) -> None:
+        self._impl.seed(ModuleContext(self._module.manifest, uow, actor, self._clock))
+
+
+class _Handler:
+    def __init__(self, module: Module, impl: EventHandler, clock: Clock) -> None:
+        self._module, self._impl, self._clock = module, impl, clock
+
+    def handle(self, uow: UnitOfWork, actor: Actor | None, event: DomainEvent) -> None:
+        ctx = (
+            None if actor is None else ModuleContext(self._module.manifest, uow, actor, self._clock)
+        )
+        self._impl.handle(ctx, event)
+
+
+class ModuleHost:
+    """El ``ExtensionHost`` de los módulos; lo que ninguno implementa lo responde ``fallback``."""
+
+    def __init__(
+        self,
+        modules: Sequence[Module],
+        fallback: ExtensionHost = core.NO_EXTENSIONS,
+        clock: Callable[[], datetime] = _now,
+    ) -> None:
+        self._modules = tuple(modules)
+        self._fallback = fallback
+        self._clock = clock
+
+    @property
+    def modules(self) -> tuple[Module, ...]:
+        return self._modules
+
+    def categorizer(self, household_id: WorkspaceId) -> core.Categorizer | None:
+        for m in self._modules:
+            if m.categorizer is not None:
+                return _Categorizer(m, m.categorizer, self._clock)
+        return self._fallback.categorizer(household_id)
+
+    def category_suggester(self, household_id: WorkspaceId) -> core.CategorySuggester | None:
+        for m in self._modules:
+            if m.category_suggester is not None:
+                return _Suggester(m, m.category_suggester, self._clock)
+        return self._fallback.category_suggester(household_id)
+
+    def budget_source(self, household_id: WorkspaceId) -> core.BudgetSource | None:
+        return self._fallback.budget_source(household_id)
+
+    def seeders(self, household_id: WorkspaceId) -> list[core.HouseholdSeeder]:
+        own: list[core.HouseholdSeeder] = [
+            _Seeder(m, m.household_seeder, self._clock)
+            for m in self._modules
+            if m.household_seeder is not None
+        ]
+        return own + self._fallback.seeders(household_id)
+
+    def consumers(self, name: EventName, household_id: WorkspaceId) -> list[str]:
+        own = [m.manifest.id for m in self._modules if name.value in m.manifest.events]
+        return sorted(own + self._fallback.consumers(name, household_id))
+
+    def handler(self, consumer: str) -> core.EventHandler | None:
+        for m in self._modules:
+            if m.manifest.id == consumer and m.events is not None:
+                return _Handler(m, m.events, self._clock)
+        return self._fallback.handler(consumer)
+
+    def listens(self) -> bool:
+        return any(m.events is not None for m in self._modules) or self._fallback.listens()

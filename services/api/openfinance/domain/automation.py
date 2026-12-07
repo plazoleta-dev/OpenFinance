@@ -137,6 +137,14 @@ class Fixed:
 
 
 @dataclass(frozen=True, slots=True)
+class RowToCategorize:
+    """Una fila de un extracto antes de importarla: lo que ve una regla y lo ya fijado."""
+
+    view: RowView
+    fixed: Fixed
+
+
+@dataclass(frozen=True, slots=True)
 class Decision:
     category_id: CategoryId | None = None
     kind: TransactionKind | None = None

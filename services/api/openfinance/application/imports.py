@@ -9,11 +9,10 @@ from uuid import UUID, uuid4
 from openfinance.application import events, extensions
 from openfinance.application.changes import record
 from openfinance.application.errors import ConflictError, InvalidRequestError, NotFoundError
-from openfinance.application.extensions import RowToCategorize
 from openfinance.application.ledger import balance_of, visible_accounts
 from openfinance.application.member_patterns import members_without_recharge
 from openfinance.application.ports import StatementParsers, UnitOfWork
-from openfinance.domain.automation import GENERIC_KINDS, Fixed, RowView
+from openfinance.domain.automation import GENERIC_KINDS, Fixed, RowToCategorize, RowView
 from openfinance.domain.categories import CategoryId, merchant_key
 from openfinance.domain.changes import Change, Entity
 from openfinance.domain.csv_profile import CsvProfile

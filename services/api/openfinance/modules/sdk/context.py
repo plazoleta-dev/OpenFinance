@@ -11,19 +11,23 @@ la API.
 
 from __future__ import annotations
 
+import builtins
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from uuid import UUID
 
+from openfinance.application import automation as automation_app
 from openfinance.application import categories as categories_app
 from openfinance.application import changes as change_log
 from openfinance.application import ledger, merchants, savings
 from openfinance.application.errors import ForbiddenError, NotFoundError
 from openfinance.application.ports import TransactionQuery, UnitOfWork
-from openfinance.domain.categories import Category, CategoryId
+from openfinance.domain.automation import AutomationRule
+from openfinance.domain.categories import Category, CategoryId, CategoryRule
 from openfinance.domain.changes import Change, Operation
 from openfinance.domain.insights import Month
-from openfinance.domain.ledger import Transaction
+from openfinance.domain.ledger import Account, Transaction, TransactionKind
+from openfinance.domain.merchants import Merchant
 from openfinance.domain.modules import ModuleManifest, Permission
 from openfinance.domain.savings import Budget, BudgetMode
 from openfinance.domain.shared.appearance import IconName, PaletteKey
@@ -64,6 +68,23 @@ class Categories(_Facade):
         self._need(Permission.CATEGORIES_WRITE, writes=True)
         return categories_app.create_category(self._uow, self._actor, name, icon, color)
 
+    def _own_account(self, account: Account) -> None:
+        if account.household_id != self._actor.household_id:
+            raise NotFoundError("Cuenta no encontrada")
+
+    def learned_rules(self, account: Account) -> builtins.list[CategoryRule]:
+        """Las reglas «comercio → categoría» que aplican a esa cuenta: las del hogar y, en una
+        personal, las de su titular."""
+        self._need(Permission.CATEGORIES_READ)
+        self._own_account(account)
+        return categories_app.rules_for_account(self._uow, account)
+
+    def automation_rules(self, account: Account) -> builtins.list[AutomationRule]:
+        """Las reglas con condiciones que aplican a esa cuenta (ADR-0020)."""
+        self._need(Permission.CATEGORIES_READ)
+        self._own_account(account)
+        return automation_app.rules_for_account(self._uow, self._actor.household_id, account)
+
 
 class Transactions(_Facade):
     def search(self, query: TransactionQuery) -> list[Transaction]:
@@ -78,6 +99,23 @@ class Transactions(_Facade):
         if t is None or t.voided or t.account_id not in visible:
             raise NotFoundError("Movimiento no encontrado")
         return t
+
+    def is_split(self, transaction_id: TransactionId) -> bool:
+        """Si el movimiento está dividido: entonces la categoría va en cada parte."""
+        self._need(Permission.TRANSACTIONS_READ)
+        found = self._uow.splits.for_transactions(self._actor.household_id, [transaction_id])
+        return transaction_id in found
+
+    def category_counts(
+        self, merchants: Sequence[str], kind: TransactionKind, exclude: TransactionId
+    ) -> list[tuple[CategoryId, int, datetime]]:
+        """(categoría, cuántos, el más reciente) entre los movimientos con categoría de esas
+        variantes de comercio y ese tipo, solo de las cuentas que ve la persona."""
+        self._need(Permission.TRANSACTIONS_READ)
+        accounts = [a.id for a in ledger.visible_accounts(self._uow, self._actor)]
+        return self._uow.transactions.category_counts(
+            self._actor.household_id, accounts, list(merchants), kind, exclude
+        )
 
     def categorize(
         self, transaction_id: TransactionId, category_id: CategoryId | None, *, learn: bool = False
@@ -95,6 +133,11 @@ class Merchants(_Facade):
     def list(self) -> list[merchants.MerchantView]:
         self._need(Permission.MERCHANTS_READ)
         return merchants.list_merchants(self._uow, self._actor)
+
+    def named(self, key: str) -> Merchant | None:
+        """El comercio con nombre propio que agrupa esa variante, si lo hay."""
+        self._need(Permission.MERCHANTS_READ)
+        return self._uow.merchants.for_keys(self._actor.household_id, [key]).get(key)
 
     def rename(self, key: str, name: str) -> UUID | None:
         self._need(Permission.MERCHANTS_WRITE, writes=True)

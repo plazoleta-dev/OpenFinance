@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from openfinance import __version__
 from openfinance.api import health, mcp, v1
 from openfinance.api.deps import bearer_token, get_attachment_store
-from openfinance.application import events, extensions
+from openfinance.application import builtin_extensions, events, extensions
 from openfinance.application.attachments import purge_deleted
 from openfinance.application.errors import (
     AggregatorError,
@@ -196,6 +196,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(settings.log_level)
     # Un módulo mal declarado o incompatible para el arranque aquí, con su motivo (OF-1901).
     modules = module_registry.load(__version__)
+    # Los puntos de extensión del Core los responden los módulos; lo que no es de ninguno, el
+    # Core de siempre (ADR-0028).
+    extensions.use_host(module_registry.host(builtin_extensions.BUILT_IN))
     app = FastAPI(
         title="OpenFinance API",
         version=__version__,

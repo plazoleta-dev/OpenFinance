@@ -6,8 +6,9 @@ crear en un hogar nuevo. El Core habla con un ``ExtensionHost``, que dice quién
 cosa en cada hogar y quién recibe cada evento. Si nadie responde, el Core sigue con una
 respuesta neutra: una importación deja las filas sin categoría y no hay presupuestos.
 
-Mientras la lógica no se mueve a sus módulos (OF-1904, OF-1905), el host por defecto es
-``builtin_extensions.BUILT_IN``, que responde con la del Core de siempre: nada cambia.
+Al arrancar, ``openfinance.main`` pone el host de los módulos oficiales (``openfinance.modules``).
+Hasta entonces, y para lo que aún no es de ningún módulo (los presupuestos, OF-1905), responde
+``builtin_extensions.BUILT_IN`` con la lógica del Core de siempre.
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ from typing import Protocol
 
 from openfinance.application import savings, suggestions
 from openfinance.application.ports import UnitOfWork
-from openfinance.domain.automation import Decision, Fixed, RowView
+from openfinance.domain.automation import Decision, RowToCategorize
+from openfinance.domain.categories import CategorySuggestion
 from openfinance.domain.events import DomainEvent
 from openfinance.domain.insights import Month
 from openfinance.domain.ledger import Account
@@ -28,12 +30,6 @@ from openfinance.domain.shared.ids import TransactionId, WorkspaceId
 from openfinance.domain.workspaces import Actor
 
 # --------------------------------------------------------------------------- protocolos
-
-
-@dataclass(frozen=True, slots=True)
-class RowToCategorize:
-    view: RowView
-    fixed: Fixed
 
 
 class Categorizer(Protocol):
@@ -48,7 +44,7 @@ class Categorizer(Protocol):
 class CategorySuggester(Protocol):
     def suggest(
         self, uow: UnitOfWork, actor: Actor, transaction_id: TransactionId
-    ) -> suggestions.CategorySuggestion | None: ...
+    ) -> CategorySuggestion | None: ...
 
 
 class BudgetSource(Protocol):
@@ -128,7 +124,7 @@ _host: ExtensionHost | None = None
 
 
 def host() -> ExtensionHost:
-    """El host en uso; si nadie lo ha fijado, el del Core de siempre (``BUILT_IN``)."""
+    """El host en uso; si nadie lo ha fijado, ``BUILT_IN``."""
     global _host
     if _host is None:
         from openfinance.application.builtin_extensions import BUILT_IN  # evita un ciclo
@@ -158,7 +154,7 @@ def decide_rows(
 
 def suggest_category(
     uow: UnitOfWork, actor: Actor, transaction_id: TransactionId
-) -> suggestions.CategorySuggestion | None:
+) -> CategorySuggestion | None:
     suggester = host().category_suggester(actor.household_id)
     if suggester is None:
         suggestions.visible_transaction(uow, actor, transaction_id)  # un 404 sigue siendo un 404

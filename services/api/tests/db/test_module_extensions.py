@@ -10,12 +10,13 @@ import pytest
 
 from openfinance.application import events, extensions
 from openfinance.application.builtin_extensions import BUILT_IN
-from openfinance.application.extensions import NO_EXTENSIONS, StaticHost
+from openfinance.application.extensions import NO_EXTENSIONS, ExtensionHost, StaticHost
 from openfinance.domain.events import MAX_ATTEMPTS, DomainEvent
 from openfinance.domain.modules import EventName
 from openfinance.domain.shared.ids import UserId
 from openfinance.domain.workspaces import Actor, Role
 from openfinance.infrastructure.db.repositories import SqlUnitOfWork
+from openfinance.modules import registry
 
 from .test_changes_api import category, patch, tx_id
 from .test_imports_api import commit, upload
@@ -44,11 +45,10 @@ def use_host():
     extensions.use_host(previous)
 
 
-def listening(**modules: tuple[set[EventName], Recorder]) -> StaticHost:
-    """El Core de siempre, más módulos de prueba que reciben esos eventos."""
-    return replace(
-        BUILT_IN, handlers={name: (frozenset(ev), rec) for name, (ev, rec) in modules.items()}
-    )
+def listening(**modules: tuple[set[EventName], Recorder]) -> ExtensionHost:
+    """Los módulos oficiales, más módulos de prueba que reciben esos eventos."""
+    handlers = {name: (frozenset(ev), rec) for name, (ev, rec) in modules.items()}
+    return registry.host(replace(BUILT_IN, handlers=handlers))
 
 
 def outbox(session_factory) -> list[DomainEvent]:
@@ -77,7 +77,7 @@ class TestNeutralAnswers:
         mercadona = next(r for r in p["rows"] if r["description"] == "Mercadona")
         assert mercadona["category_id"] is None
 
-    def test_with_the_built_in_categorizer_the_rule_applies(self, as_raul, seed) -> None:
+    def test_with_the_categorization_module_the_rule_applies(self, as_raul, seed) -> None:
         patch(as_raul, tx_id(as_raul, "Mercadona"), category_id=category(as_raul, "super"))
         p = upload(as_raul, seed.joint.id).json()
         mercadona = next(r for r in p["rows"] if r["description"] == "Mercadona")

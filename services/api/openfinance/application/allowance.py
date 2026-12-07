@@ -11,15 +11,15 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
+from openfinance.application import extensions
 from openfinance.application.errors import NotFoundError
 from openfinance.application.ledger import balances_of, visible_accounts
 from openfinance.application.ports import UnitOfWork
-from openfinance.application.savings import BudgetView, list_budgets
 from openfinance.application.schedule import list_schedule
 from openfinance.domain.allowance import Allowance, allowance
 from openfinance.domain.insights import Month
 from openfinance.domain.ledger import AccountKind, AccountType
-from openfinance.domain.savings import BudgetMode
+from openfinance.domain.savings import BudgetMode, BudgetView
 from openfinance.domain.schedule import Occurrence, ScheduleId
 from openfinance.domain.shared import Money
 from openfinance.domain.workspaces import Actor
@@ -75,7 +75,7 @@ def household_allowance(uow: UnitOfWork, actor: Actor, today: date) -> Allowance
     names = {v.payment.id: v.payment.name for v in views}
     envelopes = [
         b
-        for b in list_budgets(uow, actor, Month.of(today), today)
+        for b in extensions.budgets_for(uow, actor, Month.of(today), today)
         if b.budget.mode is BudgetMode.ENVELOPE
     ]
     return AllowanceView(Status.OK, result, names, envelopes)

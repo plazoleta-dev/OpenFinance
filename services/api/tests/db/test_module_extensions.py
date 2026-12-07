@@ -9,7 +9,6 @@ from uuid import uuid4
 import pytest
 
 from openfinance.application import events, extensions
-from openfinance.application.builtin_extensions import BUILT_IN
 from openfinance.application.extensions import NO_EXTENSIONS, ExtensionHost, StaticHost
 from openfinance.domain.events import MAX_ATTEMPTS, DomainEvent
 from openfinance.domain.modules import EventName
@@ -48,7 +47,7 @@ def use_host():
 def listening(**modules: tuple[set[EventName], Recorder]) -> ExtensionHost:
     """Los módulos oficiales, más módulos de prueba que reciben esos eventos."""
     handlers = {name: (frozenset(ev), rec) for name, (ev, rec) in modules.items()}
-    return registry.host(replace(BUILT_IN, handlers=handlers))
+    return registry.host(replace(NO_EXTENSIONS, handlers=handlers))
 
 
 def outbox(session_factory) -> list[DomainEvent]:

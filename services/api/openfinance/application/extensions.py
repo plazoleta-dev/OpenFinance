@@ -1,14 +1,14 @@
 """Puntos de extensión del Core (ADR-0028, OF-1903).
 
 Son lo que el Core pregunta en el momento a un módulo: cómo categorizar las filas de un
-extracto antes de enseñarlas, qué categoría sugerir, qué presupuestos hay en un mes y qué datos
-crear en un hogar nuevo. El Core habla con un ``ExtensionHost``, que dice quién responde a cada
-cosa en cada hogar y quién recibe cada evento. Si nadie responde, el Core sigue con una
-respuesta neutra: una importación deja las filas sin categoría y no hay presupuestos.
+extracto antes de enseñarlas, qué categoría sugerir, qué presupuestos hay en un mes, qué avisos
+añade y qué datos crear en un hogar nuevo. El Core habla con un ``ExtensionHost``, que dice
+quién responde a cada cosa en cada hogar y quién recibe cada evento. Si nadie responde, el Core
+sigue con una respuesta neutra: una importación deja las filas sin categoría, no hay
+presupuestos ni avisos de presupuesto.
 
-Al arrancar, ``openfinance.main`` pone el host de los módulos oficiales (``openfinance.modules``).
-Hasta entonces, y para lo que aún no es de ningún módulo (los presupuestos, OF-1905), responde
-``builtin_extensions.BUILT_IN`` con la lógica del Core de siempre.
+Al arrancar, ``openfinance.main`` y ``openfinance.cli`` ponen el host de los módulos oficiales
+(``openfinance.modules``); hasta entonces nadie responde.
 """
 
 from __future__ import annotations
@@ -18,14 +18,16 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Protocol
 
-from openfinance.application import savings, suggestions
+from openfinance.application import suggestions
 from openfinance.application.ports import UnitOfWork
+from openfinance.domain.alerts import Alert
 from openfinance.domain.automation import Decision, RowToCategorize
 from openfinance.domain.categories import CategorySuggestion
 from openfinance.domain.events import DomainEvent
 from openfinance.domain.insights import Month
 from openfinance.domain.ledger import Account
 from openfinance.domain.modules import EventName
+from openfinance.domain.savings import BudgetView
 from openfinance.domain.shared.ids import TransactionId, WorkspaceId
 from openfinance.domain.workspaces import Actor
 
@@ -50,7 +52,13 @@ class CategorySuggester(Protocol):
 class BudgetSource(Protocol):
     def budgets(
         self, uow: UnitOfWork, actor: Actor, month: Month, today: date
-    ) -> list[savings.BudgetView]: ...
+    ) -> list[BudgetView]: ...
+
+
+class AlertSource(Protocol):
+    def alerts(self, uow: UnitOfWork, actor: Actor, today: date) -> list[Alert]:
+        """Los avisos de hoy para esa persona; el Core los ordena y guarda los descartes."""
+        ...
 
 
 class HouseholdSeeder(Protocol):
@@ -69,6 +77,7 @@ class ExtensionHost(Protocol):
     def categorizer(self, household_id: WorkspaceId) -> Categorizer | None: ...
     def category_suggester(self, household_id: WorkspaceId) -> CategorySuggester | None: ...
     def budget_source(self, household_id: WorkspaceId) -> BudgetSource | None: ...
+    def alert_sources(self, household_id: WorkspaceId) -> list[AlertSource]: ...
     def seeders(self, household_id: WorkspaceId) -> list[HouseholdSeeder]: ...
     def consumers(self, name: EventName, household_id: WorkspaceId) -> list[str]:
         """Los módulos que reciben ese evento en ese hogar."""
@@ -90,6 +99,7 @@ class StaticHost:
     categorizer_: Categorizer | None = None
     suggester_: CategorySuggester | None = None
     budgets_: BudgetSource | None = None
+    alert_sources_: tuple[AlertSource, ...] = ()
     seeders_: tuple[HouseholdSeeder, ...] = ()
     handlers: dict[str, tuple[frozenset[EventName], EventHandler]] = field(default_factory=dict)
     """Por módulo: los eventos que recibe y quién los atiende."""
@@ -102,6 +112,9 @@ class StaticHost:
 
     def budget_source(self, household_id: WorkspaceId) -> BudgetSource | None:
         return self.budgets_
+
+    def alert_sources(self, household_id: WorkspaceId) -> list[AlertSource]:
+        return list(self.alert_sources_)
 
     def seeders(self, household_id: WorkspaceId) -> list[HouseholdSeeder]:
         return list(self.seeders_)
@@ -124,13 +137,8 @@ _host: ExtensionHost | None = None
 
 
 def host() -> ExtensionHost:
-    """El host en uso; si nadie lo ha fijado, ``BUILT_IN``."""
-    global _host
-    if _host is None:
-        from openfinance.application.builtin_extensions import BUILT_IN  # evita un ciclo
-
-        _host = BUILT_IN
-    return _host
+    """El host en uso; si nadie lo ha fijado, ``NO_EXTENSIONS``."""
+    return NO_EXTENSIONS if _host is None else _host
 
 
 def use_host(new: ExtensionHost) -> ExtensionHost:
@@ -162,9 +170,7 @@ def suggest_category(
     return suggester.suggest(uow, actor, transaction_id)
 
 
-def budgets_for(
-    uow: UnitOfWork, actor: Actor, month: Month, today: date
-) -> list[savings.BudgetView]:
+def budgets_for(uow: UnitOfWork, actor: Actor, month: Month, today: date) -> list[BudgetView]:
     source = host().budget_source(actor.household_id)
     return [] if source is None else source.budgets(uow, actor, month, today)
 
@@ -172,3 +178,11 @@ def budgets_for(
 def seed_household(uow: UnitOfWork, actor: Actor) -> None:
     for seeder in host().seeders(actor.household_id):
         seeder.seed(uow, actor)
+
+
+def module_alerts(uow: UnitOfWork, actor: Actor, today: date) -> list[Alert]:
+    return [
+        a
+        for source in host().alert_sources(actor.household_id)
+        for a in source.alerts(uow, actor, today)
+    ]

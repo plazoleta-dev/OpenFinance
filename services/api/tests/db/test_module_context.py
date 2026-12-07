@@ -3,7 +3,7 @@
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import datetime
 from uuid import uuid4
 
 import pytest
@@ -83,10 +83,12 @@ OPERATIONS: list[tuple[str, Permission, Callable[[ModuleContext], object]]] = [
     ),
     ("merchants.list", Permission.MERCHANTS_READ, lambda c: c.merchants.list()),
     ("merchants.rename", Permission.MERCHANTS_WRITE, lambda c: c.merchants.rename("GLOVO", "X")),
+    ("budgets.definitions", Permission.BUDGETS_READ, lambda c: c.budgets.definitions()),
+    ("budgets.allocations", Permission.BUDGETS_READ, lambda c: c.budgets.allocations()),
     (
-        "budgets.list",
-        Permission.BUDGETS_READ,
-        lambda c: c.budgets.list(Month(2026, 10), date(2026, 10, 20)),
+        "transactions.shared_history",
+        Permission.TRANSACTIONS_READ,
+        lambda c: c.transactions.shared_history(Month(2026, 9), Month(2026, 10)),
     ),
     ("budgets.delete", Permission.BUDGETS_WRITE, lambda c: c.budgets.delete(uuid4())),  # type: ignore[arg-type]
     ("changes.record", Permission.CHANGES_RECORD, lambda c: c.changes.record("x", "x", [])),
@@ -181,7 +183,7 @@ class TestRoles:
     def test_a_viewer_can_still_read(self, context, seed) -> None:
         with context(user=seed.elena, role=Role.VIEWER) as ctx:
             assert ctx.transactions.search(TransactionQuery())
-            assert ctx.budgets.list(Month(2026, 10), date(2026, 10, 20)) == []
+            assert ctx.budgets.definitions() == []
 
 
 class TestWrites:
@@ -202,7 +204,5 @@ class TestWrites:
         with context() as ctx:
             super_ = first_category(ctx)
             ctx.budgets.set(super_.id, "300")
-            listed = ctx.budgets.list(Month(2026, 10), date(2026, 10, 20))
-        assert [(b.budget.category_id, str(b.limit.amount)) for b in listed] == [
-            (super_.id, "300.00")
-        ]
+            listed = ctx.budgets.definitions()
+        assert [(b.category_id, str(b.amount.amount)) for b in listed] == [(super_.id, "300.00")]

@@ -178,4 +178,4 @@ class TestInTheCore:
     def test_the_core_asks_the_module(self, app) -> None:
         host = extensions.host()
         assert isinstance(host, ModuleHost)
-        assert [m.manifest.id for m in host.modules] == ["categorization"]
+        assert "categorization" in [m.manifest.id for m in host.modules]

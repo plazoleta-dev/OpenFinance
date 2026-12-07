@@ -10,7 +10,7 @@ from openfinance.application.allowance import AllowanceView
 from openfinance.application.allowance import Status as AllowanceStatus
 from openfinance.application.decorate import Decor
 from openfinance.application.imports import ImportPreview, ImportResult
-from openfinance.application.savings import BudgetView, GoalView
+from openfinance.application.savings import GoalView
 from openfinance.domain.alerts import Alert
 from openfinance.domain.allowance import Horizon as AllowanceHorizon
 from openfinance.domain.attachments import Attachment
@@ -30,7 +30,7 @@ from openfinance.domain.ledger import (
     TransactionKind,
 )
 from openfinance.domain.reconciliation import Reconciliation
-from openfinance.domain.savings import BudgetMode, GoalContribution
+from openfinance.domain.savings import BudgetMode, BudgetView, GoalContribution
 from openfinance.domain.schedule import Frequency, Occurrence, OccurrenceStatus, ScheduledPayment
 from openfinance.domain.shared import Money
 from openfinance.domain.shared.appearance import (

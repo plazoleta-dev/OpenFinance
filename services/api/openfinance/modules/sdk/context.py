@@ -13,14 +13,17 @@ from __future__ import annotations
 
 import builtins
 from collections.abc import Callable, Sequence
-from datetime import date, datetime
+from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from openfinance.application import automation as automation_app
 from openfinance.application import categories as categories_app
 from openfinance.application import changes as change_log
 from openfinance.application import ledger, merchants, savings
+from openfinance.application.conversion import report_transactions
 from openfinance.application.errors import ForbiddenError, NotFoundError
+from openfinance.application.insights import shared_scope
 from openfinance.application.ports import TransactionQuery, UnitOfWork
 from openfinance.domain.automation import AutomationRule
 from openfinance.domain.categories import Category, CategoryId, CategoryRule
@@ -30,11 +33,18 @@ from openfinance.domain.ledger import Account, Transaction, TransactionKind
 from openfinance.domain.merchants import Merchant
 from openfinance.domain.modules import ModuleManifest, Permission
 from openfinance.domain.savings import Budget, BudgetMode
+from openfinance.domain.shared import Currency, Money
 from openfinance.domain.shared.appearance import IconName, PaletteKey
 from openfinance.domain.shared.ids import TransactionId
 from openfinance.domain.workspaces import Actor
 
 Clock = Callable[[], datetime]
+
+
+@dataclass(frozen=True, slots=True)
+class SharedHistory:
+    currency: Currency
+    transactions: list[Transaction]
 
 
 class UndeclaredPermissionError(RuntimeError):
@@ -117,6 +127,16 @@ class Transactions(_Facade):
             self._actor.household_id, accounts, list(merchants), kind, exclude
         )
 
+    def shared_history(self, first: Month, last: Month) -> SharedHistory:
+        """Los movimientos de la conjunta y las huchas de esos meses, en la moneda del hogar,
+        como en los gráficos: nunca los de una cuenta personal (ADR-0013)."""
+        self._need(Permission.TRANSACTIONS_READ)
+        scope = shared_scope(self._uow, self._actor)
+        transactions = report_transactions(
+            self._uow, self._actor.household_id, scope.accounts, first.start, last.end
+        )
+        return SharedHistory(scope.currency, transactions)
+
     def categorize(
         self, transaction_id: TransactionId, category_id: CategoryId | None, *, learn: bool = False
     ) -> UUID | None:
@@ -148,9 +168,15 @@ class Merchants(_Facade):
 
 
 class Budgets(_Facade):
-    def list(self, month: Month, today: date) -> list[savings.BudgetView]:
+    def definitions(self) -> list[Budget]:
+        """Los presupuestos del hogar: categoría, importe base, modo y mes de inicio."""
         self._need(Permission.BUDGETS_READ)
-        return savings.list_budgets(self._uow, self._actor, month, today)
+        return self._uow.budgets.for_household(self._actor.household_id)
+
+    def allocations(self) -> dict[tuple[CategoryId, Month], Money]:
+        """Los importes propios de un mes (OF-1203), por categoría y mes."""
+        self._need(Permission.BUDGETS_READ)
+        return self._uow.budgets.overrides(self._actor.household_id)
 
     def set(
         self, category_id: CategoryId, amount: str, mode: BudgetMode = BudgetMode.LIMIT

@@ -22,10 +22,8 @@ from openfinance.domain.changes import Change, Entity
 from openfinance.domain.insights import Month, average, by_month, spending_by_category
 from openfinance.domain.ledger import Account, AccountKind, summarize
 from openfinance.domain.savings import (
-    MAX_ENVELOPE_MONTHS,
     Budget,
     BudgetMode,
-    BudgetStatus,
     CategoryStats,
     ContributionId,
     Goal,
@@ -35,16 +33,10 @@ from openfinance.domain.savings import (
     Idea,
     RecurringCharge,
     SavingsError,
-    allocation,
-    budget_status,
     build_ideas,
-    carried_into,
     detect_recurring,
     distribute,
-    envelope_status,
     expected_progress,
-    is_fixed,
-    pending_charges,
     project_goal,
 )
 from openfinance.domain.shared import Currency, Money
@@ -77,84 +69,8 @@ def _category(uow: UnitOfWork, actor: Actor, category_id: CategoryId) -> Categor
 
 
 # --- OF-401 · Presupuestos ------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class BudgetView:
-    budget: Budget
-    spent: Money
-    percent: int
-    status: BudgetStatus
-    fixed: Money
-    """Cuotas fijas de la categoría este mes (cobradas y por cobrar): no avisan de «cerca»."""
-    allocated: Money
-    """Lo asignado ese mes: el importe propio del mes o el base."""
-    carried: Money
-    """Lo que llega de meses anteriores en un sobre (negativo si se gastó de más)."""
-    has_override: bool
-
-    @property
-    def limit(self) -> Money:
-        """Lo que se puede gastar ese mes: lo asignado más lo arrastrado."""
-        return self.allocated + self.carried
-
-    @property
-    def available(self) -> Money:
-        return self.limit - self.spent
-
-
-def list_budgets(uow: UnitOfWork, actor: Actor, month: Month, today: date) -> list[BudgetView]:
-    """Presupuestos con lo gastado en el mes (solo gastos de esa categoría y ese mes).
-
-    Un sobre mira hacia atrás hasta su mes de inicio (con el límite de ``MAX_ENVELOPE_MONTHS``)
-    para saber qué arrastra.
-    """
-    scope = shared_scope(uow, actor)
-    cur = scope.currency
-    budgets = uow.budgets.for_household(actor.household_id)
-    recent_from = month.shift(-HISTORY_MONTHS)
-    from_month = recent_from
-    for b in budgets:
-        if b.mode is BudgetMode.ENVELOPE and b.started is not None:
-            from_month = min(from_month, max(b.started, month.shift(-MAX_ENVELOPE_MONTHS)))
-    history = report_transactions(
-        uow, actor.household_id, scope.accounts, from_month.start, month.end
-    )
-    txns = [t for t in history if Month.of(t.booked_at) == month]
-    spent = spending_by_category(txns, cur)
-    per_month: dict[CategoryId | None, dict[Month, Money]] = {}
-    for m, group in by_month(history).items():
-        for category_id, money in spending_by_category(group, cur).items():
-            per_month.setdefault(category_id, {})[m] = money
-    # Las cuotas fijas ya están comprometidas: solo cuentan para el aviso de «cerca».
-    recurring = detect_recurring(
-        [t for t in history if t.booked_at >= recent_from.start], cur, today
-    )
-    merchants = {r.merchant for r in recurring}
-    fixed: dict[CategoryId | None, Money] = {}
-    for t in txns:
-        if is_fixed(t, merchants):
-            fixed[t.category_id] = fixed.get(t.category_id, Money.zero(cur)) - t.amount
-    if month == Month.of(today):
-        for p in pending_charges(recurring, txns, today):
-            if not p.late:
-                fixed[p.category_id] = fixed.get(p.category_id, Money.zero(cur)) + p.amount
-    order = {c.id: c.position for c in uow.categories.for_household(actor.household_id)}
-    all_overrides = uow.budgets.overrides(actor.household_id)
-    views = []
-    for b in budgets:
-        s = spent.get(b.category_id, Money.zero(cur))
-        f = fixed.get(b.category_id, Money.zero(cur))
-        own = {m: amount for (c, m), amount in all_overrides.items() if c == b.category_id}
-        allocated = allocation(b, own, month)
-        carried = carried_into(b, own, per_month.get(b.category_id, {}), month)
-        if b.mode is BudgetMode.ENVELOPE:
-            percent, status = envelope_status(s, allocated + carried, f)
-        else:
-            percent, status = budget_status(s, allocated, f)
-        views.append(BudgetView(b, s, percent, status, f, allocated, carried, month in own))
-    views.sort(key=lambda v: order.get(v.budget.category_id, 1_000))
-    return views
+# Lo que lleva cada presupuesto en un mes lo calcula el módulo de presupuestos (OF-1905); aquí
+# quedan sus definiciones, que se guardan con el registro de cambios.
 
 
 def set_budget(

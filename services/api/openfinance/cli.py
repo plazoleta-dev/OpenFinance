@@ -26,6 +26,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from openfinance import __version__
 from openfinance.application.errors import ApplicationError
 from openfinance.application.households import (
     BootstrapRequest,
@@ -47,6 +48,7 @@ from openfinance.infrastructure.db.repositories import SqlUnitOfWork
 from openfinance.infrastructure.db.session import get_session_factory
 from openfinance.infrastructure.security import Argon2PasswordHasher
 from openfinance.infrastructure.time import utc_now
+from openfinance.modules import registry as module_registry
 
 Prompt = Callable[[str], str]
 
@@ -443,6 +445,8 @@ def _statement_check(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # Lo que importa o reparte la línea de comandos pasa por los mismos módulos que la API.
+    module_registry.install(__version__)
     parser = argparse.ArgumentParser(prog="openfinance")
     sub = parser.add_subparsers(required=True)
     sub.add_parser("bootstrap", help="Crear el hogar, sus personas y sus cuentas").set_defaults(

@@ -50,7 +50,21 @@ def test_lists_the_official_modules(as_raul) -> None:
             "permissions": ["categories.read", "merchants.read", "transactions.read"],
             "extension_points": ["categorizer", "category_suggester"],
             "events": [],
-        }
+        },
+        {
+            "id": "budgeting",
+            "name": "Presupuestos",
+            "version": "1.0.0",
+            "description": r.json()[1]["description"],
+            "permissions": [
+                "alerts.publish",
+                "budgets.read",
+                "categories.read",
+                "transactions.read",
+            ],
+            "extension_points": ["alert_source", "budget_source"],
+            "events": [],
+        },
     ]
 
 

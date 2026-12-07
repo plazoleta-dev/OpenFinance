@@ -3,24 +3,33 @@
 Un módulo no ve el ``UnitOfWork``: implementa estos protocolos, que reciben un ``ModuleContext``
 con la persona y las fachadas de sus permisos, y se publica como un ``Module``. ``ModuleHost``
 es lo que el Core usa como ``ExtensionHost``: para cada punto, el módulo que lo implementa y,
-si no hay ninguno, lo que responda el host de respaldo (``BUILT_IN``).
+si no hay ninguno, la respuesta neutra del Core.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Protocol
 
 from openfinance.application import extensions as core
 from openfinance.application.extensions import ExtensionHost
 from openfinance.application.ports import UnitOfWork
+from openfinance.domain.alerts import Alert
 from openfinance.domain.automation import Decision, RowToCategorize
 from openfinance.domain.categories import CategorySuggestion
 from openfinance.domain.events import DomainEvent
+from openfinance.domain.insights import Month
 from openfinance.domain.ledger import Account
-from openfinance.domain.modules import EventName, ExtensionPoint, ModuleError, ModuleManifest
+from openfinance.domain.modules import (
+    EventName,
+    ExtensionPoint,
+    ModuleError,
+    ModuleManifest,
+    Permission,
+)
+from openfinance.domain.savings import BudgetView
 from openfinance.domain.shared.ids import TransactionId, WorkspaceId
 from openfinance.domain.workspaces import Actor
 from openfinance.modules.sdk.context import Clock, ModuleContext
@@ -39,6 +48,18 @@ class CategorySuggester(Protocol):
         self, ctx: ModuleContext, transaction_id: TransactionId
     ) -> CategorySuggestion | None:
         """``NotFoundError`` si la persona no ve el movimiento; ``None`` si no hay sugerencia."""
+        ...
+
+
+class BudgetSource(Protocol):
+    def budgets(self, ctx: ModuleContext, month: Month, today: date) -> list[BudgetView]:
+        """Los presupuestos de ese mes con lo gastado, en el orden de las categorías."""
+        ...
+
+
+class AlertSource(Protocol):
+    def alerts(self, ctx: ModuleContext, today: date) -> list[Alert]:
+        """Los avisos de hoy para la persona. Necesita el permiso ``alerts.publish``."""
         ...
 
 
@@ -62,6 +83,8 @@ class Module:
     manifest: ModuleManifest
     categorizer: Categorizer | None = None
     category_suggester: CategorySuggester | None = None
+    budget_source: BudgetSource | None = None
+    alert_source: AlertSource | None = None
     household_seeder: HouseholdSeeder | None = None
     events: EventHandler | None = None
 
@@ -69,6 +92,8 @@ class Module:
         points = {
             ExtensionPoint.CATEGORIZER: self.categorizer,
             ExtensionPoint.CATEGORY_SUGGESTER: self.category_suggester,
+            ExtensionPoint.BUDGET_SOURCE: self.budget_source,
+            ExtensionPoint.ALERT_SOURCE: self.alert_source,
             ExtensionPoint.HOUSEHOLD_SEEDER: self.household_seeder,
         }
         return frozenset(p.value for p, impl in points.items() if impl is not None)
@@ -92,6 +117,11 @@ def check_module(module: Module) -> None:
         raise ModuleError(f"{where}: {detail}")
     if bool(module.manifest.events) != (module.events is not None):
         raise ModuleError(f"{where}: si recibe eventos, necesita quien los atienda, y al revés")
+    if (
+        module.alert_source is not None
+        and Permission.ALERTS_PUBLISH.value not in module.manifest.permissions
+    ):
+        raise ModuleError(f"{where}: para dar avisos necesita el permiso «alerts.publish»")
 
 
 def _now() -> datetime:
@@ -118,6 +148,25 @@ class _Suggester:
     ) -> CategorySuggestion | None:
         ctx = ModuleContext(self._module.manifest, uow, actor, self._clock)
         return self._impl.suggest(ctx, transaction_id)
+
+
+class _Budgets:
+    def __init__(self, module: Module, impl: BudgetSource, clock: Clock) -> None:
+        self._module, self._impl, self._clock = module, impl, clock
+
+    def budgets(self, uow: UnitOfWork, actor: Actor, month: Month, today: date) -> list[BudgetView]:
+        ctx = ModuleContext(self._module.manifest, uow, actor, self._clock)
+        return self._impl.budgets(ctx, month, today)
+
+
+class _Alerts:
+    def __init__(self, module: Module, impl: AlertSource, clock: Clock) -> None:
+        self._module, self._impl, self._clock = module, impl, clock
+
+    def alerts(self, uow: UnitOfWork, actor: Actor, today: date) -> list[Alert]:
+        ctx = ModuleContext(self._module.manifest, uow, actor, self._clock)
+        ctx.require(Permission.ALERTS_PUBLISH)
+        return self._impl.alerts(ctx, today)
 
 
 class _Seeder:
@@ -169,7 +218,18 @@ class ModuleHost:
         return self._fallback.category_suggester(household_id)
 
     def budget_source(self, household_id: WorkspaceId) -> core.BudgetSource | None:
+        for m in self._modules:
+            if m.budget_source is not None:
+                return _Budgets(m, m.budget_source, self._clock)
         return self._fallback.budget_source(household_id)
+
+    def alert_sources(self, household_id: WorkspaceId) -> list[core.AlertSource]:
+        own: list[core.AlertSource] = [
+            _Alerts(m, m.alert_source, self._clock)
+            for m in self._modules
+            if m.alert_source is not None
+        ]
+        return own + self._fallback.alert_sources(household_id)
 
     def seeders(self, household_id: WorkspaceId) -> list[core.HouseholdSeeder]:
         own: list[core.HouseholdSeeder] = [
@@ -191,3 +251,10 @@ class ModuleHost:
 
     def listens(self) -> bool:
         return any(m.events is not None for m in self._modules) or self._fallback.listens()
+
+
+def install(modules: Sequence[Module]) -> ModuleHost:
+    """Pone estos módulos como el ``ExtensionHost`` del Core y lo devuelve."""
+    host = ModuleHost(modules)
+    core.use_host(host)
+    return host

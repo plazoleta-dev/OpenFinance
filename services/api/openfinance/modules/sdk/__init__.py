@@ -11,8 +11,10 @@ from openfinance.domain.modules import (
     ModuleManifest,
     Permission,
 )
-from openfinance.modules.sdk.context import ModuleContext, UndeclaredPermissionError
+from openfinance.modules.sdk.context import ModuleContext, SharedHistory, UndeclaredPermissionError
 from openfinance.modules.sdk.extensions import (
+    AlertSource,
+    BudgetSource,
     Categorizer,
     CategorySuggester,
     EventHandler,
@@ -20,10 +22,13 @@ from openfinance.modules.sdk.extensions import (
     Module,
     ModuleHost,
     check_module,
+    install,
 )
 
 __all__ = [
     "CONTRACT_VERSION",
+    "AlertSource",
+    "BudgetSource",
     "Categorizer",
     "CategorySuggester",
     "EventHandler",
@@ -39,7 +44,9 @@ __all__ = [
     "ModuleManifest",
     "NotFoundError",
     "Permission",
+    "SharedHistory",
     "TransactionQuery",
     "UndeclaredPermissionError",
     "check_module",
+    "install",
 ]

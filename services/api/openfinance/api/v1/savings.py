@@ -66,7 +66,7 @@ def set_budget(category_id: UUID, body: BudgetIn, actor: ActorDep, uow: UowDep) 
     savings.set_budget(
         uow, actor, CategoryId(category_id), body.amount, body.mode, local_today(), started
     )
-    views = savings.list_budgets(uow, actor, Month.of(local_today()), local_today())
+    views = extensions.budgets_for(uow, actor, Month.of(local_today()), local_today())
     return BudgetOut.of(next(v for v in views if v.budget.category_id == category_id))
 
 
@@ -81,7 +81,7 @@ def set_month_amount(
     """Un importe propio para un mes (OF-1203). Devuelve el presupuesto de ese mes."""
     m = Month.parse(month)
     savings.set_month_amount(uow, actor, CategoryId(category_id), m, body.amount)
-    views = savings.list_budgets(uow, actor, m, local_today())
+    views = extensions.budgets_for(uow, actor, m, local_today())
     return BudgetOut.of(next(v for v in views if v.budget.category_id == category_id))
 
 

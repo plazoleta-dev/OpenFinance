@@ -39,7 +39,14 @@ class ExtensionPoint(StrEnum):
     CATEGORIZER = "categorizer"
     CATEGORY_SUGGESTER = "category_suggester"
     BUDGET_SOURCE = "budget_source"
+    ALERT_SOURCE = "alert_source"
     HOUSEHOLD_SEEDER = "household_seeder"
+
+
+SHARED_POINTS = frozenset(
+    {ExtensionPoint.ALERT_SOURCE.value, ExtensionPoint.HOUSEHOLD_SEEDER.value}
+)
+"""Los puntos que varios módulos pueden implementar a la vez: el Core suma sus respuestas."""
 
 
 class EventName(StrEnum):
@@ -182,7 +189,11 @@ def validate_manifests(
         _check(manifest, core_version)
         owned = [
             ("id", manifest.id),
-            *(("punto de extensión", p) for p in manifest.extension_points),
+            *(
+                ("punto de extensión", p)
+                for p in manifest.extension_points
+                if p not in SHARED_POINTS
+            ),
             *(("herramienta", t) for t in manifest.tools),
             *(("pantalla", r) for r in manifest.web_routes),
         ]

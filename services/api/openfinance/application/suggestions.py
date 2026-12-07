@@ -14,7 +14,7 @@ from openfinance.application.errors import NotFoundError
 from openfinance.application.ledger import visible_accounts
 from openfinance.application.ports import UnitOfWork
 from openfinance.domain.categories import CategoryId, merchant_label
-from openfinance.domain.ledger import TransactionKind
+from openfinance.domain.ledger import Transaction, TransactionKind
 from openfinance.domain.shared.ids import TransactionId
 from openfinance.domain.workspaces import Actor
 
@@ -28,13 +28,22 @@ class CategorySuggestion:
     """Nombre legible del comercio."""
 
 
+def visible_transaction(
+    uow: UnitOfWork, actor: Actor, transaction_id: TransactionId
+) -> Transaction:
+    """El movimiento, si la persona lo ve; si no, ``NotFoundError`` (ADR-0013)."""
+    visible = {a.id for a in visible_accounts(uow, actor)}
+    t = uow.transactions.get(actor.household_id, transaction_id)
+    if t is None or t.voided or t.account_id not in visible:
+        raise NotFoundError("Movimiento no encontrado")
+    return t
+
+
 def suggest_category(
     uow: UnitOfWork, actor: Actor, transaction_id: TransactionId
 ) -> CategorySuggestion | None:
     accounts = [a.id for a in visible_accounts(uow, actor)]
-    t = uow.transactions.get(actor.household_id, transaction_id)
-    if t is None or t.voided or t.account_id not in accounts:
-        raise NotFoundError("Movimiento no encontrado")
+    t = visible_transaction(uow, actor, transaction_id)
     if t.kind is not TransactionKind.EXPENSE or t.category_id is not None or not t.merchant:
         return None
     if t.id in uow.splits.for_transactions(actor.household_id, [t.id]):

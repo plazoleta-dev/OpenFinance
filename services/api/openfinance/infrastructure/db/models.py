@@ -977,3 +977,25 @@ class AgentMessageRow(Base):
     role: Mapped[str] = mapped_column(String(10))
     content: Mapped[str] = mapped_column(Text)
     """El turno en JSON: texto, llamadas, resultados y bloques del proveedor."""
+
+
+class DomainEventRow(Base):
+    """Bandeja de salida de eventos para los módulos (ADR-0028): una fila por evento y módulo."""
+
+    __tablename__ = "domain_events"
+    __table_args__ = (
+        UniqueConstraint("event_id", "consumer", name="uq_domain_events_event_consumer"),
+        Index("ix_domain_events_pending", "delivered_at", "attempts", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    event_id: Mapped[UUID] = mapped_column()
+    consumer: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(40))
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("households.id"))
+    actor_id: Mapped[UUID | None] = mapped_column()
+    payload: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer)
+    last_error: Mapped[str | None] = mapped_column(String(500))
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

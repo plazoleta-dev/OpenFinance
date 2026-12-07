@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from uuid import UUID, uuid4
 
+from openfinance.application import events
 from openfinance.application.changes import record, transaction_state
 from openfinance.application.errors import ConflictError, InvalidRequestError, NotFoundError
 from openfinance.application.ledger import visible_accounts
@@ -31,6 +32,7 @@ from openfinance.domain.ledger import (
     TransactionKind,
     normalize_note,
 )
+from openfinance.domain.modules import EventName
 from openfinance.domain.shared.appearance import IconName, PaletteKey
 from openfinance.domain.shared.ids import TransactionId, UserId, WorkspaceId
 from openfinance.domain.workspaces import Actor
@@ -267,6 +269,18 @@ def edit_transaction(
         changes += [Change(Entity.TRANSACTION, str(i), "category_id", None, after) for i in others]
 
     operation = record(uow, actor, "transaction.edit", _summary(uow, tx, updated), changes, now)
+    if tx.category_id != updated.category_id or others:
+        events.publish(
+            uow,
+            actor.household_id,
+            actor,
+            EventName.TRANSACTIONS_CATEGORIZED,
+            {
+                "transaction_ids": [str(tx.id), *(str(i) for i in others)],
+                "category_id": str(updated.category_id or ""),
+            },
+            now,
+        )
     uow.commit()
     return CategorizeResult(updated, rule, len(others), operation.id if operation else None)
 

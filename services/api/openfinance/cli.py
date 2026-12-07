@@ -189,6 +189,41 @@ def _imports(_: argparse.Namespace) -> int:
     return 0
 
 
+def _events(args: argparse.Namespace) -> int:
+    """Eventos para los módulos (ADR-0028, OF-1903): repartir, ver los parados y reintentar."""
+    from contextlib import contextmanager
+    from uuid import UUID
+
+    from openfinance.application import events
+
+    factory = get_session_factory()
+
+    @contextmanager
+    def open_uow():  # type: ignore[no-untyped-def]
+        with factory() as session:
+            yield SqlUnitOfWork(session)
+
+    if args.action == "dispatch":
+        result = events.dispatch(open_uow, utc_now())
+        print(f"Entregados: {result.delivered}. Con error: {result.failed}.")
+        return 0 if result.failed == 0 else 1
+    with open_uow() as uow:
+        if args.action == "stuck":
+            stuck = events.stuck(uow)
+            for e in stuck:
+                print(f"{e.id}  {e.created_at:%Y-%m-%d %H:%M}  {e.consumer:16} {e.name.value:26} "
+                      f"{e.last_error or ''}")  # fmt: skip
+            print("Ninguno parado" if not stuck else f"{len(stuck)} parados")
+            return 0
+        try:
+            events.retry(uow, UUID(args.id))
+        except (ValueError, ApplicationError) as exc:
+            print(f"No se ha podido reintentar: {exc}", file=sys.stderr)
+            return 1
+    print("Vuelve a la cola; sale en el próximo «openfinance events dispatch».")
+    return 0
+
+
 def _alerts(args: argparse.Namespace) -> int:
     if args.action == "keys":
         from openfinance.infrastructure.push import generate_vapid_keys
@@ -469,6 +504,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         "purge", help="Borrar el archivo de las vistas previas de más de 24 h sin confirmar"
     )
     imports.set_defaults(func=_imports)
+
+    module_events = sub.add_parser("events", help="Eventos para los módulos (ADR-0028)")
+    event_actions = module_events.add_subparsers(dest="action", required=True)
+    event_actions.add_parser("dispatch", help="Repartir lo pendiente (para cron)")
+    event_actions.add_parser("stuck", help="Ver las entregas paradas tras agotar sus intentos")
+    retry = event_actions.add_parser("retry", help="Volver a poner en cola una entrega parada")
+    retry.add_argument("id", help="Identificador de la entrega, de «openfinance events stuck»")
+    module_events.set_defaults(func=_events)
 
     users = sub.add_parser("users", help="Personas del hogar")
     user_actions = users.add_subparsers(dest="action", required=True)

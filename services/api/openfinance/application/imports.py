@@ -6,15 +6,15 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from openfinance.application.automation import rules_for_account as automation_rules_for_account
-from openfinance.application.categories import rules_for_account
+from openfinance.application import events, extensions
 from openfinance.application.changes import record
 from openfinance.application.errors import ConflictError, InvalidRequestError, NotFoundError
+from openfinance.application.extensions import RowToCategorize
 from openfinance.application.ledger import balance_of, visible_accounts
 from openfinance.application.member_patterns import members_without_recharge
 from openfinance.application.ports import StatementParsers, UnitOfWork
-from openfinance.domain.automation import GENERIC_KINDS, Fixed, RowView, decide
-from openfinance.domain.categories import CategoryId, best_rule, merchant_key
+from openfinance.domain.automation import GENERIC_KINDS, Fixed, RowView
+from openfinance.domain.categories import CategoryId, merchant_key
 from openfinance.domain.changes import Change, Entity
 from openfinance.domain.csv_profile import CsvProfile
 from openfinance.domain.identity import User
@@ -41,6 +41,7 @@ from openfinance.domain.ledger import (
     Transaction,
     TransactionKind,
 )
+from openfinance.domain.modules import EventName
 from openfinance.domain.shared import Money
 from openfinance.domain.shared.ids import AccountId, TransactionId, UserId
 from openfinance.domain.shared.text import normalize_text
@@ -233,19 +234,9 @@ def preview_rows(
     existing = uow.transactions.existing_fingerprints(
         actor.household_id, account.id, [r.fingerprint for r in result.rows]
     )
-    rules = rules_for_account(uow, account)
-    explicit = automation_rules_for_account(uow, actor.household_id, account)
     hidden = {c.id for c in uow.categories.for_household(actor.household_id) if c.hidden}
-    rows = []
-    for r in result.rows:
-        learned = None
-        if r.suggested_kind is TransactionKind.EXPENSE:
-            rule = best_rule(rules, merchant_key(r.description))
-            if rule is not None and rule.category_id not in hidden:
-                learned = rule.category_id
-        member = UserId(UUID(r.member)) if r.member else None
-        decision = decide(
-            explicit,
+    to_decide = [
+        RowToCategorize(
             RowView(
                 description=r.description,
                 merchant=merchant_key(r.description),
@@ -258,8 +249,14 @@ def preview_rows(
                 category=r.suggested_kind is not TransactionKind.EXPENSE,
                 kind=r.suggested_kind not in GENERIC_KINDS,
             ),
-            learned,
         )
+        for r in result.rows
+    ]
+    # Las reglas las decide quien categoriza (ADR-0028): sin nadie, las filas van tal cual.
+    decisions = extensions.decide_rows(uow, actor, account, to_decide)
+    rows = []
+    for r, decision in zip(result.rows, decisions, strict=True):
+        member = UserId(UUID(r.member)) if r.member else None
         kind = decision.kind or r.suggested_kind
         category = decision.category_id if kind is TransactionKind.EXPENSE else None
         if category in hidden:
@@ -473,6 +470,14 @@ def commit_import(
         uow.tags.set(actor.household_id, transaction_id, tags)
     done = batch.committed(now, created, len(rows) - created, len(result.skipped))
     uow.imports.save_committed(done)
+    events.publish(
+        uow,
+        actor.household_id,
+        actor,
+        EventName.TRANSACTIONS_IMPORTED,
+        {"import_id": str(batch.id), "account_id": str(account.id), "count": created},
+        now,
+    )
     uow.commit()
     return ImportResult(done, done.created_count, done.duplicate_count, done.skipped_count)
 
@@ -552,6 +557,14 @@ def undo_import(uow: UnitOfWork, actor: Actor, import_id: UUID, now: datetime) -
     count = len(changes) - 1
     summary = f"Importación deshecha: {batch.filename}"
     operation = record(uow, actor, "import.undo", summary, changes, now)
+    events.publish(
+        uow,
+        actor.household_id,
+        actor,
+        EventName.IMPORT_UNDONE,
+        {"import_id": str(import_id), "count": count},
+        now,
+    )
     uow.commit()
     return UndoImportResult(count, operation.id if operation else None, kept_reviewed)
 

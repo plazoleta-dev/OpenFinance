@@ -20,6 +20,7 @@ from openfinance.domain.bank import (
 from openfinance.domain.categories import Category, CategoryId, CategoryRule
 from openfinance.domain.changes import Entity, Operation
 from openfinance.domain.csv_profile import CsvProfile, CsvSample
+from openfinance.domain.events import DomainEvent
 from openfinance.domain.identity import User
 from openfinance.domain.imports import (
     ClassificationRules,
@@ -710,6 +711,26 @@ class ApiTokenRepository(Protocol):
     def revoke_all(self, now: datetime) -> int: ...
 
 
+class DomainEventRepository(Protocol):
+    """Bandeja de salida de eventos para los módulos (ADR-0028, OF-1903)."""
+
+    def add(self, event: DomainEvent) -> None: ...
+    def get(self, event_id: UUID) -> DomainEvent | None: ...
+    def save(self, event: DomainEvent) -> None:
+        """Guarda intentos, error y entrega."""
+        ...
+
+    def pending(self, limit: int) -> list[DomainEvent]:
+        """Sin entregar y con intentos por delante, los más antiguos primero."""
+        ...
+
+    def stuck(self, household_id: WorkspaceId | None = None) -> list[DomainEvent]:
+        """Los que agotaron sus intentos, de un hogar o de todos."""
+        ...
+
+    def purge_delivered_before(self, cutoff: datetime) -> int: ...
+
+
 class ToolCallRepository(Protocol):
     """Registro de llamadas a herramientas (OF-1702). Sin resultados."""
 
@@ -821,6 +842,8 @@ class UnitOfWork(Protocol):
     def tokens(self) -> ApiTokenRepository: ...
     @property
     def tool_calls(self) -> ToolCallRepository: ...
+    @property
+    def events(self) -> DomainEventRepository: ...
     @property
     def proposals(self) -> ProposalRepository: ...
     @property

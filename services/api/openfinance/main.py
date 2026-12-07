@@ -1,17 +1,20 @@
 import logging
 import time
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
 
 from openfinance import __version__
 from openfinance.api import health, mcp, v1
 from openfinance.api.deps import bearer_token, get_attachment_store
+from openfinance.application import events, extensions
 from openfinance.application.attachments import purge_deleted
 from openfinance.application.errors import (
     AggregatorError,
@@ -104,6 +107,32 @@ def _csrf_guard(session_cookie_name: str):  # type: ignore[no-untyped-def]
     return _require_csrf_header
 
 
+def _open_uow(factory: sessionmaker[Session]):  # type: ignore[no-untyped-def]
+    @contextmanager
+    def open_uow() -> Iterator[SqlUnitOfWork]:
+        with factory() as session:
+            yield SqlUnitOfWork(session)
+
+    return open_uow
+
+
+async def _dispatch_events(request: Request, call_next):  # type: ignore[no-untyped-def]
+    """Tras una escritura, reparte a los módulos los eventos que dejó (ADR-0028, OF-1903).
+
+    La respuesta ya está decidida: un módulo que falla no la cambia, solo deja su entrega
+    para reintentarla en la siguiente escritura o con ``openfinance events``.
+    """
+    response = await call_next(request)
+    if request.method in _SAFE_METHODS or not extensions.host().listens():
+        return response
+    factory = request.app.dependency_overrides.get(get_session_factory, get_session_factory)()
+    try:
+        await run_in_threadpool(events.dispatch, _open_uow(factory), utc_now())
+    except Exception:  # repartir nunca rompe una respuesta
+        logger.warning("No se han podido repartir los eventos", exc_info=True)
+    return response
+
+
 async def _request_context(request: Request, call_next):  # type: ignore[no-untyped-def]
     """Da a cada petición un identificador (el de nginx si es válido), lo devuelve en
     `X-Request-ID` y deja una línea de acceso sin query ni cabeceras (OF-904)."""
@@ -178,6 +207,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     # El último en añadirse es el más externo: CORS envuelve al resto para que también
     # las respuestas 403/413 lleven sus cabeceras.
+    app.middleware("http")(_dispatch_events)
     app.middleware("http")(_csrf_guard(settings.session_cookie_name))
     app.middleware("http")(_limit_body_size)
     app.middleware("http")(_request_context)

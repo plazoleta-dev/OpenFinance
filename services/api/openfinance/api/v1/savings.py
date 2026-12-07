@@ -26,7 +26,7 @@ from openfinance.api.v1.schemas import (
     SavingsOverviewOut,
     ShareOut,
 )
-from openfinance.application import savings
+from openfinance.application import extensions, savings
 from openfinance.application.savings import GoalInput
 from openfinance.domain.categories import CategoryId, merchant_label
 from openfinance.domain.insights import Month
@@ -46,7 +46,7 @@ def list_budgets(
 ) -> BudgetsOut:
     """Presupuestos mensuales con lo gastado en el mes (conjunta y huchas)."""
     m = Month.parse(month) if month else Month.of(local_today())
-    views = savings.list_budgets(uow, actor, m, local_today())
+    views = extensions.budgets_for(uow, actor, m, local_today())
     total_amount: Money | None = None
     total_spent: Money | None = None
     for v in views:

@@ -7,6 +7,7 @@ from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from uuid import UUID, uuid4
 
+from openfinance.application import events
 from openfinance.application.changes import record, transaction_state
 from openfinance.application.errors import InvalidRequestError, NotFoundError
 from openfinance.application.ledger import visible_accounts
@@ -14,6 +15,7 @@ from openfinance.application.ports import UnitOfWork
 from openfinance.domain.categories import CategoryId
 from openfinance.domain.changes import Change, Entity, diff
 from openfinance.domain.ledger import LedgerError, Transaction, TransactionKind
+from openfinance.domain.modules import EventName
 from openfinance.domain.shared import Money
 from openfinance.domain.shared.ids import AccountId, TransactionId
 from openfinance.domain.workspaces import Actor
@@ -71,6 +73,18 @@ def categorize_many(
     count = len(changes)
     summary = f"→ {name}"  # el número de gastos lo pone display_summary
     operation = record(uow, actor, "transactions.categorize", summary, changes, now)
+    if changes:
+        events.publish(
+            uow,
+            actor.household_id,
+            actor,
+            EventName.TRANSACTIONS_CATEGORIZED,
+            {
+                "transaction_ids": [str(t.id) for t in targets],
+                "category_id": str(category_id or ""),
+            },
+            now,
+        )
     uow.commit()
     return BulkResult(count, operation.id if operation else None)
 

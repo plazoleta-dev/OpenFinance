@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from uuid import uuid4
 
+from openfinance.application import events, extensions
 from openfinance.application.categories import seed_default_categories
 from openfinance.application.errors import ConflictError, InvalidRequestError, NotFoundError
 from openfinance.application.ports import PasswordHasher, UnitOfWork
@@ -15,10 +17,11 @@ from openfinance.domain.identity import (
     validate_password,
 )
 from openfinance.domain.ledger import Account, AccountKind, AccountType, Institution, LedgerError
+from openfinance.domain.modules import EventName
 from openfinance.domain.shared import Currency, Money
 from openfinance.domain.shared.ids import AccountId, UserId, WorkspaceId
 from openfinance.domain.shared.text import normalize_text
-from openfinance.domain.workspaces import Actor, Household
+from openfinance.domain.workspaces import Actor, Household, Role
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +84,11 @@ def bootstrap_household(
 
     for spec in request.accounts:
         uow.accounts.add(_account(spec, household, users))
+
+    # Los módulos añaden sus datos de partida y se enteran del hogar nuevo (ADR-0028).
+    founder = Actor(users[emails[0]], household.id, Role.OWNER)
+    extensions.seed_household(uow, founder)
+    events.publish(uow, household.id, founder, EventName.HOUSEHOLD_CREATED, {}, datetime.now(UTC))
 
     if commit:
         uow.commit()

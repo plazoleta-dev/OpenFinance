@@ -17,7 +17,7 @@ from openfinance.api.v1.schemas import (
     RuleViewOut,
     TransactionOut,
 )
-from openfinance.application import categories, suggestions
+from openfinance.application import categories, extensions
 from openfinance.application.decorate import decorate
 from openfinance.domain.categories import CategoryId, merchant_label
 from openfinance.domain.shared.ids import TransactionId, UserId
@@ -71,7 +71,7 @@ def category_suggestion(
     ``null`` si el movimiento ya tiene categoría, no es un gasto, está dividido o ningún otro
     movimiento la respalda. Nunca cuenta la cuenta personal de otra persona.
     """
-    found = suggestions.suggest_category(uow, actor, TransactionId(transaction_id))
+    found = extensions.suggest_category(uow, actor, TransactionId(transaction_id))
     if found is None:
         return None
     return CategorySuggestionOut(

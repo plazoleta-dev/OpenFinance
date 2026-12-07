@@ -7,6 +7,10 @@ import { type Page, expect, test } from '@playwright/test'
  */
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 
+// En compose la app lleva su CSP de producción (`default-src 'self'`), que no deja inyectar axe
+// como script en línea. Solo el test se la salta; la app sigue igual.
+test.use({ bypassCSP: true })
+
 const SCREENS = [
   { hash: 'resumen', title: /^Resumen/ },
   { hash: 'movimientos', title: 'Movimientos' },

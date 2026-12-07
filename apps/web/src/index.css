@@ -3062,7 +3062,9 @@ button.cat-pill:hover {
 }
 
 .tx-name {
-  align-self: flex-start;
+  /* A lo ancho de la línea: con el ancho de su texto, Safari lo calcula antes de cargar Inter y
+     luego corta el nombre con «…» aunque quepa (OF-1819). */
+  align-self: stretch;
   max-width: 100%;
   padding: 0;
   border: 0;
@@ -5053,4 +5055,96 @@ label.field > textarea {
 
 .error-screen p {
   margin: 0;
+}
+
+/*
+ * Objetivos táctiles (OF-1819): con el dedo, todo lo que se pulsa mide 44 px o más (WCAG 2.5.5).
+ * Vale para el móvil y para cualquier pantalla táctil, aunque sea ancha (una tableta).
+ */
+@media (max-width: 800px), (pointer: coarse) {
+  .btn,
+  .btn.small,
+  .icon-btn,
+  .field,
+  label.field > input,
+  label.field > select,
+  .segmented button,
+  .segmented.sm button,
+  .month-stepper button,
+  .search-field,
+  .filter-select,
+  .filter-more,
+  .cat-pill,
+  .cat-pill.select select,
+  .tabs a,
+  .bottom-nav a,
+  .tile-button,
+  .linkish {
+    min-height: 44px;
+  }
+
+  .btn,
+  .btn.small,
+  .icon-btn,
+  .tile-button,
+  .month-stepper button {
+    min-width: 44px;
+  }
+
+  /* Safari no aplica la altura mínima a un desplegable nativo: se dibuja con su flecha. */
+  label.field > select {
+    appearance: none;
+    padding-right: 30px;
+    background: var(--surface)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23627080'/%3E%3C/svg%3E")
+      no-repeat right 12px center;
+  }
+
+  /* El campo de búsqueda y los filtros: el control ocupa toda la caja de 44 px. */
+  .search-field input,
+  .filter-select select {
+    align-self: stretch;
+  }
+
+  /* Un movimiento se abre tocando cualquier parte de su fila; la casilla y la categoría quedan encima. */
+  .tx-row {
+    position: relative;
+  }
+
+  .tx-name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .tx-row > input[type='checkbox'],
+  .tx-cat {
+    position: relative;
+    z-index: 1;
+  }
+
+  .tx-row > input[type='checkbox'] {
+    width: 24px;
+    height: 24px;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .linkish {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Casillas y radios: su etiqueta entera es la zona que se pulsa. */
+  label.check,
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
 }

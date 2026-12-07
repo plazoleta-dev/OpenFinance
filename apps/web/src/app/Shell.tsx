@@ -30,7 +30,9 @@ export function Shell({ route, onLogout, children }: { route: RouteId; onLogout:
   const { me, uncategorized, notify } = useHousehold()
   useSharedParamsKey() // los enlaces conservan el mes y la vista elegidos
   const main = useRef<HTMLElement>(null)
-  const first = useRef(true)
+  // La pantalla en la que ya está el foco: al cargar no se mueve (OF-1819; en desarrollo React
+  // ejecuta el efecto dos veces y un simple «primera vez» lo movía igualmente).
+  const shown = useRef(route)
   const menuButton = useRef<HTMLButtonElement>(null)
   const drawer = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -47,10 +49,8 @@ export function Shell({ route, onLogout, children }: { route: RouteId; onLogout:
   // un lector de pantalla anuncie el cambio y el teclado no se quede en el menú (OF-804).
   useEffect(() => {
     document.title = `${TITLES[route]} · OpenFinance`
-    if (first.current) {
-      first.current = false
-      return
-    }
+    if (shown.current === route) return
+    shown.current = route
     main.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [route])

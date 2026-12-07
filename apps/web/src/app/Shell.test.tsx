@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -250,5 +251,21 @@ describe('Cajón del móvil (OF-1805)', () => {
     await within(nav).findByRole('region', { name: 'Cuentas' })
     await userEvent.click(screen.getByRole('button', { name: 'Abrir menú' }))
     expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('foco al cargar (OF-1819)', () => {
+  it('al abrir la app el foco no salta al contenido, ni con StrictMode; al navegar sí', async () => {
+    loggedIn({ 'GET /api/v1/insights/month': { status: 500 } })
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    )
+    await screen.findByRole('heading', { level: 1, name: 'Movimientos' })
+    expect(screen.getByRole('main')).not.toHaveFocus()
+    window.location.hash = '#resumen'
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
   })
 })

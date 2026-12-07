@@ -7,6 +7,9 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export const STORAGE_STATE = 'test-results/.auth/session.json'
 
+/** El contraste en claro y oscuro y el recorrido con teclado no dependen del ancho: solo escritorio. */
+const DESKTOP_ONLY = /(theme|keyboard)\.spec\.ts/
+
 export default defineConfig({
   testDir: './e2e',
   outputDir: 'test-results',
@@ -29,13 +32,22 @@ export default defineConfig({
     { name: 'setup', testMatch: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'] } },
     {
       name: 'mobile-chrome',
+      testIgnore: DESKTOP_ONLY,
       dependencies: ['setup'],
       use: { ...devices['Pixel 7'], viewport: { width: 360, height: 780 }, storageState: STORAGE_STATE },
     },
     {
       name: 'mobile-safari',
+      testIgnore: DESKTOP_ONLY,
       dependencies: ['setup'],
       use: { ...devices['iPhone 13'], storageState: STORAGE_STATE },
+    },
+    // Tableta en vertical (OF-1819): diseño de móvil (menos de 1024 px) con más ancho.
+    {
+      name: 'tablet',
+      testIgnore: DESKTOP_ONLY,
+      dependencies: ['setup'],
+      use: { ...devices['iPad Mini'], storageState: STORAGE_STATE },
     },
     {
       name: 'desktop',

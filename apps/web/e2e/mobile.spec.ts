@@ -33,10 +33,12 @@ const HIDDEN = [
 ] as const
 
 const FIXTURE = join(import.meta.dirname, '../../../services/api/tests/fixtures/revolut_joint_synthetic.csv')
-const MIN_TOUCH = 40
+/** WCAG 2.5.5 (OF-1819). Los enlaces dentro de una frase quedan fuera, como permite la norma. */
+const MIN_TOUCH = 44
 const MIN_LABEL_PX = 11
 
-const isMobile = (name: string) => name.startsWith('mobile')
+/** Teléfonos y tableta (OF-1819): por debajo de 1024 px manda la barra inferior y el cajón. */
+const isMobile = (name: string) => name.startsWith('mobile') || name === 'tablet'
 
 async function settle(page: Page, title: string) {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
@@ -138,9 +140,22 @@ async function expectTouchTargets(page: Page) {
     ({ min }) =>
       Array.from(
         document.querySelectorAll(
-          '.bottom-nav a, .mobile-top .icon-btn, main .btn.primary, main .month-stepper button, form .field',
+          [
+            '.bottom-nav a',
+            '.mobile-top .icon-btn',
+            'main button',
+            'main a.btn',
+            'main .tabs a',
+            'main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])',
+            'main select',
+            'main label:has(> input[type=checkbox])',
+            'main label:has(> input[type=radio])',
+          ].join(', '),
         ),
       )
+        .filter((el) => !el.closest('.sr-only, svg'))
+        // Lo que se pulsa de verdad: la fila entera de un movimiento (OF-1819), la caja de un filtro.
+        .map((el) => (el.matches('.tx-name') ? el.closest('.tx-row')! : el.closest('.search-field, .filter-select') ?? el))
         .map((el) => ({ el, r: el.getBoundingClientRect() }))
         .filter(({ r }) => r.width > 0 && r.height > 0 && (r.height < min || r.width < min))
         .map(({ el, r }) => `${el.textContent?.trim() || el.tagName} ${Math.round(r.width)}×${Math.round(r.height)}`),
@@ -169,8 +184,31 @@ async function expectTabsReachable(page: Page) {
   await expect(page.getByRole('button', { name: 'Abrir menú' })).toBeInViewport()
 }
 
+/** Una tabla más ancha que su tarjeta se desplaza dentro de ella, nunca la página (OF-1819). */
+async function expectTablesContained(page: Page) {
+  const loose = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('main table'))
+      .filter((t) => {
+        const r = t.getBoundingClientRect()
+        // Las tablas accesibles de los gráficos no se ven: no cuentan.
+        if (r.width === 0 || t.closest('.sr-only')) return false
+        let el = t.parentElement
+        while (el && el.tagName !== 'MAIN') {
+          const style = getComputedStyle(el)
+          if (style.overflowX === 'auto' || style.overflowX === 'scroll') return false
+          if (el.classList.contains('card')) return r.width > el.getBoundingClientRect().width + 1
+          el = el.parentElement
+        }
+        return false
+      })
+      .map((t) => t.getAttribute('aria-label') ?? t.querySelector('caption')?.textContent ?? t.className),
+  )
+  expect(loose, 'tablas anchas que se desplazan dentro de su tarjeta').toEqual([])
+}
+
 async function checkScreen(page: Page, name: string) {
   await expectNoHorizontalScroll(page)
+  await expectTablesContained(page)
   await expectChartsFit(page)
   if (isMobile(test.info().project.name)) await expectTouchTargets(page)
   await shot(page, name)

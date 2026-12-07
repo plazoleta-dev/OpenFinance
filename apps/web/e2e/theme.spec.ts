@@ -34,7 +34,6 @@ for (const scheme of ['light', 'dark'] as const) {
 
     for (const screen of SCREENS) {
       test(`${screen.hash} llega a 4,5:1 con axe`, async ({ page }) => {
-        test.skip(test.info().project.name !== 'desktop', 'el contraste no depende del ancho')
         await page.goto(`/#${screen.hash}`)
         await expect(page.getByRole('heading', { level: 1, name: screen.title })).toBeVisible()
         await page.waitForLoadState('networkidle')
@@ -48,7 +47,6 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('el detector funciona: encuentra un texto ilegible', async ({ page }) => {
-  test.skip(test.info().project.name !== 'desktop', 'basta con una vez')
   await page.goto('/#resumen')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.evaluate(() => {

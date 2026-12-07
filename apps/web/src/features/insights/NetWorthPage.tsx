@@ -63,27 +63,29 @@ export function NetWorthPage() {
             ]}
           />
         )}
-        <table className="table">
-          <caption className="sr-only">Patrimonio a fin de cada mes</caption>
-          <thead>
-            <tr>
-              <th scope="col">Fecha</th>
-              <th scope="col">Activos</th>
-              <th scope="col">Deudas</th>
-              <th scope="col">Neto</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...data.history].reverse().map((p) => (
-              <tr key={p.on}>
-                <th scope="row">{formatDate(p.on)}</th>
-                <td className="num">{formatMoney(p.assets)}</td>
-                <td className="num">{formatMoney(p.debts)}</td>
-                <td className="num">{formatMoney(p.net)}</td>
+        <div className="table-wrap">
+          <table className="table">
+            <caption className="sr-only">Patrimonio a fin de cada mes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Activos</th>
+                <th scope="col">Deudas</th>
+                <th scope="col">Neto</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {[...data.history].reverse().map((p) => (
+                <tr key={p.on}>
+                  <th scope="row">{formatDate(p.on)}</th>
+                  <td className="num">{formatMoney(p.assets)}</td>
+                  <td className="num">{formatMoney(p.debts)}</td>
+                  <td className="num">{formatMoney(p.net)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <div className="analysis-pair">

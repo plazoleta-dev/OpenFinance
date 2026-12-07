@@ -42,6 +42,7 @@ from openfinance.domain.savings import (
     detect_recurring,
     distribute,
     envelope_status,
+    expected_progress,
     is_fixed,
     pending_charges,
     project_goal,
@@ -240,6 +241,21 @@ def clear_month_amount(
 class GoalView:
     goal: Goal
     projection: GoalProjection
+    expected_progress: int | None = None
+    """Dónde debería ir hoy según su calendario (OF-1812)."""
+
+
+def _goal_view(
+    uow: UnitOfWork,
+    actor: Actor,
+    goal: Goal,
+    today: date,
+    contributed: Mapping[GoalId, Money] | None = None,
+) -> GoalView:
+    saved = goal_saved(uow, actor, goal, contributed)
+    return GoalView(
+        goal, project_goal(goal, saved, Month.of(today)), expected_progress(goal, today)
+    )
 
 
 def _linkable_account(uow: UnitOfWork, actor: Actor, account_id: AccountId) -> Account | None:
@@ -279,12 +295,9 @@ def _check_account(uow: UnitOfWork, actor: Actor, account_id: AccountId | None) 
 
 
 def list_goals(uow: UnitOfWork, actor: Actor, today: date) -> list[GoalView]:
-    month = Month.of(today)
     contributed = uow.goals.contribution_totals(actor.household_id)
     goals = sorted(uow.goals.for_household(actor.household_id), key=lambda g: g.priority)
-    return [
-        GoalView(g, project_goal(g, goal_saved(uow, actor, g, contributed), month)) for g in goals
-    ]
+    return [_goal_view(uow, actor, g, today, contributed) for g in goals]
 
 
 @dataclass(frozen=True, slots=True)
@@ -344,13 +357,14 @@ def create_goal(uow: UnitOfWork, actor: Actor, data: GoalInput, today: date) -> 
             target=_money(data.target, currency, "Meta"),
             monthly=Money.zero(currency),
             saved=Money.zero(currency),
+            started_on=today,
         )
     except SavingsError as exc:
         raise InvalidRequestError(str(exc)) from exc
     goal = _apply(base, data, currency)
     uow.goals.add(goal)
     uow.commit()
-    return GoalView(goal, project_goal(goal, goal_saved(uow, actor, goal), Month.of(today)))
+    return _goal_view(uow, actor, goal, today)
 
 
 def update_goal(
@@ -363,7 +377,7 @@ def update_goal(
     goal = _apply(current, data, _currency(uow, actor))
     uow.goals.update(goal)
     uow.commit()
-    return GoalView(goal, project_goal(goal, goal_saved(uow, actor, goal), Month.of(today)))
+    return _goal_view(uow, actor, goal, today)
 
 
 def delete_goal(uow: UnitOfWork, actor: Actor, goal_id: GoalId) -> None:

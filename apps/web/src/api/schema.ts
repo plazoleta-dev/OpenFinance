@@ -3593,6 +3593,11 @@ export interface components {
             /** Eta */
             eta: string | null;
             /**
+             * Expected Progress
+             * @description Dónde debería ir hoy, en % de la meta, ahorrando a ritmo constante desde que se creó hasta el último día de la fecha límite; 100 pasada la fecha, null sin ella
+             */
+            expected_progress: number | null;
+            /**
              * Icon
              * @enum {string}
              */

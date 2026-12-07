@@ -1777,6 +1777,7 @@ const GOAL = {
   eta: '2028-01',
   needed_monthly: null,
   on_track: null,
+  expected_progress: null,
   priority: 50,
 }
 
@@ -1828,6 +1829,7 @@ const SAVINGS = {
       eta: '2028-03',
       needed_monthly: eur('180.00'),
       on_track: false,
+      expected_progress: 40,
     },
   ],
 }

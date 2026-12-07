@@ -162,6 +162,7 @@ def _goal(row: GoalRow) -> Goal:
         deadline=Month.parse(row.deadline) if row.deadline else None,
         account_id=AccountId(row.account_id) if row.account_id else None,
         priority=row.priority,
+        started_on=row.created_at.date() if row.created_at else None,
     )
 
 

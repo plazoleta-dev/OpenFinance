@@ -764,6 +764,12 @@ class GoalOut(BaseModel):
     eta: str | None
     needed_monthly: MoneyOut | None
     on_track: bool | None
+    expected_progress: int | None = Field(
+        description=(
+            "Dónde debería ir hoy, en % de la meta, ahorrando a ritmo constante desde que se "
+            "creó hasta el último día de la fecha límite; 100 pasada la fecha, null sin ella"
+        )
+    )
     priority: int
 
     @classmethod
@@ -784,6 +790,7 @@ class GoalOut(BaseModel):
             eta=str(p.eta) if p.eta else None,
             needed_monthly=MoneyOut.of(p.needed_monthly) if p.needed_monthly else None,
             on_track=p.on_track,
+            expected_progress=v.expected_progress,
             priority=g.priority,
         )
 

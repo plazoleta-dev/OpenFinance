@@ -3508,6 +3508,18 @@
             ],
             "title": "Eta"
           },
+          "expected_progress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dónde debería ir hoy, en % de la meta, ahorrando a ritmo constante desde que se creó hasta el último día de la fecha límite; 100 pasada la fecha, null sin ella",
+            "title": "Expected Progress"
+          },
           "icon": {
             "enum": [
               "home",
@@ -3641,6 +3653,7 @@
           "eta",
           "needed_monthly",
           "on_track",
+          "expected_progress",
           "priority"
         ],
         "title": "GoalOut",

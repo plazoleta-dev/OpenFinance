@@ -8,7 +8,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from itertools import pairwise
 from typing import NewType
@@ -194,6 +194,8 @@ class Goal:
     """Hucha cuyo saldo es lo ahorrado."""
     priority: int = DEFAULT_PRIORITY
     """Cuanto menor, antes: ordena los objetivos y reparte lo que sobra (OF-1206)."""
+    started_on: date | None = None
+    """Día en que se creó; desde ahí corre el plan hacia la fecha límite (OF-1812)."""
 
     def __post_init__(self) -> None:
         if not self.name.strip() or len(self.name) > 60:
@@ -334,6 +336,24 @@ def project_goal(
         needed_monthly=needed,
         on_track=on_track,
     )
+
+
+def expected_progress(goal: Goal, today: date) -> int | None:
+    """Dónde debería ir el objetivo hoy, en porcentaje de la meta, si se ahorrara a ritmo
+    constante desde que se creó hasta el último día de su fecha límite (OF-1812).
+
+    ``None`` sin fecha límite (o sin fecha de inicio). Pasada la fecha límite, 100. No depende
+    de lo ahorrado: un objetivo ya alcanzado sigue teniendo su punto del calendario.
+    """
+    if goal.deadline is None or goal.started_on is None:
+        return None
+    end = goal.deadline.end.date()
+    total = (end - goal.started_on).days
+    if total <= 0 or today >= end:
+        return 100
+    elapsed = max((today - goal.started_on).days, 0)
+    share = (Decimal(elapsed) * 100 / total).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    return int(share)
 
 
 # --- OF-403 · Cargos recurrentes ------------------------------------------------------------

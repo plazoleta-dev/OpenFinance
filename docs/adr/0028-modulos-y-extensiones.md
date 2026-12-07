@@ -1,6 +1,6 @@
 # ADR-0028: Official modules with a versioned contract; public SDK and third-party extensions later
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 
 ## Context

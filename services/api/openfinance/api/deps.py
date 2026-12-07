@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from openfinance.application.assistant import LanguageModel
 from openfinance.application.identity import resolve_session
 from openfinance.application.tokens import resolve_token
+from openfinance.domain.modules import ModuleManifest
 from openfinance.domain.tokens import TokenScope
 from openfinance.domain.workspaces import Actor
 from openfinance.infrastructure.attachments import FileAttachmentStore
@@ -222,3 +223,12 @@ def get_bank_aggregator() -> EnableBankingAggregator:
 
 
 BankAggregatorDep = Annotated[EnableBankingAggregator, Depends(get_bank_aggregator)]
+
+
+def get_modules(request: Request) -> tuple[ModuleManifest, ...]:
+    """Los módulos que ``openfinance.main`` cargó y validó al arrancar (OF-1901)."""
+    modules: tuple[ModuleManifest, ...] = getattr(request.app.state, "modules", ())
+    return modules
+
+
+ModulesDep = Annotated[tuple[ModuleManifest, ...], Depends(get_modules)]

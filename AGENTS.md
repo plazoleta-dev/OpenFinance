@@ -29,7 +29,8 @@ OpenFinance is a modular monolith: `services/api` (Python 3.12, FastAPI, SQLAlch
 
 - `openfinance.domain` does not import FastAPI, Starlette, SQLAlchemy, Alembic, pydantic-settings or other layers.
 - `openfinance.application` does not import `api`, `infrastructure`, FastAPI or SQLAlchemy; it uses `Protocol`s.
-- Layer order: `api` → `infrastructure` → `application` → `domain`.
+- Layer order: `modules` → `api` → `infrastructure` → `application` → `domain`.
+- An official module (`openfinance.modules.<id>`, ADR-0028) imports only `openfinance.modules.sdk` and `openfinance.domain`, never another module; the Core never imports a module, and only `openfinance.main` loads them through `openfinance.modules.registry`.
 - The domain does not depend on frameworks; charts are fed by aggregates computed in the Core, not in the frontend.
 
 ## Domain rules

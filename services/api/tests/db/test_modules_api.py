@@ -1,0 +1,62 @@
+"""OF-1901: el registro de módulos al arrancar y ``GET /api/v1/modules``."""
+
+from dataclasses import replace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from openfinance.domain.modules import ModuleError, ModuleManifest
+from openfinance.main import create_app
+from openfinance.modules import registry
+from tests.db.conftest import CSRF, login
+
+EXAMPLE = ModuleManifest(
+    id="example",
+    name="Ejemplo",
+    version="1.2.3",
+    description="Un módulo de prueba",
+    permissions=frozenset({"transactions.read", "categories.read"}),
+    extension_points=frozenset({"category_suggester"}),
+    events=frozenset({"transactions.imported"}),
+)
+
+
+def test_no_official_modules_yet(as_raul) -> None:
+    r = as_raul.get("/api/v1/modules")
+    assert r.status_code == 200
+    assert r.json() == []
+
+
+def test_lists_each_module_with_what_it_asks_for(app, seed, monkeypatch) -> None:
+    monkeypatch.setattr(registry, "OFFICIAL", (EXAMPLE,))
+    with_example = create_app()
+    with_example.dependency_overrides = app.dependency_overrides
+    client = TestClient(with_example, headers=CSRF)
+    assert login(client, "elena@example.org").status_code == 200
+    assert client.get("/api/v1/modules").json() == [
+        {
+            "id": "example",
+            "name": "Ejemplo",
+            "version": "1.2.3",
+            "description": "Un módulo de prueba",
+            "permissions": ["categories.read", "transactions.read"],
+            "extension_points": ["category_suggester"],
+            "events": ["transactions.imported"],
+        }
+    ]
+
+
+def test_needs_a_session(client) -> None:
+    assert client.get("/api/v1/modules").status_code == 401
+
+
+def test_an_invalid_module_stops_the_start(monkeypatch) -> None:
+    monkeypatch.setattr(registry, "OFFICIAL", (EXAMPLE, replace(EXAMPLE, name="Otro")))
+    with pytest.raises(ModuleError, match="mismo id"):
+        create_app()
+
+
+def test_an_incompatible_module_stops_the_start(monkeypatch) -> None:
+    monkeypatch.setattr(registry, "OFFICIAL", (replace(EXAMPLE, core=">=99"),))
+    with pytest.raises(ModuleError, match="pide un Core «>=99»"):
+        create_app()

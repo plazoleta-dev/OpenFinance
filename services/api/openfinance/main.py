@@ -34,6 +34,7 @@ from openfinance.infrastructure.logs import (
     sanitize_request_id,
 )
 from openfinance.infrastructure.time import utc_now
+from openfinance.modules import registry as module_registry
 
 logger = logging.getLogger(__name__)
 
@@ -164,6 +165,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
+    # Un módulo mal declarado o incompatible para el arranque aquí, con su motivo (OF-1901).
+    modules = module_registry.load(__version__)
     app = FastAPI(
         title="OpenFinance API",
         version=__version__,
@@ -190,6 +193,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(v1.router)
     app.include_router(mcp.router)
+    app.state.modules = modules
     return app
 
 

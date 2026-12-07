@@ -10,4 +10,5 @@ BOUNDED_CONTEXTS: tuple[str, ...] = (
     "insights",
     "manager",
     "approvals",
+    "modules",
 )

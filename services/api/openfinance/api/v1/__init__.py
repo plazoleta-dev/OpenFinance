@@ -18,6 +18,7 @@ from openfinance.api.v1 import (
     ledger,
     merchants,
     meta,
+    modules,
     networth,
     notifications,
     rates,
@@ -32,6 +33,7 @@ from openfinance.api.v1 import (
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(meta.router)
+router.include_router(modules.router)
 router.include_router(assistant.router)
 router.include_router(merchants.router)
 router.include_router(rates.router)

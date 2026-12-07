@@ -11,7 +11,7 @@ Format: context → decision → consequences. An accepted ADR is not edited; it
 | [0003](0003-postgresql.md) | PostgreSQL as the main storage | Accepted |
 | [0004](0004-separacion-core-manager.md) | Separation between Core and Manager | Accepted (reactivated by 0027) |
 | [0005](0005-aprobacion-humana.md) | Human approval for operations prepared by agents | Accepted (reactivated by 0027) |
-| [0006](0006-modulos-oficiales-primero.md) | Official modules first; public SDK later | Deferred (0012) |
+| [0006](0006-modulos-oficiales-primero.md) | Official modules first; public SDK later | Accepted (reactivated by 0028) |
 | [0007](0007-local-first-self-hosted.md) | Local-first and self-hosted with optional external services | Accepted |
 | [0008](0008-licencia-agpl.md) | AGPL-3.0 as the distribution license | Accepted |
 | [0009](0009-openapi-contrato.md) | OpenAPI as the contract between frontend and backend | Proposed |
@@ -33,4 +33,4 @@ Format: context → decision → consequences. An accepted ADR is not edited; it
 | [0025](0025-informes-y-patrimonio.md) | Net worth, cash flow, custom reports and export v2 | Accepted |
 | [0026](0026-hogar-ampliado.md) | Extended household: more people with roles, expense splitting and events | Accepted |
 | [0027](0027-plataforma-api-mcp-asistente.md) | Platform 1.0: API tokens, read-only MCP server and assistant with approval | Accepted |
-| [0028](0028-modulos-y-extensiones.md) | Official modules with a versioned contract; public SDK and third-party extensions later | Proposed |
+| [0028](0028-modulos-y-extensiones.md) | Official modules with a versioned contract; public SDK and third-party extensions later | Accepted |

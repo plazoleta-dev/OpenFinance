@@ -1441,6 +1441,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Modules
+         * @description Los módulos de esta instalación, con lo que piden; cualquier persona del hogar.
+         */
+        get: operations["list_modules_api_v1_modules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/net-worth": {
         parameters: {
             query?: never;
@@ -4175,6 +4195,29 @@ export interface components {
              * @description Fecha del más antiguo: el tipo ha de ser de ese día o antes
              */
             first: string;
+        };
+        /** ModuleOut */
+        ModuleOut: {
+            /** Description */
+            description: string;
+            /**
+             * Events
+             * @description Eventos del Core que recibe
+             */
+            events: string[];
+            /** Extension Points */
+            extension_points: string[];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Permissions
+             * @description Lo que puede ver y hacer, del catálogo cerrado
+             */
+            permissions: string[];
+            /** Version */
+            version: string;
         };
         /** MoneyOut */
         MoneyOut: {
@@ -8539,6 +8582,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetaResponse"];
+                };
+            };
+        };
+    };
+    list_modules_api_v1_modules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleOut"][];
                 };
             };
         };

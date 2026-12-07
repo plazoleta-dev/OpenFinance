@@ -192,11 +192,6 @@ export function AutomationRules() {
 
   return (
     <section className="automation" aria-label="Reglas con condiciones">
-      <h2>Reglas con condiciones</h2>
-      <p className="small muted">
-        «Si pasa esto, haz aquello». Se evalúan por fases (antes, normal y después) y por prioridad: la primera que fija un campo gana, y
-        nunca se pisa lo que fijaste a mano. Las reglas aprendidas de arriba deciden la categoría cuando ninguna de estas lo hace.
-      </p>
       {rules.error && <ErrorState message={rules.error} onRetry={rules.reload} />}
       {!rules.data && !rules.error && <Loading />}
       {rules.data && rules.data.length > 0 && (

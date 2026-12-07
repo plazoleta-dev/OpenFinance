@@ -99,8 +99,9 @@ export type ExportFormat = NonNullable<
   NonNullable<operations['export_api_v1_export_get']['parameters']['query']>['format']
 >
 
-/** Descarga directa (GET con la cookie de sesión): no pasa por fetch. */
-export const exportUrl = (format: ExportFormat) => `/api/v1/export?format=${format}`
+/** Descarga directa (GET con la cookie de sesión): no pasa por fetch. Sin versión, la 2 (OF-1504). */
+export const exportUrl = (format: ExportFormat, version: 1 | 2 = 2) =>
+  `/api/v1/export?format=${format}${version === 1 ? '&version=1' : ''}`
 
 export const CSRF_HEADER = { 'X-Requested-With': 'OpenFinance' } as const
 

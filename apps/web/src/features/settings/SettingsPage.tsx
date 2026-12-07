@@ -12,6 +12,9 @@ import { TokenSettings } from './TokenSettings'
 import { NotificationSettings } from './NotificationSettings'
 import { type Theme, getTheme, setTheme } from '../../lib/theme'
 import { useLoad } from '../../lib/useLoad'
+import { useHashParam } from '../../app/router'
+import { Icon, type IconName } from '../../components/icons/Icon'
+import { PageHeader } from '../../components/PageHeader'
 
 const MIN_PASSWORD = 10
 
@@ -103,21 +106,22 @@ function PasswordForm() {
   )
 }
 
-const THEMES: Array<[Theme, string]> = [
-  ['auto', 'Como el sistema'],
-  ['light', 'Claro'],
-  ['dark', 'Oscuro'],
+const THEMES: Array<[Theme, string, IconName]> = [
+  ['light', 'Claro', 'light_mode'],
+  ['dark', 'Oscuro', 'dark_mode'],
+  ['auto', 'Sistema', 'contrast'],
 ]
 
 /** Apariencia (OF-805): se recuerda en este navegador, no en el servidor. */
 function Appearance() {
   const [theme, setChoice] = useState<Theme>(getTheme)
   return (
-    <fieldset className="card stack appearance">
+    <fieldset className="card appearance">
       <legend className="h2">Apariencia</legend>
-      <div className="toolbar" role="radiogroup" aria-label="Apariencia">
-        {THEMES.map(([value, label]) => (
-          <label key={value} className="small">
+      <p className="small muted">Se guarda en este navegador. «Sistema» sigue el modo claro u oscuro del dispositivo.</p>
+      <div className="theme-choices" role="radiogroup" aria-label="Apariencia">
+        {THEMES.map(([value, label, icon]) => (
+          <label key={value} className="theme-choice">
             <input
               type="radio"
               name="theme"
@@ -126,7 +130,8 @@ function Appearance() {
                 setChoice(value)
                 setTheme(value)
               }}
-            />{' '}
+            />
+            <Icon name={icon} size={20} />
             {label}
           </label>
         ))}
@@ -361,56 +366,125 @@ function RechargeCards() {
   )
 }
 
-/** Ajustes de cada persona (OF-704). */
+const SETTINGS_SECTIONS = [
+  { id: 'cuenta', label: 'Tu cuenta', icon: 'person' },
+  { id: 'hogar', label: 'Hogar', icon: 'group' },
+  { id: 'cuentas', label: 'Cuentas', icon: 'account_balance' },
+  { id: 'banco', label: 'Banco', icon: 'sync' },
+  { id: 'notificaciones', label: 'Notificaciones', icon: 'notifications' },
+  { id: 'integraciones', label: 'Integraciones', icon: 'key' },
+  { id: 'apariencia', label: 'Apariencia', icon: 'contrast' },
+  { id: 'version', label: 'Versión', icon: 'info' },
+] as const satisfies ReadonlyArray<{ id: string; label: string; icon: IconName }>
+
+type SectionId = (typeof SETTINGS_SECTIONS)[number]['id']
+
+/**
+ * La sección abierta: la de `?seccion=` y, si falta, Tu cuenta. A la vuelta del banco
+ * (`?code=&state=` antes del hash) se abre Banco, que es quien termina la conexión (OF-1401).
+ */
+function useSection(): SectionId {
+  const [param] = useHashParam('seccion')
+  // Se mira al abrir: Banco limpia `?code=&state=` de la dirección nada más leerlo.
+  const [fromBank] = useState(() => {
+    const search = new URLSearchParams(window.location.search)
+    return search.has('code') && search.has('state')
+  })
+  const known = SETTINGS_SECTIONS.find((s) => s.id === param)
+  if (known) return known.id
+  return fromBank ? 'banco' : 'cuenta'
+}
+
+function MoreLinks({ title, links }: { title: string; links: Array<{ href: string; label: string; detail: string }> }) {
+  return (
+    <section className="card stack" aria-label={title}>
+      <h2>{title}</h2>
+      <ul className="plain settings-links">
+        {links.map((l) => (
+          <li key={l.href}>
+            <a href={l.href}>{l.label}</a>
+            <span className="small muted">{l.detail}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Section({ id }: { id: SectionId }) {
+  switch (id) {
+    case 'cuenta':
+      return (
+        <>
+          <PasswordForm />
+          <RechargeCards />
+          <Sessions />
+          <MoreLinks
+            title="Tu actividad"
+            links={[{ href: '#cambios', label: 'Mis cambios', detail: 'deshacer y rehacer lo que has corregido' }]}
+          />
+        </>
+      )
+    case 'hogar':
+      return (
+        <>
+          <MembersSettings />
+          <MoreLinks
+            title="Más del hogar"
+            links={[
+              { href: '#reparto', label: 'Reparto y viajes', detail: 'lo que paga uno por todos, quién debe a quién' },
+              { href: '#pagos', label: 'Pagos programados', detail: 'alquiler, seguros, nóminas: lo que sabéis que va a llegar' },
+            ]}
+          />
+        </>
+      )
+    case 'cuentas':
+      return (
+        <>
+          <Accounts />
+          <ExchangeRates />
+        </>
+      )
+    case 'banco':
+      return <BankSettings />
+    case 'notificaciones':
+      return <NotificationSettings />
+    case 'integraciones':
+      return <TokenSettings />
+    case 'apariencia':
+      return <Appearance />
+    case 'version':
+      return <Version />
+  }
+}
+
+/**
+ * Ajustes (OF-704) por secciones (OF-1816): Tu cuenta, Hogar, Cuentas, Banco, Notificaciones,
+ * Integraciones, Apariencia y Versión. Cada sección tiene su dirección: `#ajustes?seccion=banco`.
+ */
 export function SettingsPage() {
   const { me } = useHousehold()
+  const section = useSection()
   return (
-    <section>
-      <h1>Ajustes</h1>
-      <p className="lead">
-        {me.user.display_name} · {me.user.email}
-      </p>
-      <div className="grid g2">
-        <PasswordForm />
-        <div className="grid stack">
-          <RechargeCards />
-          <Appearance />
-          <Accounts />
-          <MembersSettings />
-          <BankSettings />
-          <NotificationSettings />
-          <ExchangeRates />
-          <Sessions />
-          <TokenSettings />
-          <Version />
-          <div className="card stack">
-            <h2>Más ajustes</h2>
-            <ul className="plain links">
-              <li>
-                <a href="#categorias">Categorías</a>
+    <div className="config-page settings-page">
+      <PageHeader eyebrow={`${me.user.display_name} · ${me.user.email}`} title="Ajustes" />
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label="Secciones de Ajustes">
+          <ul className="plain">
+            {SETTINGS_SECTIONS.map((s) => (
+              <li key={s.id}>
+                <a href={`#ajustes?seccion=${s.id}`} aria-current={s.id === section ? 'page' : undefined}>
+                  <Icon name={s.icon} size={18} filled={s.id === section} />
+                  {s.label}
+                </a>
               </li>
-              <li>
-                <a href="#presupuestos">Presupuestos</a>
-              </li>
-              <li>
-                <a href="#pagos">Pagos programados</a> · alquiler, seguros, nóminas: lo que sabéis que va a llegar
-              </li>
-              <li>
-                <a href="#reparto">Reparto de gastos</a> · lo que paga uno por todos, quién debe a quién
-              </li>
-              <li>
-                <a href="#reglas">Reglas</a>
-              </li>
-              <li>
-                <a href="#comercios">Comercios</a> · renombrar y fusionar los nombres que escribe el banco
-              </li>
-              <li>
-                <a href="#cambios">Mis cambios</a> · deshacer y rehacer lo que has corregido
-              </li>
-            </ul>
-          </div>
+            ))}
+          </ul>
+        </nav>
+        <div className="settings-content">
+          <Section id={section} />
         </div>
       </div>
-    </section>
+    </div>
   )
 }

@@ -34,7 +34,7 @@ const WHERE: Record<Alert['kind'], { href: string; label: string }> = {
   duplicate: { href: '#movimientos', label: 'Ver movimientos' },
   price_rise: { href: '#objetivos', label: 'Ver cuotas' },
   fee: { href: '#movimientos', label: 'Ver movimientos' },
-  consent: { href: '#ajustes', label: 'Ir a Ajustes' },
+  consent: { href: '#ajustes?seccion=banco', label: 'Ir a Ajustes' },
 }
 
 /**

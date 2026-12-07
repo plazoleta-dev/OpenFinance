@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { ApiError, api, type Budget, type Budgets, type SavingsOverview } from '../../api/client'
 import { useHousehold } from '../../app/household-context'
+import { Button } from '../../components/Button'
 import { FieldError } from '../../components/FieldError'
 import { invalid } from '../../lib/invalid'
 import { ErrorState, Loading } from '../../components/LoadState'
 import { useLoad } from '../../lib/useLoad'
 import { centsToAmount, formatMoney, formatMoneyRounded, monthLabel, parseAmountInput, toCents } from '../../lib/format'
-import { CategoryIcon } from '../../components/category/CategoryIcon'
+import { CategoryTile } from '../../components/category/CategoryTile'
+import { Icon } from '../../components/icons/Icon'
+import { KpiCard } from '../../components/KpiCard'
+import { PageHeader } from '../../components/PageHeader'
+import { MonthPicker } from '../insights/common'
 
 function roundUpTo10(cents: bigint): string {
   return centsToAmount(((cents + 999n) / 1000n) * 1000n)
@@ -70,16 +75,15 @@ function BudgetInput({
       />
       <FieldError id={errorId} message={error} />
       {suggestion && !current && (
-        <button
-          className="btn small"
-          type="button"
+        <Button
+          size="sm"
           onClick={() => {
             setValue(suggestion.amount)
             void save(suggestion.amount)
           }}
         >
           Usar {formatMoneyRounded(suggestion)}
-        </button>
+        </Button>
       )}
     </span>
   )
@@ -153,80 +157,114 @@ export function BudgetsPage() {
   }
   const visible = categories.filter((c) => !c.hidden || byCategory.has(c.id))
 
+  const budgeted = data.budgets.items.length
+  const total = data.budgets.total_amount
+  const spent = data.budgets.total_spent
+
   return (
-    <section>
-      <h1>Presupuestos</h1>
+    <div className="config-page">
+      <PageHeader eyebrow="Configuración" title="Presupuestos">
+        <MonthPicker />
+      </PageHeader>
       <p className="lead">
-        Un importe mensual por categoría. Os avisamos al llegar al 85 % y al pasaros. Como punto de partida podéis usar vuestra
-        media de los últimos meses. <a href="#resumen">Volver a Resumen</a>
+        Un importe mensual por categoría. Os avisamos al llegar al 85 % y al pasaros. Como punto de partida podéis usar vuestra media de
+        los últimos meses.
       </p>
+      <section className="kpi-grid" aria-label="Indicadores de los presupuestos">
+        <KpiCard
+          label={`Presupuestado en ${monthLabel(month)}`}
+          icon="request_quote"
+          tone="teal"
+          value={total ? formatMoneyRounded(total) : '—'}
+          detail={budgeted === 1 ? '1 categoría con presupuesto' : `${budgeted} categorías con presupuesto`}
+        />
+        <KpiCard
+          label={`Gastado en ${monthLabel(month)}`}
+          icon="receipt_long"
+          tone="slate"
+          value={spent ? formatMoneyRounded(spent) : '—'}
+          detail="en las categorías con presupuesto"
+        />
+      </section>
       <p className="small muted">
         <strong>Límite</strong>: un tope por mes; lo que no gastáis se pierde. <strong>Sobre</strong>: lo que sobra (o falta) pasa al mes
-        siguiente. Si un mes necesita otro importe, escribidlo en «Solo este mes».
+        siguiente. Si un mes necesita otro importe, escribidlo en «Solo en {monthLabel(month)}».
       </p>
-      {modeError && <p className="error small" role="alert">{modeError}</p>}
-      <div className="card">
-        <table role="table" className="rows budget-table">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader">Categoría</th>
-              <th role="columnheader" className="num">Vuestra media</th>
-              <th role="columnheader">Presupuesto mensual</th>
-              <th role="columnheader">Tipo</th>
-              <th role="columnheader">Solo en {monthLabel(month)}</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {visible.map((c) => {
-              const avg = averages.get(c.id)
-              const avgCents = avg ? toCents(avg.amount) : 0n
-              const item = byCategory.get(c.id)
-              return (
-                <tr role="row" key={`${c.id}-${item?.base_amount.amount ?? ''}-${item?.mode ?? ''}-${item?.has_override ?? ''}`}>
-                  <td role="cell">
-                    <CategoryIcon icon={c.icon} tone={c.color} /> {c.name}
-                  </td>
-                  <td role="cell" className="num muted">{avg && avgCents > 0n ? `${formatMoneyRounded(avg)}/mes` : '—'}</td>
-                  <td role="cell">
-                    <BudgetInput
-                      categoryId={c.id}
-                      name={c.name}
-                      current={item?.base_amount.amount ?? null}
-                      mode={item?.mode ?? 'limit'}
-                      suggestion={avg && avgCents > 0n ? { amount: roundUpTo10(avgCents), currency: avg.currency } : null}
-                      onSaved={load.reload}
-                    />
-                    {item?.mode === 'envelope' && (
-                      <div className="small muted">
-                        Sobre desde {monthLabel(item.started ?? month)} · arrastra {formatMoney(item.carried)} · disponible {formatMoney(item.available)}
-                      </div>
-                    )}
-                  </td>
-                  <td role="cell">
-                    {item && (
-                      <select
-                        className="field"
-                        aria-label={`Tipo de presupuesto de ${c.name}`}
-                        value={item.mode}
-                        onChange={(e) => void changeMode(item, e.target.value as Budget['mode'])}
-                      >
-                        <option value="limit">Límite</option>
-                        <option value="envelope">Sobre</option>
-                      </select>
-                    )}
-                  </td>
-                  <td role="cell">
-                    {item && <MonthAmount item={item} name={c.name} month={month} onSaved={load.reload} />}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        {data.budgets.total_amount && (
-          <p className="small muted">Total presupuestado: {formatMoneyRounded(data.budgets.total_amount)} al mes</p>
-        )}
-      </div>
-    </section>
+      {modeError && (
+        <p className="error small" role="alert">
+          {modeError}
+        </p>
+      )}
+      <section className="card" aria-labelledby="budgets-title">
+        <div className="card-head">
+          <h2 id="budgets-title">
+            <Icon name="request_quote" className="accent" /> Por categoría
+          </h2>
+        </div>
+        <div className="table-wrap">
+          <table className="table budget-table">
+            <caption className="sr-only">Presupuesto de cada categoría</caption>
+            <thead>
+              <tr>
+                <th scope="col">Categoría</th>
+                <th scope="col" className="num">
+                  Vuestra media
+                </th>
+                <th scope="col">Presupuesto mensual</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Solo en {monthLabel(month)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((c) => {
+                const avg = averages.get(c.id)
+                const avgCents = avg ? toCents(avg.amount) : 0n
+                const item = byCategory.get(c.id)
+                return (
+                  <tr key={`${c.id}-${item?.base_amount.amount ?? ''}-${item?.mode ?? ''}-${item?.has_override ?? ''}`}>
+                    <th scope="row">
+                      <span className="import-category">
+                        <CategoryTile icon={c.icon} tone={c.color} size={26} /> {c.name}
+                      </span>
+                    </th>
+                    <td className="num muted nowrap">{avg && avgCents > 0n ? `${formatMoneyRounded(avg)}/mes` : '—'}</td>
+                    <td>
+                      <BudgetInput
+                        categoryId={c.id}
+                        name={c.name}
+                        current={item?.base_amount.amount ?? null}
+                        mode={item?.mode ?? 'limit'}
+                        suggestion={avg && avgCents > 0n ? { amount: roundUpTo10(avgCents), currency: avg.currency } : null}
+                        onSaved={load.reload}
+                      />
+                      {item?.mode === 'envelope' && (
+                        <div className="small muted">
+                          Sobre desde {monthLabel(item.started ?? month)} · arrastra {formatMoney(item.carried)} · disponible{' '}
+                          {formatMoney(item.available)}
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      {item && (
+                        <select
+                          className="field"
+                          aria-label={`Tipo de presupuesto de ${c.name}`}
+                          value={item.mode}
+                          onChange={(e) => void changeMode(item, e.target.value as Budget['mode'])}
+                        >
+                          <option value="limit">Límite</option>
+                          <option value="envelope">Sobre</option>
+                        </select>
+                      )}
+                    </td>
+                    <td>{item && <MonthAmount item={item} name={c.name} month={month} onSaved={load.reload} />}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   )
 }

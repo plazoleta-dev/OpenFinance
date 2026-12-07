@@ -7,7 +7,9 @@ import { AssistantPage } from '../features/assistant/AssistantPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { CategoriesPage } from '../features/categories/CategoriesPage'
 import { ChangesPage } from '../features/changes/ChangesPage'
+import { ConditionsPage } from '../features/categories/ConditionsPage'
 import { RulesPage } from '../features/categories/RulesPage'
+import { ExportPage } from '../features/export/ExportPage'
 import { ImportPage } from '../features/import/ImportPage'
 import { MerchantsPage } from '../features/merchants/MerchantsPage'
 import { MonthPage } from '../features/insights/MonthPage'
@@ -47,6 +49,10 @@ function Page({ route }: { route: RouteId }) {
       return <BudgetsPage />
     case 'reglas':
       return <RulesPage />
+    case 'condiciones':
+      return <ConditionsPage />
+    case 'exportar':
+      return <ExportPage />
     case 'ajustes':
       return <SettingsPage />
     case 'comercios':
@@ -80,11 +86,12 @@ export function App() {
     return () => setUnauthorizedHandler(null)
   }, [])
 
-  // El banco devuelve a la raíz con ?code=…&state=…: quien lo completa está en Ajustes (OF-1401).
+  // El banco devuelve a la raíz con ?code=…&state=…: quien lo completa está en Ajustes › Banco
+  // (OF-1401, OF-1816). Ajustes abre esa sección por su cuenta si la dirección ya es #ajustes.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.has('code') && params.has('state') && !window.location.hash.startsWith('#ajustes')) {
-      window.location.hash = '#ajustes'
+      window.location.hash = '#ajustes?seccion=banco'
     }
   }, [])
 

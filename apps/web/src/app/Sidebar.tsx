@@ -5,7 +5,6 @@ import { Menu } from '../components/Menu'
 import { CategoryTile } from '../components/category/CategoryTile'
 import type { Tone } from '../components/category/catalog'
 import { Icon, type IconName } from '../components/icons/Icon'
-import { ExportMenu } from '../features/export/ExportMenu'
 import { useHousehold } from './household-context'
 import { NAV_OWNER, ROUTES, type RouteId, routeHref } from './router'
 import { SearchBox } from './SearchBox'
@@ -30,6 +29,7 @@ function accountTile(a: Account): { icon: IconName; tone: Tone } {
 const CONFIG: ReadonlyArray<{ id: RouteId; label: string; icon: IconName }> = [
   { id: 'categorias', label: 'Categorías y reglas', icon: 'sell' },
   { id: 'presupuestos', label: 'Presupuestos', icon: 'request_quote' },
+  { id: 'exportar', label: 'Exportar datos', icon: 'download' },
 ]
 
 function current(route: RouteId, id: RouteId): 'page' | 'true' | undefined {
@@ -104,7 +104,7 @@ export const Sidebar = forwardRef(function Sidebar(
           </>
         }
         items={[
-          { label: 'Personas', icon: 'group', onSelect: go('#ajustes') },
+          { label: 'Personas', icon: 'group', onSelect: go('#ajustes?seccion=hogar') },
           { label: 'Reparto y viajes', icon: 'call_split', onSelect: go(routeHref('reparto')) },
         ]}
       />
@@ -172,9 +172,6 @@ export const Sidebar = forwardRef(function Sidebar(
               </a>
             </li>
           ))}
-          <li>
-            <ExportMenu />
-          </li>
           <li>
             <a className="side-item small" href="#ajustes" aria-current={current(route, 'ajustes')}>
               <Icon name="settings" size={18} />

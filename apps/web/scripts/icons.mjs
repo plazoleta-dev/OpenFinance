@@ -76,6 +76,15 @@ export const ICONS = {
   history: 'history',
   warning: 'warning',
   undo: 'undo',
+  // Configuración (OF-1816)
+  block: 'block',
+  storefront: 'storefront',
+  person: 'person',
+  key: 'key',
+  contrast: 'contrast',
+  info: 'info',
+  light_mode: 'light_mode',
+  dark_mode: 'dark_mode',
   // Análisis (OF-1811)
   arrow_back: 'arrow_back',
   leaderboard: 'leaderboard',

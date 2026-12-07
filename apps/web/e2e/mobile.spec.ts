@@ -21,6 +21,11 @@ const HIDDEN = [
   { id: 'patrimonio', title: 'Patrimonio neto' },
   { id: 'categorias', title: 'Categorías' },
   { id: 'presupuestos', title: 'Presupuestos' },
+  { id: 'reglas', title: 'Reglas aprendidas' },
+  { id: 'condiciones', title: 'Reglas con condiciones' },
+  { id: 'comercios', title: 'Comercios' },
+  { id: 'exportar', title: 'Exportar datos' },
+  { id: 'ajustes', title: 'Ajustes' },
 ] as const
 
 const FIXTURE = join(import.meta.dirname, '../../../services/api/tests/fixtures/revolut_joint_synthetic.csv')
@@ -247,8 +252,10 @@ test('la exportación se descarga', async ({ page }) => {
   await page.goto('/#resumen')
   await settle(page, 'Resumen')
   if (isMobile(test.info().project.name)) await page.getByRole('button', { name: 'Abrir menú' }).click()
-  await page.getByText('Exportar datos', { exact: true }).click()
-  const json = page.getByRole('link', { name: 'JSON' })
+  await page.getByRole('link', { name: 'Exportar datos' }).click()
+  await settle(page, 'Exportar datos')
+  const json = page.getByRole('link', { name: 'Descargar JSON de la versión 2' })
+  await json.scrollIntoViewIfNeeded()
   await expect(json).toBeInViewport()
   await expectNoHorizontalScroll(page)
   await shot(page, 'exportar')

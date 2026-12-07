@@ -372,7 +372,7 @@ describe('Tipos de cuenta (OF-1005)', () => {
   const CARD = { id: 'a-visa', name: 'Visa', institution: 'other', kind: 'personal', type: 'card', owner_id: 'u-raul', opening_balance: { amount: '0.00', currency: 'EUR' }, balance: { amount: '-120.50', currency: 'EUR' } }
 
   it('lista las cuentas con su tipo y enseña lo que se debe', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     loggedIn({ 'GET /api/v1/accounts': { body: [...ACCOUNTS, CARD] }, 'GET /api/v1/me/patterns': { body: [] } })
     render(<App />)
     const list = await screen.findByRole('list', { name: 'Tus cuentas' })
@@ -381,7 +381,7 @@ describe('Tipos de cuenta (OF-1005)', () => {
   })
 
   it('añade una cuenta de efectivo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     const calls = loggedIn({
       'GET /api/v1/accounts': { body: ACCOUNTS },
       'GET /api/v1/me/patterns': { body: [] },
@@ -398,7 +398,7 @@ describe('Tipos de cuenta (OF-1005)', () => {
   })
 
   it('un saldo mal escrito se avisa junto al campo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     loggedIn({ 'GET /api/v1/accounts': { body: ACCOUNTS }, 'GET /api/v1/me/patterns': { body: [] } })
     render(<App />)
     await userEvent.type(await screen.findByLabelText('Nombre'), 'X')
@@ -542,7 +542,7 @@ describe('Varias monedas (OF-1008)', () => {
   const USD = { currency: 'USD', on: '2026-10-01', rate: '0.90000000', source: 'manual' }
 
   it('lista los tipos de cambio y avisa de los movimientos sin tipo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     loggedIn({
       'GET /api/v1/me/patterns': { body: [] },
       'GET /api/v1/exchange-rates': { body: [USD] },
@@ -555,7 +555,7 @@ describe('Varias monedas (OF-1008)', () => {
   })
 
   it('guarda un tipo de cambio y avisa con «Deshacer»', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     const calls = loggedIn({
       'GET /api/v1/me/patterns': { body: [] },
       'GET /api/v1/exchange-rates': { body: [] },
@@ -573,7 +573,7 @@ describe('Varias monedas (OF-1008)', () => {
   })
 
   it('un tipo no válido se avisa junto al campo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     loggedIn({
       'GET /api/v1/me/patterns': { body: [] },
       'GET /api/v1/exchange-rates': { body: [] },
@@ -589,7 +589,7 @@ describe('Varias monedas (OF-1008)', () => {
   })
 
   it('una cuenta puede ir en otra moneda', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuentas'
     const calls = loggedIn({
       'GET /api/v1/me/patterns': { body: [] },
       'GET /api/v1/exchange-rates': { body: [] },
@@ -640,7 +640,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   }
 
   it('lista las reglas con lo que hacen', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     loggedIn({ 'GET /api/v1/rules': { body: [] }, 'GET /api/v1/automation-rules': { body: [{ ...RULE, personal: true }] } })
     render(<App />)
     const list = await screen.findByRole('list', { name: 'Tus reglas con condiciones' })
@@ -650,7 +650,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   })
 
   it('prueba una regla guardada y la aplica a lo existente con «Deshacer»', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     const calls = loggedIn({
       'GET /api/v1/rules': { body: [] },
       'GET /api/v1/automation-rules': { body: [RULE] },
@@ -669,7 +669,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   })
 
   it('crea una regla desde el formulario', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     const calls = loggedIn({
       'GET /api/v1/rules': { body: [] },
       'GET /api/v1/automation-rules': { body: [] },
@@ -695,7 +695,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   })
 
   it('una regla no válida se avisa en el formulario y conserva lo escrito', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     loggedIn({
       'GET /api/v1/rules': { body: [] },
       'GET /api/v1/automation-rules': { body: [] },
@@ -712,7 +712,7 @@ describe('Reglas con condiciones (OF-1101, OF-1102)', () => {
   })
 
   it('desactiva una regla', async () => {
-    window.location.hash = '#reglas'
+    window.location.hash = '#condiciones'
     const calls = loggedIn({
       'GET /api/v1/rules': { body: [] },
       'GET /api/v1/automation-rules': { body: [RULE] },
@@ -1087,7 +1087,7 @@ describe('Historial de importaciones (OF-703)', () => {
 
 describe('Ajustes (OF-704)', () => {
   it('cambia la contraseña pidiendo la actual', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuenta'
     const calls = loggedIn({ 'GET /api/v1/me/patterns': { body: [] }, 'POST /api/v1/me/password': { body: { revoked: 2 } } })
     render(<App />)
     const form = await screen.findByRole('form', { name: 'Cambiar la contraseña' })
@@ -1104,7 +1104,7 @@ describe('Ajustes (OF-704)', () => {
   })
 
   it('guarda la tarjeta de recarga propia', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuenta'
     let saved: { pattern: string; direction: string }[] = []
     const calls = loggedIn({
       'GET /api/v1/me/patterns': () => ({ body: saved }),
@@ -1410,6 +1410,141 @@ describe('Importar en tres pasos (OF-1815)', () => {
   })
 })
 
+describe('Configuración (OF-1816)', () => {
+  const extra = {
+    'GET /api/v1/version': { body: { current: '0.2.0', enabled: false, latest: null, url: null, update_available: false } },
+    'GET /api/v1/rules': { body: [] },
+    'GET /api/v1/automation-rules': { body: [] },
+    'GET /api/v1/merchants': { body: [] },
+    'GET /api/v1/me/patterns': { body: [] },
+    'GET /api/v1/exchange-rates': { body: [] },
+    'GET /api/v1/exchange-rates/missing': { body: [] },
+    'GET /api/v1/bank': { body: { configured: false, connections: [] } },
+    'GET /api/v1/budgets': { body: BUDGETS },
+    'GET /api/v1/savings/overview': { body: SAVINGS },
+    'GET /api/v1/notifications': { body: { configured: false, public_key: null, devices: 0, kinds: [], weekly: false } },
+    'GET /api/v1/me/tokens': { body: [] },
+    'GET /api/v1/household/members': { body: [] },
+    'GET /api/v1/household/invitations': { body: [] },
+  }
+  const sidebar = () => screen.findByRole('navigation', { name: 'Principal' })
+
+  it.each([
+    ['Categorías y reglas', 'Categorías', '#categorias'],
+    ['Presupuestos', 'Presupuestos', '#presupuestos'],
+    ['Exportar datos', 'Exportar datos', '#exportar'],
+    ['Ajustes', 'Ajustes', '#ajustes'],
+  ])('«%s» se abre desde la barra lateral', async (link, title, href) => {
+    loggedIn(extra)
+    render(<App />)
+    const nav = await sidebar()
+    const a = within(nav).getByRole('link', { name: link })
+    expect(a).toHaveAttribute('href', expect.stringMatching(new RegExp(`^${href}`)))
+    await userEvent.click(a)
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    expect(within(await sidebar()).getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it.each([
+    ['#categorias', 'Categorías'],
+    ['#reglas', 'Reglas aprendidas'],
+    ['#condiciones', 'Reglas con condiciones'],
+    ['#comercios', 'Comercios'],
+  ])('%s es una pestaña de Categorías y reglas', async (hash, title) => {
+    window.location.hash = hash
+    loggedIn(extra)
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    const tabs = screen.getByRole('navigation', { name: 'Categorías y reglas' })
+    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Categorías',
+      'Reglas aprendidas',
+      'Reglas con condiciones',
+      'Comercios',
+    ])
+    expect(within(tabs).getByRole('link', { name: title })).toHaveAttribute('aria-current', 'page')
+    expect(within(await sidebar()).getByRole('link', { name: 'Categorías y reglas' })).toHaveAttribute('aria-current', hash === '#categorias' ? 'page' : 'true')
+  })
+
+  it('el icono y el color se eligen en la ficha, sin desplegables', async () => {
+    window.location.hash = '#categorias'
+    const calls = loggedIn({ 'PATCH /api/v1/categories/c-super': { body: { ...CATEGORIES[0], color: 'violet' } } })
+    render(<App />)
+    const tile = await screen.findByRole('button', { name: 'Icono y color de Supermercado' })
+    expect(tile).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(tile)
+    expect(tile).toHaveAttribute('aria-expanded', 'true')
+    const colors = screen.getByRole('group', { name: 'Color de Supermercado' })
+    expect(within(colors).getAllByRole('radio').length).toBeGreaterThan(8)
+    expect(within(screen.getByRole('group', { name: 'Icono de Supermercado' })).getByRole('radio', { name: 'Carro de la compra' })).toBeChecked()
+    await userEvent.click(within(colors).getByRole('radio', { name: 'Violeta' }))
+    const patch = calls.find((c) => c.method === 'PATCH')!
+    expect(JSON.parse(String(patch.body))).toEqual({ color: 'violet' })
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('Exportar datos ofrece la versión 2, la 1 y dice lo que no sale nunca', async () => {
+    window.location.hash = '#exportar'
+    loggedIn(extra)
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: 'Exportar datos' })
+    expect(screen.getByRole('link', { name: 'Descargar JSON de la versión 2' })).toHaveAttribute('href', '/api/v1/export?format=json')
+    expect(screen.getByRole('link', { name: 'Descargar CSV (ZIP) de la versión 2' })).toHaveAttribute('href', '/api/v1/export?format=csv')
+    expect(screen.getByRole('link', { name: 'Descargar JSON de la versión 1' })).toHaveAttribute('href', '/api/v1/export?format=json&version=1')
+    expect(screen.getByRole('link', { name: 'Descargar CSV (ZIP) de la versión 1' })).toHaveAttribute('href', '/api/v1/export?format=csv&version=1')
+    const never = screen.getByRole('region', { name: 'Lo que no sale nunca' })
+    expect(never).toHaveTextContent('Contraseñas, sesiones y tokens')
+    expect(never).toHaveTextContent('huellas')
+    expect(screen.getByText(/cuenta personal de la otra persona no se incluye/)).toBeInTheDocument()
+    expect(await axeViolations()).toEqual([])
+  })
+
+  const SECTIONS: Array<[string, string, RegExp | string]> = [
+    ['cuenta', 'Tu cuenta', 'Tu contraseña'],
+    ['hogar', 'Hogar', 'Más del hogar'],
+    ['cuentas', 'Cuentas', 'Tipos de cambio'],
+    ['banco', 'Banco', 'Conexión con el banco'],
+    ['notificaciones', 'Notificaciones', 'Notificaciones'],
+    ['integraciones', 'Integraciones', 'Tokens de la API'],
+    ['apariencia', 'Apariencia', 'Apariencia'],
+    ['version', 'Versión', 'Versión'],
+  ]
+
+  it.each(SECTIONS)('Ajustes › %s se abre por su enlace, tiene dirección propia y no tiene violaciones de axe', async (id, label, heading) => {
+    window.location.hash = '#ajustes'
+    loggedIn(extra)
+    render(<App />)
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de Ajustes' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(SECTIONS.map(([, l]) => l))
+    const link = within(nav).getByRole('link', { name: label })
+    expect(link).toHaveAttribute('href', `#ajustes?seccion=${id}`)
+    await userEvent.click(link)
+    await waitFor(() => expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page'))
+    expect(await screen.findByText(heading, { selector: 'h2, legend' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
+    expect(await axeViolations()).toEqual([])
+  })
+
+  it('sin sección, Ajustes abre Tu cuenta; una sección desconocida, también', async () => {
+    window.location.hash = '#ajustes?seccion=nada'
+    loggedIn(extra)
+    render(<App />)
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de Ajustes' })
+    expect(within(nav).getByRole('link', { name: 'Tu cuenta' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('«Personas» del menú del hogar lleva a Ajustes › Hogar', async () => {
+    loggedIn(extra)
+    render(<App />)
+    const nav = await sidebar()
+    await userEvent.click(within(nav).getByRole('button', { name: /Nuestra casa/ }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Personas' }))
+    expect(window.location.hash).toBe('#ajustes?seccion=hogar')
+    const sections = await screen.findByRole('navigation', { name: 'Secciones de Ajustes' })
+    expect(within(sections).getByRole('link', { name: 'Hogar' })).toHaveAttribute('aria-current', 'page')
+  })
+})
+
 describe('Sesión caducada', () => {
   it('vuelve al login si una petición devuelve 401', async () => {
     mockApi({
@@ -1651,7 +1786,8 @@ describe('Categorías', () => {
     await userEvent.clear(name)
     await userEvent.type(name, 'Súper{Enter}')
     await userEvent.click(screen.getAllByLabelText('Oculta')[1])
-    await userEvent.selectOptions(screen.getByLabelText('Icono de la nueva categoría'), 'Huella')
+    await userEvent.click(screen.getByRole('button', { name: 'Icono y color de la nueva categoría' }))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Icono de la nueva categoría' })).getByRole('radio', { name: 'Huella' }))
     await userEvent.type(screen.getByLabelText('Nombre de la nueva categoría'), 'Mascotas')
     await userEvent.click(screen.getByRole('button', { name: 'Añadir' }))
 
@@ -2486,8 +2622,10 @@ describe('Accesibilidad (OF-804)', () => {
     ['importar', 'Importar extracto', 'heading'],
     ['categorias', 'Categorías', 'heading'],
     ['presupuestos', 'Presupuestos', 'heading'],
-    ['reglas', 'Reglas', 'heading'],
+    ['reglas', 'Reglas aprendidas', 'heading'],
+    ['condiciones', 'Reglas con condiciones', 'heading'],
     ['comercios', 'Comercios', 'heading'],
+    ['exportar', 'Exportar datos', 'heading'],
     ['ajustes', 'Ajustes', 'heading'],
     ['cambios', 'Mis cambios', 'heading'],
   ]
@@ -2550,7 +2688,7 @@ describe('Accesibilidad (OF-804)', () => {
   })
 
   it('Ajustes dice qué versión hay y cómo activar el aviso de versiones nuevas', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=version'
     loggedIn(mocks())
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'Versión' })).toBeInTheDocument()
@@ -2559,7 +2697,7 @@ describe('Accesibilidad (OF-804)', () => {
   })
 
   it('una contraseña actual incorrecta se señala en su campo, sin cerrar la sesión', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=cuenta'
     loggedIn({
       ...mocks(),
       'POST /api/v1/me/password': { status: 422, body: { detail: 'La contraseña actual no es correcta' } },
@@ -2596,21 +2734,21 @@ describe('Apariencia y app instalable (OF-805)', () => {
   })
 
   it('el tema oscuro se elige en Ajustes, se aplica y se recuerda', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=apariencia'
     loggedIn({ 'GET /api/v1/me/patterns': { body: [] } })
     render(<App />)
     const group = await screen.findByRole('radiogroup', { name: 'Apariencia' })
-    expect(within(group).getByLabelText('Como el sistema')).toBeChecked()
+    expect(within(group).getByLabelText('Sistema')).toBeChecked()
     await userEvent.click(within(group).getByLabelText('Oscuro'))
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     expect(window.localStorage.getItem('openfinance-theme')).toBe('dark')
-    await userEvent.click(within(group).getByLabelText('Como el sistema'))
+    await userEvent.click(within(group).getByLabelText('Sistema'))
     expect(document.documentElement).not.toHaveAttribute('data-theme')
     expect(window.localStorage.getItem('openfinance-theme')).toBeNull()
   })
 
   it('si el navegador no deja guardar, el tema vale para esta visita', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=apariencia'
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('bloqueado')
     })
@@ -2888,7 +3026,7 @@ describe('Pagos programados', () => {
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Avisos' })
     expect(card).toHaveTextContent('La conexión con Bankinter caduca')
-    expect(within(card).getByRole('link', { name: 'Ir a Ajustes' })).toHaveAttribute('href', '#ajustes')
+    expect(within(card).getByRole('link', { name: 'Ir a Ajustes' })).toHaveAttribute('href', '#ajustes?seccion=banco')
   })
 
   it('sin avisos no hay tarjeta, y si no se pueden pedir Este mes sigue funcionando', async () => {
@@ -2997,7 +3135,7 @@ describe('Notificaciones push (OF-1302)', () => {
   })
 
   it('sin claves VAPID Ajustes lo dice y no ofrece activar nada', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=notificaciones'
     loggedIn(base({ ...NOTIFICATIONS, configured: false, public_key: null }))
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Notificaciones' })
@@ -3006,7 +3144,7 @@ describe('Notificaciones push (OF-1302)', () => {
   })
 
   it('si el navegador no admite push, explica qué hace falta', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=notificaciones'
     loggedIn(base(NOTIFICATIONS))
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Notificaciones' })
@@ -3015,7 +3153,7 @@ describe('Notificaciones push (OF-1302)', () => {
 
   it('guarda qué avisos se quieren recibir', async () => {
     supportPush()
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=notificaciones'
     const calls = loggedIn({
       ...base(NOTIFICATIONS),
       'PUT /api/v1/notifications/preferences': {
@@ -3034,7 +3172,7 @@ describe('Notificaciones push (OF-1302)', () => {
   it('sin permiso del navegador no se suscribe nada', async () => {
     supportPush()
     vi.stubGlobal('Notification', Object.assign(class {}, { requestPermission: async () => 'denied' }))
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=notificaciones'
     const calls = loggedIn(base(NOTIFICATIONS))
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Activar en este dispositivo' }))
@@ -3133,7 +3271,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('sin configuración lo dice y no ofrece conectar', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     loggedIn(base({ configured: false, connections: [] }))
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Banco' })
@@ -3142,7 +3280,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('enseña la conexión, enlaza una cuenta y se puede revocar', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     const calls = loggedIn({
       ...base({ configured: true, connections: [connection()] }),
       'PUT /api/v1/bank/connections/conn-1/link': {
@@ -3165,7 +3303,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('sincronizar ahora cuenta los movimientos nuevos o dice por qué no', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     const calls = loggedIn({
       ...base({ configured: true, connections: [connection({ links: [link({ account_id: 'a-joint' })] })] }),
       'POST /api/v1/bank/connections/conn-1/sync': {
@@ -3181,7 +3319,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('al sincronizar cuenta también lo conciliado y enseña la diferencia con el saldo del banco', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     const eur = (amount: string) => ({ amount, currency: 'EUR' })
     loggedIn({
       ...base({
@@ -3209,7 +3347,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('un fallo del banco al sincronizar se enseña tal cual', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     loggedIn({
       ...base({ configured: true, connections: [connection()] }),
       'POST /api/v1/bank/connections/conn-1/sync': {
@@ -3227,7 +3365,7 @@ describe('Conexión con el banco (OF-1401)', () => {
   })
 
   it('avisa cuando el consentimiento caduca pronto', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     loggedIn(base({ configured: true, connections: [connection({ expires_soon: true })] }))
     render(<App />)
     expect(await screen.findByText(/caduca pronto/)).toBeInTheDocument()
@@ -3242,15 +3380,29 @@ describe('Conexión con el banco (OF-1401)', () => {
     })
     render(<App />)
     expect(await screen.findByText(/Banco conectado/)).toBeInTheDocument()
-    expect(window.location.hash).toBe('#ajustes')
+    expect(window.location.hash).toBe('#ajustes?seccion=banco')
     expect(window.location.search).toBe('')
     const posts = calls.filter((c) => c.url.pathname === '/api/v1/bank/connections/complete')
     expect(posts).toHaveLength(1)
     expect(JSON.parse(String(posts[0]?.body))).toEqual({ state: 's3cret', code: 'c0de' })
   })
 
+  it('al volver del banco a #ajustes sin sección se abre Banco y se queda ahí (OF-1816)', async () => {
+    window.history.replaceState(null, '', '/?code=c0de&state=otro#ajustes')
+    loggedIn({
+      ...base({ configured: true, connections: [] }),
+      'POST /api/v1/bank/connections/complete': { body: connection() },
+    })
+    render(<App />)
+    expect(await screen.findByText(/Banco conectado/)).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+    const nav = screen.getByRole('navigation', { name: 'Secciones de Ajustes' })
+    expect(within(nav).getByRole('link', { name: 'Banco' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('region', { name: 'Banco' })).toBeInTheDocument()
+  })
+
   it('conectar lleva a la dirección que da el banco', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=banco'
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign })
     const calls = loggedIn({
@@ -3259,7 +3411,7 @@ describe('Conexión con el banco (OF-1401)', () => {
     })
     render(<App />)
     const card = await screen.findByRole('region', { name: 'Banco' })
-    await userEvent.type(within(card).getByLabelText('Banco'), 'Revolut')
+    await userEvent.type(within(card).getByRole('combobox', { name: 'Banco' }), 'Revolut')
     await userEvent.click(within(card).getByRole('button', { name: 'Conectar' }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://bank.example/auth'))
     const post = calls.find((c) => c.method === 'POST' && c.url.pathname === '/api/v1/bank/connections')
@@ -3515,7 +3667,7 @@ describe('Personas del hogar (OF-1601)', () => {
   })
 
   it('quien administra cambia roles y quita personas, pero no se quita a sí mismo', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=hogar'
     const calls = loggedIn(
       base({
         'PUT /api/v1/household/members/u-elena/role': { status: 204 },
@@ -3536,7 +3688,7 @@ describe('Personas del hogar (OF-1601)', () => {
   })
 
   it('la invitación enseña el enlace una vez y se puede revocar', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=hogar'
     const pending = { id: 'i-1', role: 'editor', created_at: '2026-11-03T10:00:00Z', expires_at: '2026-11-10T10:00:00Z' }
     const calls = loggedIn(
       base({
@@ -3558,7 +3710,7 @@ describe('Personas del hogar (OF-1601)', () => {
   })
 
   it('quien solo mira ve el aviso y ningún control de gestión', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=hogar'
     mockApi({
       'GET /api/v1/me': { body: { ...ME, role: 'viewer' } },
       'GET /api/v1/accounts': { body: ACCOUNTS },
@@ -3632,7 +3784,7 @@ describe('Tokens de la API (OF-1701)', () => {
   })
 
   it('crea un token, lo enseña una vez y lo revoca', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=integraciones'
     let listed: object[] = []
     const calls = loggedIn(
       base({
@@ -3663,7 +3815,7 @@ describe('Tokens de la API (OF-1701)', () => {
   })
 
   it('explica cómo conectar un cliente MCP si está encendido', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=integraciones'
     loggedIn(base({ 'GET /api/v1/me/tokens': { body: [] }, 'GET /api/v1/integrations': { body: { mcp_enabled: true, mcp_path: '/mcp' } } }))
     render(<App />)
     const mcp = await screen.findByLabelText('Servidor MCP')
@@ -3672,7 +3824,7 @@ describe('Tokens de la API (OF-1701)', () => {
   })
 
   it('dice cómo encender el MCP si está apagado', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=integraciones'
     loggedIn(base({ 'GET /api/v1/me/tokens': { body: [] }, 'GET /api/v1/integrations': { body: { mcp_enabled: false, mcp_path: '/mcp' } } }))
     render(<App />)
     const mcp = await screen.findByLabelText('Servidor MCP')
@@ -3680,7 +3832,7 @@ describe('Tokens de la API (OF-1701)', () => {
   })
 
   it('marca los caducados y los que no se han usado', async () => {
-    window.location.hash = '#ajustes'
+    window.location.hash = '#ajustes?seccion=integraciones'
     loggedIn(
       base({
         'GET /api/v1/me/tokens': {

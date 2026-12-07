@@ -178,7 +178,7 @@ export function ImportReview({
               <div>
                 <p>
                   <strong>{who} guardada la tarjeta con la que se recarga la conjunta.</strong> Sus «Recarga de *NNNN» entrarán
-                  como ingreso y no como su aportación. Guardadla en <a href="#ajustes">Ajustes</a> antes de importar, o
+                  como ingreso y no como su aportación. Guardadla en <a href="#ajustes?seccion=cuenta">Ajustes</a> antes de importar, o
                   corregidlas después una a una.
                 </p>
                 <label className="check">
